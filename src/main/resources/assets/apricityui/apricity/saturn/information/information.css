@@ -1,0 +1,76 @@
+html, body {
+    overflow: hidden;
+}
+
+.ore-theme.saturn-information {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 100vw;
+    height: 100vh;
+    min-width: 0;
+    min-height: 0;
+    background: transparent;
+    font-family: unset;
+    font-size: 9px;
+    line-height: 12px;
+    user-select: none;
+}
+
+.ore-theme .information-panel {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    width: 92%;
+    max-width: 380px;
+    height: 90%;
+    max-height: 320px;
+    padding: 8px;
+    gap: 6px;
+}
+
+.information-title {
+    flex-shrink: 0;
+    font-size: 10px;
+    text-align: center;
+}
+
+.ore-theme #information-rows {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+}
+
+.information-row {
+    padding: 3px 7px;
+    white-space: pre-wrap;
+}
+
+.information-heading {
+    background: var(--ore-surface);
+    color: var(--ore-gold);
+}
+
+.information-positive {
+    color: var(--ore-success);
+}
+
+.information-warning {
+    color: var(--ore-warning);
+}
+
+.ore-theme #information-done {
+    align-self: center;
+    flex-shrink: 0;
+    width: 92px;
+    height: 20px;
+    min-height: 0;
+    padding: 1px 4px 4px;
+    font-family: unset;
+    font-size: 9px;
+    line-height: 12px;
+}
+
+.ore-theme #information-done:active {
+    padding: 3px 4px 2px;
+}

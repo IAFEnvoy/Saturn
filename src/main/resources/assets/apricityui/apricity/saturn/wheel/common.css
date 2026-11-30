@@ -1,0 +1,30 @@
+body {
+    width: 100vw;
+    height: 100vh;
+    margin: 0;
+    background-color: rgba(0, 0, 0, 0);
+    font-family: initial;
+    font-size: 9px;
+    line-height: 9px;
+    color: #ffffff;
+}
+
+* {
+    user-select: none;
+}
+
+.panel {
+    background-color: rgba(32, 32, 32, 0.85);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22);
+    border-radius: 3px;
+}
+
+.icon,
+.tex {
+    width: 16px;
+    height: 16px;
+}
+
+.hidden {
+    display: none;
+}

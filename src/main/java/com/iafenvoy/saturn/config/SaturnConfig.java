@@ -2,13 +2,7 @@ package com.iafenvoy.saturn.config;
 
 import net.neoforged.neoforge.common.ModConfigSpec;
 
-/**
- * The library's own settings: which commands are also registered at the top level, and how the resource bars draw.
- *
- * <p>Saturn ships no config screen on purpose - those belong to the mods that depend on it - so both files are plain
- * TOML under {@code config/} ({@code saturn-common.toml} and {@code saturn-client.toml}). A dependent mod may read a value or wrap its own screen around it, and it keeps
- * its own file.
- */
+/** The NeoForge specs for Saturn's command aliases, resource bars and wheel settings. */
 public final class SaturnConfig {
     public static final ModConfigSpec COMMON_SPEC;
     public static final ModConfigSpec.BooleanValue INFORMATION_ROOT;
@@ -45,14 +39,19 @@ public final class SaturnConfig {
         ModConfigSpec.Builder client = new ModConfigSpec.Builder();
         client.comment("How the resource bars are drawn.").push("resource_bars");
         SHOW_NAMES = client.comment("Draw the resource name beside each bar.")
+                .translation("config.saturn.resource_bars.show_names")
                 .define("show_names", true);
         ICONS_IN_CENTER = client.comment("Draw the two icon slots in the middle of the fill instead of on its sides.")
+                .translation("config.saturn.resource_bars.icons_in_center")
                 .define("icons_in_center", false);
         client.pop();
         client.push("wheel");
-        WHEEL_HOLD = client.comment("Hold the wheel key to keep it open; false toggles it on each press.").define("hold", true);
-        WHEEL_SCROLL_SWITCH = client.comment("Turn wheel pages with the mouse wheel.").define("scroll_switch", true);
-        WHEEL_WRAP_PAGES = client.comment("Wrap from the last wheel page to the first.").define("wrap_pages", true);
+        WHEEL_HOLD = client.comment("Hold the wheel key to keep it open; false toggles it on each press.")
+                .translation("config.saturn.wheel.hold").define("hold", true);
+        WHEEL_SCROLL_SWITCH = client.comment("Turn wheel pages with the mouse wheel.")
+                .translation("config.saturn.wheel.scroll_switch").define("scroll_switch", true);
+        WHEEL_WRAP_PAGES = client.comment("Wrap from the last wheel page to the first.")
+                .translation("config.saturn.wheel.wrap_pages").define("wrap_pages", true);
         client.pop();
         CLIENT_SPEC = client.build();
     }
@@ -62,6 +61,7 @@ public final class SaturnConfig {
 
     private static ModConfigSpec.BooleanValue root(ModConfigSpec.Builder builder, String command) {
         return builder.comment("Register /" + command + " as well as /saturn " + command + ".")
+                .translation("config.saturn.commands." + command)
                 .define(command, true);
     }
 }

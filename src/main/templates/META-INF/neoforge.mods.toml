@@ -1,18 +1,11 @@
-
 license="${mod_license}"
 
 [[mods]] #mandatory
-
 modId="${mod_id}" #mandatory
-
 version="${mod_version}" #mandatory
-
 displayName="${mod_name}" #mandatory
-
 logoFile="logo.png" #optional
-
 authors="IAFEnvoy"
-
 description='''
 A library around data-driven and some utilities
 '''
@@ -24,15 +17,22 @@ config="${mod_id}.mixins.json"
 #file="META-INF/accesstransformer.cfg"
 
 [[dependencies.${mod_id}]] #optional
-    modId="neoforge" #mandatory
-    type="required" #mandatory
-    versionRange="[${neo_version},)" #mandatory
-    ordering="NONE"
-    side="BOTH"
+modId="neoforge" #mandatory
+type="required" #mandatory
+versionRange="[${neo_version},)" #mandatory
+ordering="NONE"
+side="BOTH"
 
 [[dependencies.${mod_id}]]
-    modId="minecraft"
-    type="required"
-    versionRange="${minecraft_version_range}"
-    ordering="NONE"
-    side="BOTH"
+modId="minecraft"
+type="required"
+versionRange="${minecraft_version_range}"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.${mod_id}]]
+modId="apricityui"
+type="optional"
+versionRange="[${apricityui_version},)"
+ordering="AFTER"
+side="CLIENT"

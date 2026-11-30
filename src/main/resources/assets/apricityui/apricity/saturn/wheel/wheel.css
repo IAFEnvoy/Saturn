@@ -1,0 +1,232 @@
+body.radial {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+#stage {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding-bottom: 21px;
+    animation: wheel-in 160ms ease-out both;
+}
+
+#page {
+    padding: 3px 6px;
+    background-image: none;
+    color: #ffffff;
+    white-space: nowrap;
+}
+
+#ring {
+    position: relative;
+    width: 208px;
+    height: 208px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+#glow {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 208px;
+    height: 208px;
+    border-radius: 50%;
+    animation: wheel-pulse 3.2s ease-in-out infinite;
+}
+
+#sectors {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 208px;
+    height: 208px;
+}
+
+.sector {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 208px;
+    height: 208px;
+    background-image: none;
+    transition: transform 120ms ease-out;
+}
+
+.sector .fill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 208px;
+    height: 208px;
+    z-index: 0;
+    background-color: rgba(32, 32, 32, 0.85);
+    background-image: none;
+}
+
+.sector.empty .fill {
+    background-color: rgba(32, 32, 32, 0.55);
+}
+
+.sector.selected .fill {
+    background-color: rgba(255, 255, 255, 0.31);
+}
+
+.sector.selected {
+    transform: scale(1.035);
+}
+
+.sector .sheet {
+    position: absolute;
+    left: 12px;
+    top: 2px;
+    width: 16px;
+    height: 16px;
+    z-index: 3;
+    display: none;
+    background-color: rgba(255, 255, 255, 0.72);
+}
+
+.sector.cooling .sheet {
+    display: block;
+}
+
+.sector .index {
+    position: absolute;
+    left: 0;
+    top: -10px;
+    width: 40px;
+    height: 40px;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: rgba(0, 0, 0, 0);
+    font-family: initial;
+    font-size: 36px;
+    line-height: 36px;
+    color: rgba(0, 0, 0, 0.25);
+}
+
+#sector-9 .index,
+#sector-10 .index,
+#sector-11 .index {
+    font-size: 27px;
+    line-height: 27px;
+}
+
+.sector .content {
+    position: absolute;
+    width: 40px;
+    height: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.sector .icon,
+.sector .tex {
+    position: relative;
+    z-index: 2;
+}
+
+.sector .name {
+    position: relative;
+    z-index: 2;
+    color: rgba(255, 255, 255, 0.78);
+    white-space: nowrap;
+}
+
+.sector.selected .name {
+    color: #ffffff;
+}
+
+.sector.icon-item .name,
+.sector.icon-texture .name {
+    display: none;
+}
+
+#centre {
+    min-width: 84px;
+    max-width: 132px;
+    padding: 4px 6px;
+    background-image: none;
+    text-align: center;
+}
+
+#centre.empty {
+    display: none;
+}
+
+#title {
+    color: #ffffff;
+    white-space: nowrap;
+}
+
+#note {
+    color: rgba(255, 255, 255, 0.66);
+    white-space: nowrap;
+}
+
+#sectors.turn-a {
+    animation: wheel-turn-a 140ms ease-out;
+}
+
+#sectors.turn-b {
+    animation: wheel-turn-b 140ms ease-out;
+}
+
+@keyframes wheel-in {
+    from {
+        transform: scale(0.72);
+    }
+    to {
+        transform: scale(1);
+    }
+}
+
+@keyframes wheel-pulse {
+    0%, 100% {
+        box-shadow: 0 0 14px rgba(255, 255, 255, 0.08);
+    }
+    50% {
+        box-shadow: 0 0 24px rgba(255, 255, 255, 0.22);
+    }
+}
+
+@keyframes wheel-turn-a {
+    from {
+        transform: rotate(-8deg);
+    }
+    to {
+        transform: rotate(0deg);
+    }
+}
+
+@keyframes wheel-turn-b {
+    from {
+        transform: rotate(8deg);
+    }
+    to {
+        transform: rotate(0deg);
+    }
+}
+
+.sector.unusable .sheet {
+    display: block;
+    background-color: rgba(58, 42, 32, 0.56);
+}
+
+.sector .accent {
+    position: absolute;
+    left: 12px;
+    top: 18px;
+    width: 16px;
+    height: 2px;
+    z-index: 4;
+}

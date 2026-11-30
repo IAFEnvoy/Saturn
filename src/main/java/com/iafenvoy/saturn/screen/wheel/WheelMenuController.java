@@ -8,6 +8,7 @@ import com.iafenvoy.saturn.runtime.wheel.WheelSelection;
 import com.iafenvoy.saturn.runtime.wheel.WheelSourceTypes;
 import com.iafenvoy.saturn.screen.wheel.content.WheelTrigger;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -19,7 +20,7 @@ import java.util.List;
 
 @EventBusSubscriber(Dist.CLIENT)
 public final class WheelMenuController {
-    private static @Nullable WheelMenuScreen open;
+    private static @Nullable Screen open;
     private static boolean lastDown;
     private static boolean lastUseDown;
     private static boolean lastPreviousDown;
@@ -32,15 +33,20 @@ public final class WheelMenuController {
     }
 
     static void usePointed(WheelSelection.Method method) {
-        WheelMenuScreen screen = open;
-        if (screen == null) return;
-        // Null for an empty cell: nothing is spent, the wheel stays up, and the cell is drawn as empty anyway.
-        WheelSelection selection = screen.selection(method);
+        if (open == null) return;
+        int number = WheelSelectionState.numberAt(pointedSector());
+        List<WheelPage> pages = WheelSelectionState.pages();
+        WheelMenuEntry entry = WheelMenuContent.entry(pages, number);
+        WheelSelection selection = entry == null ? null : new WheelSelection(WheelMenuContent.source(pages, number), number, entry, method);
         if (selection != null) WheelTrigger.send(selection.entry(), selection.source());
     }
 
+    static int pointedSector() {
+        return WheelGeometry.sectorAt(WheelGeometry.pointerAngle());
+    }
+
     // Something else took the screen down; the controller must not touch the new screen.
-    static void screenRemoved(WheelMenuScreen screen) {
+    static void screenRemoved(Screen screen) {
         if (open == screen) open = null;
     }
 
@@ -74,7 +80,7 @@ public final class WheelMenuController {
             // Never open with nothing armed: a player who has not chosen anything lands on the first cell that
             // holds something, which is the cell the HUD grid then frames.
             WheelSelectionState.selectDefault();
-            WheelMenuScreen screen = new WheelMenuScreen();
+            Screen screen = WheelScreens.radial();
             open = screen;
             minecraft.setScreen(screen);
             return;
@@ -100,7 +106,7 @@ public final class WheelMenuController {
             return;
         }
         // Recorded before this tick's edges: letting go must keep whatever the pointer was last on.
-        if (open != null) WheelSelectionState.selectSector(open.pointedSector());
+        if (open != null) WheelSelectionState.selectSector(pointedSector());
         // Before this tick's edges act on it, and before the HUD cell draws it.
         WheelSelectionState.refresh(minecraft.player);
 

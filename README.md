@@ -19,7 +19,7 @@ a customizable HUD framework, and shared player views and information displays.
 - **Abilities**: Create custom abilities with unique effects, costs, and triggers, including support for passive
   abilities and resource management.
 - **Resources & Bars**: Manage custom resources and display them on the HUD with customizable resource bars.
-- **Wheel**: Native selection and configuration screens, a combined scrollable candidate pool, twelve saved slots,
+- **Wheel**: Selection and configuration screens, a combined scrollable candidate pool, twelve saved slots,
   derived pages, a HUD grid, server-validated activation, and registrable content kinds, sources, and tooltips.
 - **HUD Framework**: A flexible HUD system that allows you to create and customize HUD elements for your abilities and
   resources.
@@ -35,6 +35,9 @@ a customizable HUD framework, and shared player views and information displays.
 - **KubeJS Integration**: Seamless integration with KubeJS for scripting and extending the library's functionality.
 
 ## Controls
+
+Saturn uses ApricityUI for the wheel, its configuration screen, and the information screen when it is installed on the
+client. The information screen uses the Ore UI theme. Clients without ApricityUI use Minecraft's built-in UI.
 
 | Action                             | Default                                                 |
 |------------------------------------|---------------------------------------------------------|
@@ -55,6 +58,7 @@ The main wheel starts empty. When all twelve main slots are empty, the HUD hides
 discovered entries remain visible. Assigning a main slot shows the main page again.
 
 Hold or toggle opening, mouse-wheel paging, and page wrapping can be adjusted in Saturn's client configuration.
+With Jupiter installed on the client, open **Mods → Saturn → Config** to edit Saturn's local settings.
 
 ## Wiki
 

@@ -10,7 +10,6 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import org.jspecify.annotations.NonNull;
-import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -49,13 +48,7 @@ public final class WheelMenuScreen extends Screen {
     }
 
     public int pointedSector() {
-        return WheelGeometry.sectorAt(WheelGeometry.pointerAngle());
-    }
-
-    @Nullable WheelSelection selection(WheelSelection.Method method) {
-        int number = WheelSelectionState.numberAt(this.pointedSector());
-        WheelMenuEntry entry = WheelMenuContent.entry(WheelSelectionState.pages(), number);
-        return entry == null ? null : new WheelSelection(WheelMenuContent.source(WheelSelectionState.pages(), number), number, entry, method);
+        return WheelMenuController.pointedSector();
     }
 
     @Override

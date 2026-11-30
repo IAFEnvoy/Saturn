@@ -20,6 +20,8 @@ sourceSets.main.resources {
 
 repositories {
     mavenCentral()
+    maven { url = 'https://cursemaven.com' }
+    maven { url = "https://maven.sighs.cc/repository/maven-public/" }
     // KubeJS is compile-only; both of its mavens are declared so a fresh checkout resolves it the same way.
     maven { url = "https://maven.latvian.dev/releases" }
     maven { url = "https://maven.blamejared.com/" }
@@ -79,6 +81,12 @@ configurations {
 dependencies {
     implementation jarJar("net.objecthunter:exp4j:0.4.8")
 
+    compileOnly "com.sighs:ApricityUI-neoforge-26.1:$apricityui_version"
+    runtimeOnly "com.sighs:ApricityUI-neoforge-26.1:$apricityui_version"
+
+    compileOnly "curse.maven:jupiter-1072905:$jupiter_file_id"
+//    runtimeOnly "curse.maven:jupiter-1072905:$jupiter_file_id"
+
     compileOnly "dev.latvian.mods:kubejs-neoforge:$kubejs_version"
 }
 
@@ -87,6 +95,8 @@ var generateModMetadata = tasks.register("generateModMetadata", ProcessResources
             minecraft_version      : minecraft_version,
             minecraft_version_range: minecraft_version_range,
             neo_version            : neo_version,
+            apricityui_version     : apricityui_version,
+            jupiter_version        : jupiter_version,
             mod_id                 : mod_id,
             mod_name               : mod_name,
             mod_license            : mod_license,
@@ -114,7 +124,7 @@ publishing {
 }
 
 tasks.withType(JavaCompile).configureEach {
-    options.encoding = 'UTF-8' 
+    options.encoding = 'UTF-8'
 }
 
 sourceSets {

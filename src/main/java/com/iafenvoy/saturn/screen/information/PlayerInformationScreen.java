@@ -1,9 +1,7 @@
 package com.iafenvoy.saturn.screen.information;
 
 import com.iafenvoy.saturn.data.information.InformationGroup;
-import com.iafenvoy.saturn.data.information.InformationText;
 import com.iafenvoy.saturn.data.information.model.InformationDocument;
-import com.iafenvoy.saturn.data.information.model.InformationEntry;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
@@ -46,36 +44,19 @@ public final class PlayerInformationScreen extends Screen {
     @Override
     protected void init() {
         this.lines.clear();
-        for (Holder<InformationGroup> group : this.document.groups()) {
-            if (!this.selectedGroups.isEmpty() && !this.selectedGroups.contains(group)) continue;
-            this.addLines(group.value().title(), Optional.empty(), 0xFFFFD24A);
-            for (InformationEntry row : this.document.rows(group)) this.addRow(row);
+        for (InformationScreenLine row : InformationScreenLine.collect(this.document, this.selectedGroups)) {
+            int color = switch (row.appearance()) {
+                case NORMAL -> 0xFFE0E4EC;
+                case HEADING -> 0xFFFFD24A;
+                case POSITIVE -> 0xFF55FF55;
+                case WARNING -> 0xFFFFAA00;
+            };
+            for (FormattedCharSequence line : this.font.split(row.text(), Math.max(20, this.width - 48)))
+                this.lines.add(new Line(line, row.tooltip(), color));
         }
-        if (this.selectedGroups.isEmpty()) {
-            List<InformationEntry> ungrouped = this.document.rows().stream().filter(row -> row.groups().isEmpty()).toList();
-            if (!ungrouped.isEmpty())
-                this.addLines(Component.translatable("info.saturn.group.ungrouped"), Optional.empty(), 0xFFFFD24A);
-            ungrouped.forEach(this::addRow);
-        }
-        if (this.lines.isEmpty())
-            this.addLines(Component.translatable("info.saturn.empty"), Optional.empty(), 0xFFE0E4EC);
         this.scroll = Math.clamp(this.scroll, 0, this.maximumScroll());
         this.addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, button -> this.onClose())
                 .bounds(this.width / 2 - 60, this.height - 28, 120, 20).build());
-    }
-
-    private void addRow(InformationEntry row) {
-        int color = switch (row.tone()) {
-            case NORMAL -> 0xFFE0E4EC;
-            case POSITIVE -> 0xFF55FF55;
-            case WARNING -> 0xFFFFAA00;
-        };
-        for (Component text : InformationText.lines(row)) this.addLines(text, row.tooltip(), color);
-    }
-
-    private void addLines(Component text, Optional<Component> tooltip, int color) {
-        for (FormattedCharSequence line : this.font.split(text, Math.max(20, this.width - 48)))
-            this.lines.add(new Line(line, tooltip, color));
     }
 
     @Override
