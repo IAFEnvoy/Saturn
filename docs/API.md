@@ -127,9 +127,9 @@ Saturn 只有两个实体附件：`SaturnAttachments.RESOURCE_HOLDER`（数值�
 - 物品角标：`render/item/IncompleteMarkerRenderer` 是 Saturn 注册的唯一 `IItemDecorator`，读 `saturn:incomplete`（§2.2）。
 - 客户端两个值（显示名字、图标位置）由 `ModConfigSpec` 的客户端文件提供（`config/saturn-client.toml` 的 `resource_bars.show_names` / `resource_bars.icons_in_center`），代码里读 `SaturnClientConfig.showNames()` / `iconsInCenter()`。
 
-### 3.7 轮盘（不在 Saturn）
+### 3.7 轮盘与按键
 
-整块留在内容侧：键位、选择状态、页面与格子类型、HUD 网格、`/saturn wheel` 指令全在 MiXianTu。Saturn 只保留通用的 HUD 框架（§3.6）、键位持有类 `SaturnKeyMappings.KeyMappingHolder` 与技能激活入口（§3.11）。
+Saturn 提供轮盘和 `com.iafenvoy.saturn.runtime.keybind.KeyMappingHolder`。在客户端初始化时用 `holder.withServerKey(key)` 绑定一个 `ServerKey`，并在服务端用 `KeybindManager.register(key, callback)` 登记同一键。玩家已进入世界时，按下和松开分别向服务端传递 `true` 和 `false`。本地回调仍通过 `onStateChange` 注册。通过 `standalone` 创建的持有器由调用方驱动 `tick()`。
 
 ### 3.8 指令
 
