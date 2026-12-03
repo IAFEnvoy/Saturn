@@ -4,6 +4,7 @@ import com.iafenvoy.saturn.api.wheel.WheelMenuEntry;
 import com.iafenvoy.saturn.api.wheel.WheelSource;
 import com.iafenvoy.saturn.config.SaturnConfig;
 import com.iafenvoy.saturn.registry.SaturnKeyMappings;
+import com.iafenvoy.saturn.runtime.keybind.KeyMappingHolder;
 import com.iafenvoy.saturn.runtime.wheel.WheelSelection;
 import com.iafenvoy.saturn.runtime.wheel.WheelSourceTypes;
 import com.iafenvoy.saturn.screen.wheel.content.WheelTrigger;
@@ -170,7 +171,7 @@ public final class WheelMenuController {
     // Each slot key arms its own cell of the page that is up and spends it in the same breath, so one key does
     // what "point at that cell, then press use" does - a keyboard hotbar over the wheel.
     private static void useSlotKeys(Minecraft minecraft) {
-        List<SaturnKeyMappings.KeyMappingHolder> slots = SaturnKeyMappings.WHEEL_SLOTS;
+        List<KeyMappingHolder> slots = SaturnKeyMappings.WHEEL_SLOTS;
         // Edges are sampled even while another screen owns the keys (only acting is gated), and raw polling is
         // what keeps a slot key from double-firing on the false press grabMouse's setAll() invents.
         boolean live = minecraft.player != null && (minecraft.screen == null || open != null);
