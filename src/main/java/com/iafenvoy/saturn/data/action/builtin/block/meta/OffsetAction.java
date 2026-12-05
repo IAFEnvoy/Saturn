@@ -5,7 +5,7 @@ import com.iafenvoy.saturn.data.context.action.BlockActionContext;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * Applies a nested action at a relative block offset.
@@ -19,12 +19,12 @@ public record OffsetAction(BlockAction action, int x, int y, int z) implements B
     ).apply(i, OffsetAction::new));
 
     @Override
-    public void execute(@NonNull BlockActionContext ctx) {
+    public void execute(@NotNull BlockActionContext ctx) {
         this.action.execute(ctx.level(), ctx.pos().offset(this.x, this.y, this.z), ctx);
     }
 
     @Override
-    public @NonNull MapCodec<OffsetAction> codec() {
+    public @NotNull MapCodec<OffsetAction> codec() {
         return CODEC;
     }
 }

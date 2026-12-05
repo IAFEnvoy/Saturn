@@ -10,7 +10,7 @@ import com.iafenvoy.saturn.util.formula.FormulaContexts;
 import com.iafenvoy.saturn.util.formula.NumberProvider;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup.Provider;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
 import org.jetbrains.annotations.Nullable;
 
@@ -31,7 +31,7 @@ public final class ResourceService {
         return Double.isFinite(value) ? write(holder, resource, value, bounds, -1L, "initialize") : Result.invalid();
     }
 
-    public static Result initialize(ResourceHolderAttachment holder, Identifier id, FormulaContext context) {
+    public static Result initialize(ResourceHolderAttachment holder, ResourceLocation id, FormulaContext context) {
         return resource(context.registries(), id)
                 .map(resource -> initialize(holder, resource, context)).orElse(Result.invalid());
     }
@@ -99,14 +99,14 @@ public final class ResourceService {
         return Double.isFinite(value) ? clamp(value, bounds) : Double.NaN;
     }
 
-    public static Result change(ResourceHolderAttachment holder, Identifier id, double amount, FormulaContext context) {
+    public static Result change(ResourceHolderAttachment holder, ResourceLocation id, double amount, FormulaContext context) {
         return resource(context.registries(), id)
                 .map(resource -> change(holder, resource, amount, context)).orElse(Result.invalid());
     }
 
     // An id is resolved through the same access the formula reads, never through a running server: a context
     // built off a client has no server to reach for, and one that carries none resolves nothing.
-    private static Optional<Holder<Resource>> resource(@Nullable Provider access, Identifier id) {
+    private static Optional<Holder<Resource>> resource(@Nullable Provider access, ResourceLocation id) {
         return access == null ? Optional.empty() : SaturnDatapackRegistries.holder(access, SaturnResourceKeys.RESOURCE, id);
     }
 
@@ -122,7 +122,7 @@ public final class ResourceService {
         return FormulaContexts.forEntity(entity, base).withResource(resource);
     }
 
-    public static FormulaContext formulaContext(LivingEntity entity, Identifier resource, FormulaContext base) {
+    public static FormulaContext formulaContext(LivingEntity entity, ResourceLocation resource, FormulaContext base) {
         return resource(entity.level().registryAccess(), resource)
                 .map(value -> formulaContext(entity, value, base)).orElse(base);
     }

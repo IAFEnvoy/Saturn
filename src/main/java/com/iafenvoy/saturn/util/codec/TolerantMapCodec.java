@@ -47,7 +47,7 @@ public record TolerantMapCodec<K, V>(Codec<K> keyCodec,
                 }, (r1, r2) -> r1.apply2stable((u1, u2) -> u1, r2)
         );
         Map<K, V> elements = ImmutableMap.copyOf(read);
-        return result.map(_ -> elements).setPartial(elements);
+        return result.map(ignored -> elements).setPartial(elements);
     }
 
     @Override

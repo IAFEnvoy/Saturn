@@ -6,7 +6,7 @@ import com.iafenvoy.saturn.screen.hud.HudAnchor;
 import com.iafenvoy.saturn.screen.hud.RenderBlock;
 import com.iafenvoy.saturn.screen.hud.ScreenBounds;
 import net.minecraft.client.DeltaTracker;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 
 import java.util.ArrayList;
@@ -84,7 +84,7 @@ public final class ResourceBarEntry extends AbstractHudEntry {
     // Nothing to do: the entry is built out of blocks, and the framework only calls this for one whose
     // renderBlocks() came back empty.
     @Override
-    public void render(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
+    public void render(GuiGraphics graphics, DeltaTracker deltaTracker) {
     }
 
     @Override

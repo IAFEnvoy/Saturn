@@ -28,11 +28,11 @@ public enum SelectedSlotGetter implements EntityValueGetter<Integer> {
     @Override
     public ViewValue<Integer> capture(Entity entity) {
         if (!(entity instanceof Player player)) return ViewValue.missing(MissingReason.UNSUPPORTED);
-        return ViewValue.known(player.getInventory().getSelectedSlot(), ValueOrigin.CAPTURED);
+        return ViewValue.known(player.getInventory().selected, ValueOrigin.CAPTURED);
     }
 
     @Override
     public ViewValue<Integer> readSaved(SavedPlayerViewContext context) {
-        return GetterSupport.saved(context.player(), "SelectedItemSlot", data -> data.getInt("SelectedItemSlot").orElseThrow());
+        return GetterSupport.saved(context.player(), "SelectedItemSlot", data -> GetterSupport.getInt(data, "SelectedItemSlot"));
     }
 }

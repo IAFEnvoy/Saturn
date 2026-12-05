@@ -6,7 +6,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 import java.util.Locale;
 
@@ -18,12 +18,12 @@ public record SwingHandAction(InteractionHand hand) implements EntityAction {
     public static final MapCodec<SwingHandAction> CODEC = HAND_CODEC.fieldOf("hand").xmap(SwingHandAction::new, SwingHandAction::hand);
 
     @Override
-    public void execute(@NonNull EntityActionContext ctx) {
+    public void execute(@NotNull EntityActionContext ctx) {
         if (ctx.entity() instanceof LivingEntity living) living.swing(this.hand, true);
     }
 
     @Override
-    public @NonNull MapCodec<SwingHandAction> codec() {
+    public @NotNull MapCodec<SwingHandAction> codec() {
         return CODEC;
     }
 }

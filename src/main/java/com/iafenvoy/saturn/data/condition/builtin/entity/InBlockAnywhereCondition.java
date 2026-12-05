@@ -9,7 +9,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.AABB;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 public record InBlockAnywhereCondition(BlockCondition blockCondition,
                                        Comparison comparison) implements EntityCondition {
@@ -19,7 +19,7 @@ public record InBlockAnywhereCondition(BlockCondition blockCondition,
     ).apply(i, InBlockAnywhereCondition::new));
 
     @Override
-    public boolean test(@NonNull EntityConditionContext ctx) {
+    public boolean test(@NotNull EntityConditionContext ctx) {
         Entity entity = ctx.entity();
         AABB bounds = entity.getBoundingBox();
         BlockPos min = BlockPos.containing(bounds.minX + 0.001D, bounds.minY + 0.001D, bounds.minZ + 0.001D);
@@ -31,7 +31,7 @@ public record InBlockAnywhereCondition(BlockCondition blockCondition,
     }
 
     @Override
-    public @NonNull MapCodec<InBlockAnywhereCondition> codec() {
+    public @NotNull MapCodec<InBlockAnywhereCondition> codec() {
         return CODEC;
     }
 }

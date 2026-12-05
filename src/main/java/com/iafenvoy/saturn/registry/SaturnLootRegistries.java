@@ -3,11 +3,11 @@ package com.iafenvoy.saturn.registry;
 import com.iafenvoy.saturn.Saturn;
 import com.iafenvoy.saturn.loot.GrantAbilityLootFunction;
 import com.iafenvoy.saturn.loot.HasAbilityLootCondition;
-import com.mojang.serialization.MapCodec;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.world.level.storage.loot.functions.LootItemFunction;
-import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
+import net.minecraft.world.level.storage.loot.functions.LootItemFunctionType;
+import net.minecraft.world.level.storage.loot.predicates.LootItemConditionType;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 /**
@@ -16,13 +16,12 @@ import net.neoforged.neoforge.registries.DeferredRegister;
  * pack writes, never a rule of a world.
  */
 public final class SaturnLootRegistries {
-    public static final DeferredRegister<MapCodec<? extends LootItemCondition>> CONDITIONS = DeferredRegister.create(Registries.LOOT_CONDITION_TYPE, Saturn.MOD_ID);
-    public static final DeferredRegister<MapCodec<? extends LootItemFunction>> FUNCTIONS = DeferredRegister.create(Registries.LOOT_FUNCTION_TYPE, Saturn.MOD_ID);
-
-    static {
-        CONDITIONS.register("has_ability", () -> HasAbilityLootCondition.CODEC);
-        FUNCTIONS.register("grant_ability", () -> GrantAbilityLootFunction.CODEC);
-    }
+    public static final DeferredRegister<LootItemConditionType> CONDITIONS = DeferredRegister.create(Registries.LOOT_CONDITION_TYPE, Saturn.MOD_ID);
+    public static final DeferredRegister<LootItemFunctionType<?>> FUNCTIONS = DeferredRegister.create(Registries.LOOT_FUNCTION_TYPE, Saturn.MOD_ID);
+    public static final DeferredHolder<LootItemConditionType, LootItemConditionType> HAS_ABILITY =
+            CONDITIONS.register("has_ability", () -> new LootItemConditionType(HasAbilityLootCondition.CODEC));
+    public static final DeferredHolder<LootItemFunctionType<?>, LootItemFunctionType<?>> GRANT_ABILITY =
+            FUNCTIONS.register("grant_ability", () -> new LootItemFunctionType<>(GrantAbilityLootFunction.CODEC));
 
     private SaturnLootRegistries() {
     }

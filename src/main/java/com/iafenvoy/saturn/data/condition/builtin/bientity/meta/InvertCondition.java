@@ -4,7 +4,7 @@ import com.iafenvoy.saturn.data.condition.BiEntityCondition;
 import com.iafenvoy.saturn.data.context.condition.BiEntityConditionContext;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 public record InvertCondition(BiEntityCondition condition) implements BiEntityCondition {
     public static final MapCodec<InvertCondition> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
@@ -12,12 +12,12 @@ public record InvertCondition(BiEntityCondition condition) implements BiEntityCo
     ).apply(i, InvertCondition::new));
 
     @Override
-    public boolean test(@NonNull BiEntityConditionContext ctx) {
+    public boolean test(@NotNull BiEntityConditionContext ctx) {
         return this.condition.test(ctx.target(), ctx.actor(), ctx);
     }
 
     @Override
-    public @NonNull MapCodec<InvertCondition> codec() {
+    public @NotNull MapCodec<InvertCondition> codec() {
         return CODEC;
     }
 }

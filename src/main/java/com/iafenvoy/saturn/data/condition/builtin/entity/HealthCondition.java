@@ -5,18 +5,18 @@ import com.iafenvoy.saturn.data.context.condition.EntityConditionContext;
 import com.iafenvoy.saturn.util.math.Comparison;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.world.entity.LivingEntity;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 public record HealthCondition(Comparison comparison) implements EntityCondition {
     public static final MapCodec<HealthCondition> CODEC = Comparison.CODEC.xmap(HealthCondition::new, HealthCondition::comparison);
 
     @Override
-    public boolean test(@NonNull EntityConditionContext ctx) {
+    public boolean test(@NotNull EntityConditionContext ctx) {
         return ctx.entity() instanceof LivingEntity living && this.comparison.compare(living.getHealth());
     }
 
     @Override
-    public @NonNull MapCodec<HealthCondition> codec() {
+    public @NotNull MapCodec<HealthCondition> codec() {
         return CODEC;
     }
 }

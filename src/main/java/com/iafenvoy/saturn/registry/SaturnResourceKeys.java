@@ -33,7 +33,7 @@ import com.mojang.serialization.MapCodec;
 import net.minecraft.core.Registry;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
 import net.objecthunter.exp4j.function.Function;
 
@@ -82,6 +82,6 @@ public final class SaturnResourceKeys {
     public static final ResourceKey<Registry<IncompleteMarker>> INCOMPLETE = create("incomplete");
 
     private static <T> ResourceKey<Registry<T>> create(String path) {
-        return ResourceKey.createRegistryKey(Identifier.fromNamespaceAndPath(Saturn.MOD_ID, path));
+        return ResourceKey.createRegistryKey(ResourceLocation.fromNamespaceAndPath(Saturn.MOD_ID, path));
     }
 }

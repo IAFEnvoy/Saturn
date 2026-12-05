@@ -7,7 +7,7 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 public record IfElseAction(ItemCondition condition, ItemAction ifAction,
                            ItemAction elseAction) implements ItemAction {
@@ -18,7 +18,7 @@ public record IfElseAction(ItemCondition condition, ItemAction ifAction,
     ).apply(i, IfElseAction::new));
 
     @Override
-    public void execute(@NonNull ItemActionContext ctx) {
+    public void execute(@NotNull ItemActionContext ctx) {
         Entity holder = ctx.holder();
         ItemStack stack = ctx.stack();
         if (this.condition.test(holder, stack, ctx)) this.ifAction.execute(holder, stack, ctx);
@@ -26,7 +26,7 @@ public record IfElseAction(ItemCondition condition, ItemAction ifAction,
     }
 
     @Override
-    public @NonNull MapCodec<IfElseAction> codec() {
+    public @NotNull MapCodec<IfElseAction> codec() {
         return CODEC;
     }
 }

@@ -2,7 +2,7 @@ package com.iafenvoy.saturn.api.wheel;
 
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
@@ -15,7 +15,7 @@ import net.minecraft.server.level.ServerPlayer;
  * The first registration of an id wins.
  */
 public interface WheelEntryKind {
-    Identifier id();
+    ResourceLocation id();
 
     /**
      * Whether this kind is the one another names. A kind is its id: the registry hands out one instance per id, but
@@ -42,19 +42,19 @@ public interface WheelEntryKind {
      * Whether an id still names something a cell may keep. Each side passes its own registry access, and a definition
      * that no longer resolves is what takes its cells off every wheel.
      */
-    boolean exists(RegistryAccess access, Identifier id);
+    boolean exists(RegistryAccess access, ResourceLocation id);
 
     /**
      * What pressing a cell of this kind does, server-side. The page the request named has already been re-read, and
      * answering {@code false} is how a refusal is reported to the player by the implementation itself.
      */
-    boolean trigger(ServerPlayer player, WheelSource source, Identifier id);
+    boolean trigger(ServerPlayer player, WheelSource source, ResourceLocation id);
 
     /**
      * The directed form of the same request: a screen or a script naming the state it wants instead of letting the
      * server read the current one. Only a stateful entry has a state to ask for, so the default refuses.
      */
-    default boolean directed(ServerPlayer player, WheelSource source, Identifier id, boolean wanted) {
+    default boolean directed(ServerPlayer player, WheelSource source, ResourceLocation id, boolean wanted) {
         return false;
     }
 }

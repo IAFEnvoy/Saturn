@@ -8,14 +8,13 @@ import com.sighs.apricityui.init.Element;
 import com.sighs.apricityui.layout.Position;
 import com.sighs.apricityui.screen.ApricityScreen;
 import com.sighs.apricityui.style.Cursor;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import org.jspecify.annotations.NonNull;
 
 import java.util.*;
 
@@ -34,7 +33,7 @@ final class AuiPlayerInformationScreen extends ApricityScreen {
     }
 
     @Override
-    public @NonNull Component getTitle() {
+    public @NotNull Component getTitle() {
         return Component.translatable("screen.saturn.player_information");
     }
 
@@ -59,7 +58,7 @@ final class AuiPlayerInformationScreen extends ApricityScreen {
             Saturn.LOGGER.warn("Missing rows or Done button in the AUI information page");
             return document;
         }
-        done.addEventListener("click", _ -> this.onClose());
+        done.addEventListener("click", event -> this.onClose());
         for (InformationScreenLine line : this.lines) {
             Element row = new Element(document, "div");
             row.setAttribute("class", "information-row information-" + line.appearance().name().toLowerCase(Locale.ROOT));
@@ -88,9 +87,9 @@ final class AuiPlayerInformationScreen extends ApricityScreen {
     }
 
     @Override
-    public void extractRenderState(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void render(@NotNull GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         Document document = this.bind();
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        super.render(graphics, mouseX, mouseY, partialTick);
         // Leave pending layout to AUI's render pass so tooltip hover never forces an opening-time commit.
         if (document == null || this.tooltips.isEmpty()) return;
         if (document.getLayout().hasPendingCommit() || document.getLayout().needsInitialFullCommit()) return;
@@ -98,7 +97,7 @@ final class AuiPlayerInformationScreen extends ApricityScreen {
         for (Element hit = document.hitTest(pointer); hit != null; hit = hit.getParentElement()) {
             Component tooltip = this.tooltips.get(hit);
             if (tooltip != null) {
-                graphics.setTooltipForNextFrame(this.font, tooltip, mouseX, mouseY);
+                graphics.renderTooltip(this.font, tooltip, mouseX, mouseY);
                 break;
             }
         }

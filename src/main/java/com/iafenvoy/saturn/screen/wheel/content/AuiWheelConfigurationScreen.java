@@ -14,11 +14,10 @@ import com.sighs.apricityui.init.Document;
 import com.sighs.apricityui.init.Element;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
-import org.jspecify.annotations.NonNull;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -32,6 +31,8 @@ public final class AuiWheelConfigurationScreen extends WheelAuiScreen {
 
     public AuiWheelConfigurationScreen() {
         super("wheel_config", "screen.saturn.wheel_configuration");
+        // The configuration page is an in-game screen: the translucent gradient, never the blurred menu background.
+        this.setShowDefaultBackground(true);
     }
 
     @Override
@@ -57,13 +58,13 @@ public final class AuiWheelConfigurationScreen extends WheelAuiScreen {
             text(cell.append(document, "number"), Integer.toString(i + 1));
             this.slots.add(new AssignedCell(cell, cell.append(document, "key")));
         }
-        this.done.addEventListener("click", _ -> this.onClose());
+        this.done.addEventListener("click", event -> this.onClose());
     }
 
     @Override
-    public void extractRenderState(@NonNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void render(@NotNull GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         if (!this.pageReady()) {
-            super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+            super.render(graphics, mouseX, mouseY, partialTick);
             return;
         }
         WheelConfigurationLayout layout = this.state.layout();
@@ -82,9 +83,9 @@ public final class AuiWheelConfigurationScreen extends WheelAuiScreen {
             text(slot.key(), layout.compact() || key.isUnbound() ? ""
                     : IconRenderer.fit(this.font, key.getTranslatedKeyMessage().getString(), CELL));
         }
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        super.render(graphics, mouseX, mouseY, partialTick);
         List<Component> lines = this.state.tooltip(this.minecraft.player, mouseX, mouseY);
-        if (!lines.isEmpty()) graphics.setComponentTooltipForNextFrame(this.font, lines, mouseX, mouseY);
+        if (!lines.isEmpty()) graphics.renderComponentTooltip(this.font, lines, mouseX, mouseY);
     }
 
     private void writePool(Document document) {
@@ -130,19 +131,19 @@ public final class AuiWheelConfigurationScreen extends WheelAuiScreen {
     }
 
     @Override
-    public boolean mouseClicked(@NonNull MouseButtonEvent event, boolean doubleClick) {
-        return (this.pageReady() && this.state.click(event)) || super.mouseClicked(event, doubleClick);
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        return (this.pageReady() && this.state.click(mouseX, mouseY, button)) || super.mouseClicked(mouseX, mouseY, button);
     }
 
     @Override
-    public boolean mouseDragged(@NonNull MouseButtonEvent event, double dx, double dy) {
-        return this.state.drag(event.y()) || super.mouseDragged(event, dx, dy);
+    public boolean mouseDragged(double mouseX, double mouseY, int button, double dx, double dy) {
+        return this.state.drag(mouseY) || super.mouseDragged(mouseX, mouseY, button, dx, dy);
     }
 
     @Override
-    public boolean mouseReleased(@NonNull MouseButtonEvent event) {
+    public boolean mouseReleased(double mouseX, double mouseY, int button) {
         this.state.release();
-        return super.mouseReleased(event);
+        return super.mouseReleased(mouseX, mouseY, button);
     }
 
     @Override
@@ -151,8 +152,8 @@ public final class AuiWheelConfigurationScreen extends WheelAuiScreen {
     }
 
     @Override
-    public void extractBackground(@NonNull GuiGraphicsExtractor graphics, int x, int y, float partialTick) {
-        this.extractTransparentBackground(graphics);
+    public void renderBackground(@NotNull GuiGraphics graphics, int x, int y, float partialTick) {
+        this.renderTransparentBackground(graphics);
     }
 
     @Override

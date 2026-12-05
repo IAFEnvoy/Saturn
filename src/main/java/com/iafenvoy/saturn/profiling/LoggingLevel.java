@@ -23,12 +23,12 @@ public enum LoggingLevel {
     }
 
     public BiConsumer<String, Object[]> getLogMethod(Logger logger) {
-        return this.logMethod != null ? this.logMethod.apply(logger) : (_, _) -> {
+        return this.logMethod != null ? this.logMethod.apply(logger) : (first, second) -> {
         };
     }
 
     public BiConsumer<String, Throwable> getThrowMethod(Logger logger) {
-        return this.throwMethod != null ? this.throwMethod.apply(logger) : (_, _) -> {
+        return this.throwMethod != null ? this.throwMethod.apply(logger) : (first, second) -> {
         };
     }
 }

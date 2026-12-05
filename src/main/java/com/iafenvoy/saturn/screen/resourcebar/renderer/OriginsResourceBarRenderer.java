@@ -3,7 +3,7 @@ package com.iafenvoy.saturn.screen.resourcebar.renderer;
 import com.iafenvoy.saturn.data.resourcebar.builtin.renderdata.OriginsRenderData;
 import com.iafenvoy.saturn.render.IconRenderer;
 import com.iafenvoy.saturn.screen.resourcebar.ResourceBarRenderer;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 
 public final class OriginsResourceBarRenderer extends ResourceBarRenderer<OriginsRenderData> {
     private static final int BAR_WIDTH = 71;
@@ -26,7 +26,7 @@ public final class OriginsResourceBarRenderer extends ResourceBarRenderer<Origin
     }
 
     // Where this layout keeps the icon it puts beside the bar, for the shared decoration pass.
-    public static void renderIconAt(OriginsRenderData data, GuiGraphicsExtractor graphics, int x, int y) {
+    public static void renderIconAt(OriginsRenderData data, GuiGraphics graphics, int x, int y) {
         IconRenderer.renderSheet(graphics, data.sheet(), x, y, ICON_COLUMN,
                 FILL_HEIGHT + data.resolvedIconIndex() * ROW_PITCH, 8, 8);
     }

@@ -14,7 +14,7 @@ import com.iafenvoy.saturn.util.HolderHelper;
 import com.iafenvoy.saturn.util.formula.FormulaContext;
 import com.iafenvoy.saturn.util.formula.FormulaContexts;
 import net.minecraft.core.Holder;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
@@ -62,7 +62,7 @@ public final class PassiveAttributeService {
 
     // Reconciles the full generated modifier set. Server thread only.
     public static void reconcile(LivingEntity entity) {
-        try (ProfilerScope _ = ServerProfiling.scope(SaturnProfilerSources.ABILITY_RECONCILE)) {
+        try (ProfilerScope scope = ServerProfiling.scope(SaturnProfilerSources.ABILITY_RECONCILE)) {
             if (entity.level().isClientSide()) return;
             List<Entry> entries = entries(entity);
             removeGenerated(entity, Set.of());
@@ -74,10 +74,10 @@ public final class PassiveAttributeService {
     // Unchanged modifiers are not rebuilt: a dynamic entry is re-evaluated every tick and a static one is only
     // added when missing, which also repairs attributes lost on player replacement.
     public static void tick(LivingEntity entity) {
-        try (ProfilerScope _ = ServerProfiling.scope(SaturnProfilerSources.ABILITY_RECONCILE)) {
+        try (ProfilerScope scope = ServerProfiling.scope(SaturnProfilerSources.ABILITY_RECONCILE)) {
             if (entity.level().isClientSide()) return;
             List<Entry> entries = entries(entity);
-            Set<Identifier> active = new HashSet<>();
+            Set<ResourceLocation> active = new HashSet<>();
             boolean dynamic = false;
             for (Entry entry : entries) {
                 active.add(entry.id());
@@ -111,7 +111,7 @@ public final class PassiveAttributeService {
         return entries;
     }
 
-    private static void removeGenerated(LivingEntity entity, Set<Identifier> active) {
+    private static void removeGenerated(LivingEntity entity, Set<ResourceLocation> active) {
         for (AttributeInstance instance : modifierHolders(entity)) {
             instance.getModifiers().stream().filter(modifier -> modifier.id().getNamespace().equals(Saturn.MOD_ID)
                             && modifier.id().getPath().startsWith(PREFIX)
@@ -144,7 +144,7 @@ public final class PassiveAttributeService {
             return;
         }
         if (!Double.isFinite(amount)) return;
-        Identifier id = entry.id();
+        ResourceLocation id = entry.id();
         AttributeModifier current = instance.getModifier(id);
         if (current == null || Double.compare(current.amount(), amount) != 0 || current.operation() != definition.modifier().operation()) {
             instance.addOrUpdateTransientModifier(new AttributeModifier(id, amount, definition.modifier().operation()));
@@ -153,12 +153,12 @@ public final class PassiveAttributeService {
         }
     }
 
-    public record Entry(Sources.Declaration kind, Identifier source, int index, AttributeEntry definition) {
-        public Identifier id() {
+    public record Entry(Sources.Declaration kind, ResourceLocation source, int index, AttributeEntry definition) {
+        public ResourceLocation id() {
             String origin = this.source.getNamespace() + "/" + this.source.getPath();
-            Identifier originalId = this.definition.modifier().id();
+            ResourceLocation originalId = this.definition.modifier().id();
             String original = originalId.getNamespace() + "/" + originalId.getPath();
-            return Identifier.fromNamespaceAndPath(Saturn.MOD_ID, PREFIX + this.kind.path() + "/" + origin + "/" + this.index + "/" + original);
+            return ResourceLocation.fromNamespaceAndPath(Saturn.MOD_ID, PREFIX + this.kind.path() + "/" + origin + "/" + this.index + "/" + original);
         }
     }
 }

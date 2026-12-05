@@ -8,22 +8,22 @@ import com.iafenvoy.saturn.runtime.ability.AbilityEventBridge;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.Holder;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * Grants an ability using an explicit persistent source identity.
  */
-public record GrantAbilityAction(Holder<Ability> ability, Identifier source) implements EntityAction {
+public record GrantAbilityAction(Holder<Ability> ability, ResourceLocation source) implements EntityAction {
     public static final MapCodec<GrantAbilityAction> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
             Ability.CODEC.fieldOf("ability").forGetter(GrantAbilityAction::ability),
-            Identifier.CODEC.fieldOf("source").forGetter(GrantAbilityAction::source)
+            ResourceLocation.CODEC.fieldOf("source").forGetter(GrantAbilityAction::source)
     ).apply(i, GrantAbilityAction::new));
 
     @Override
-    public void execute(@NonNull EntityActionContext ctx) {
+    public void execute(@NotNull EntityActionContext ctx) {
         Entity entity = ctx.entity();
         if (entity.getData(SaturnAttachments.ABILITY_HOLDER).grant(this.ability, this.source)
                 && entity instanceof LivingEntity living)
@@ -31,7 +31,7 @@ public record GrantAbilityAction(Holder<Ability> ability, Identifier source) imp
     }
 
     @Override
-    public @NonNull MapCodec<GrantAbilityAction> codec() {
+    public @NotNull MapCodec<GrantAbilityAction> codec() {
         return CODEC;
     }
 }

@@ -16,7 +16,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.RegistryOps;
 
 import java.util.*;
@@ -33,7 +33,7 @@ public final class PlayerViewSnapshot implements PlayerView {
     private static final Codec<Envelope> ENVELOPE_CODEC = RecordCodecBuilder.create(i -> i.group(
             Codec.intRange(1, 1).fieldOf("version").forGetter(Envelope::version),
             PlayerViewMeta.CODEC.fieldOf("meta").forGetter(Envelope::meta),
-            Codec.unboundedMap(Identifier.CODEC, Codec.PASSTHROUGH).fieldOf("fields").forGetter(Envelope::fields),
+            Codec.unboundedMap(ResourceLocation.CODEC, Codec.PASSTHROUGH).fieldOf("fields").forGetter(Envelope::fields),
             QUERY_CODEC.listOf().optionalFieldOf("queries", List.of()).forGetter(Envelope::queries)
     ).apply(i, Envelope::new));
     public static final Codec<PlayerViewSnapshot> CODEC = new Codec<>() {
@@ -41,7 +41,7 @@ public final class PlayerViewSnapshot implements PlayerView {
         public <T> DataResult<Pair<PlayerViewSnapshot, T>> decode(DynamicOps<T> ops, T input) {
             return ENVELOPE_CODEC.decode(ops, input).map(pair -> {
                 Envelope envelope = pair.getFirst();
-                Map<Identifier, Tag> fields = new LinkedHashMap<>();
+                Map<ResourceLocation, Tag> fields = new LinkedHashMap<>();
                 envelope.fields.forEach((id, value) -> fields.put(id, value.convert(NbtOps.INSTANCE).getValue()));
                 Map<EntityValueKey, Tag> queries = new LinkedHashMap<>();
                 envelope.queries.forEach(query -> queries.put(query.getter, query.data.convert(NbtOps.INSTANCE).getValue()));
@@ -51,7 +51,7 @@ public final class PlayerViewSnapshot implements PlayerView {
 
         @Override
         public <T> DataResult<T> encode(PlayerViewSnapshot input, DynamicOps<T> ops, T prefix) {
-            Map<Identifier, Dynamic<?>> fields = new LinkedHashMap<>();
+            Map<ResourceLocation, Dynamic<?>> fields = new LinkedHashMap<>();
             input.fields.forEach((id, value) -> fields.put(id, new Dynamic<>(NbtOps.INSTANCE, value.copy())));
             List<Query> queries = input.queries.entrySet().stream()
                     .map(entry -> new Query(entry.getKey(), new Dynamic<>(NbtOps.INSTANCE, entry.getValue().copy()))).toList();
@@ -59,11 +59,11 @@ public final class PlayerViewSnapshot implements PlayerView {
         }
     };
     private final PlayerViewMeta meta;
-    private final Map<Identifier, Tag> fields;
+    private final Map<ResourceLocation, Tag> fields;
     private final Map<EntityValueKey, Tag> queries;
     private final DynamicOps<Tag> ops;
 
-    private PlayerViewSnapshot(PlayerViewMeta meta, Map<Identifier, Tag> fields, Map<EntityValueKey, Tag> queries, DynamicOps<Tag> ops) {
+    private PlayerViewSnapshot(PlayerViewMeta meta, Map<ResourceLocation, Tag> fields, Map<EntityValueKey, Tag> queries, DynamicOps<Tag> ops) {
         this.meta = Objects.requireNonNull(meta);
         this.fields = copy(fields);
         this.queries = copy(queries);
@@ -94,7 +94,7 @@ public final class PlayerViewSnapshot implements PlayerView {
             // A recorded missing/invalid entry is authoritative; only absent queries may project broader facts.
             if (raw == null) return Objects.requireNonNull(getter.fallback(this));
             if (!(raw instanceof CompoundTag envelope)) return ViewValue.missing(MissingReason.INVALID);
-            if (envelope.getInt("schema").orElse(-1) != getter.schemaVersion())
+            if ((envelope.contains("schema") ? envelope.getInt("schema") : -1) != getter.schemaVersion())
                 return ViewValue.missing(MissingReason.UNSUPPORTED);
             Optional<State> state = State.CODEC.parse(this.ops, envelope.get("state")).result();
             if (state.orElse(null) == State.MISSING)
@@ -111,8 +111,8 @@ public final class PlayerViewSnapshot implements PlayerView {
         }
     }
 
-    public Set<Identifier> getterIds() {
-        Set<Identifier> result = new LinkedHashSet<>(this.fields.keySet());
+    public Set<ResourceLocation> getterIds() {
+        Set<ResourceLocation> result = new LinkedHashSet<>(this.fields.keySet());
         this.queries.keySet().forEach(key -> key.type().ifPresent(result::add));
         return Collections.unmodifiableSet(result);
     }
@@ -120,8 +120,8 @@ public final class PlayerViewSnapshot implements PlayerView {
     /**
      * Filters actual payloads, including unknown query types, before the host sends them.
      */
-    public PlayerViewSnapshot filter(Predicate<Identifier> allowed) {
-        Map<Identifier, Tag> fields = new LinkedHashMap<>();
+    public PlayerViewSnapshot filter(Predicate<ResourceLocation> allowed) {
+        Map<ResourceLocation, Tag> fields = new LinkedHashMap<>();
         this.fields.forEach((id, value) -> {
             if (allowed.test(id)) fields.put(id, value);
         });
@@ -150,7 +150,7 @@ public final class PlayerViewSnapshot implements PlayerView {
     private record Query(EntityValueKey getter, Dynamic<?> data) {
     }
 
-    private record Envelope(int version, PlayerViewMeta meta, Map<Identifier, Dynamic<?>> fields, List<Query> queries) {
+    private record Envelope(int version, PlayerViewMeta meta, Map<ResourceLocation, Dynamic<?>> fields, List<Query> queries) {
     }
 
     private enum State {
@@ -161,7 +161,7 @@ public final class PlayerViewSnapshot implements PlayerView {
     public static final class Builder implements PlayerViewWriter {
         private final PlayerViewMeta meta;
         private final DynamicOps<Tag> ops;
-        private final Map<Identifier, Tag> fields = new LinkedHashMap<>();
+        private final Map<ResourceLocation, Tag> fields = new LinkedHashMap<>();
         private final Map<EntityValueKey, Tag> queries = new LinkedHashMap<>();
 
         private Builder(PlayerViewMeta meta, DynamicOps<Tag> ops) {

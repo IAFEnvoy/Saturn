@@ -7,7 +7,7 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * Runs an item action against one equipped stack.
@@ -19,13 +19,13 @@ public record EquippedItemAction(EquipmentSlot slot, ItemAction action) implemen
     ).apply(i, EquippedItemAction::new));
 
     @Override
-    public void execute(@NonNull EntityActionContext ctx) {
+    public void execute(@NotNull EntityActionContext ctx) {
         if (ctx.entity() instanceof LivingEntity living)
             this.action.execute(living, living.getItemBySlot(this.slot), ctx);
     }
 
     @Override
-    public @NonNull MapCodec<EquippedItemAction> codec() {
+    public @NotNull MapCodec<EquippedItemAction> codec() {
         return CODEC;
     }
 }

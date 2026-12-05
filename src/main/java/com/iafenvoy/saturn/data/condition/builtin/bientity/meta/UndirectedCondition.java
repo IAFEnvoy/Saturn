@@ -4,7 +4,7 @@ import com.iafenvoy.saturn.data.condition.BiEntityCondition;
 import com.iafenvoy.saturn.data.context.condition.BiEntityConditionContext;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * Makes a directed bi-entity condition pass in either direction.
@@ -15,12 +15,12 @@ public record UndirectedCondition(BiEntityCondition condition) implements BiEnti
     ).apply(i, UndirectedCondition::new));
 
     @Override
-    public boolean test(@NonNull BiEntityConditionContext ctx) {
+    public boolean test(@NotNull BiEntityConditionContext ctx) {
         return this.condition.test(ctx.actor(), ctx.target(), ctx) || this.condition.test(ctx.target(), ctx.actor(), ctx);
     }
 
     @Override
-    public @NonNull MapCodec<UndirectedCondition> codec() {
+    public @NotNull MapCodec<UndirectedCondition> codec() {
         return CODEC;
     }
 }

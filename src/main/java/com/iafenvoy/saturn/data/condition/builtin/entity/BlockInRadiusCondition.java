@@ -8,7 +8,7 @@ import com.iafenvoy.saturn.util.math.Comparison;
 import com.iafenvoy.saturn.util.math.Shape;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 public record BlockInRadiusCondition(BlockCondition blockCondition, NumberProvider radius, Shape shape,
                                      Comparison comparison) implements EntityCondition {
@@ -20,13 +20,13 @@ public record BlockInRadiusCondition(BlockCondition blockCondition, NumberProvid
     ).apply(i, BlockInRadiusCondition::new));
 
     @Override
-    public boolean test(@NonNull EntityConditionContext ctx) {
+    public boolean test(@NotNull EntityConditionContext ctx) {
         return this.comparison.compare((double) this.shape.blocks(ctx.entity().blockPosition(), this.radius.evaluate(ctx.formula()))
                 .filter(pos -> this.blockCondition.test(ctx.entity().level(), pos, ctx)).count());
     }
 
     @Override
-    public @NonNull MapCodec<BlockInRadiusCondition> codec() {
+    public @NotNull MapCodec<BlockInRadiusCondition> codec() {
         return CODEC;
     }
 }

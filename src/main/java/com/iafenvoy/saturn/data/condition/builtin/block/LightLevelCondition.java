@@ -8,7 +8,7 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LightLayer;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 import java.util.Optional;
 
@@ -19,14 +19,14 @@ public record LightLevelCondition(Optional<LightLayer> lightType, Comparison com
     ).apply(i, LightLevelCondition::new));
 
     @Override
-    public boolean test(@NonNull BlockConditionContext ctx) {
+    public boolean test(@NotNull BlockConditionContext ctx) {
         Level level = ctx.level();
         int light = this.lightType.map(type -> level.getBrightness(type, ctx.pos())).orElseGet(() -> level.getMaxLocalRawBrightness(ctx.pos()));
         return this.comparison.compare(light);
     }
 
     @Override
-    public @NonNull MapCodec<LightLevelCondition> codec() {
+    public @NotNull MapCodec<LightLevelCondition> codec() {
         return CODEC;
     }
 }

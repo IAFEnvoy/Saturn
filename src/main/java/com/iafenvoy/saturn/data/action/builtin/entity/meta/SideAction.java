@@ -5,7 +5,7 @@ import com.iafenvoy.saturn.data.context.action.EntityActionContext;
 import com.iafenvoy.saturn.util.LogicalSide;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 public record SideAction(EntityAction action, LogicalSide side) implements EntityAction {
     public static final MapCodec<SideAction> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
@@ -14,12 +14,12 @@ public record SideAction(EntityAction action, LogicalSide side) implements Entit
     ).apply(i, SideAction::new));
 
     @Override
-    public void execute(@NonNull EntityActionContext ctx) {
+    public void execute(@NotNull EntityActionContext ctx) {
         if (this.side.matches(ctx.entity().level())) this.action.execute(ctx);
     }
 
     @Override
-    public @NonNull MapCodec<SideAction> codec() {
+    public @NotNull MapCodec<SideAction> codec() {
         return CODEC;
     }
 }

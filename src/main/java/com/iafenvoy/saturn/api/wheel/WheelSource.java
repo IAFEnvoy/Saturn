@@ -1,7 +1,7 @@
 package com.iafenvoy.saturn.api.wheel;
 
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 
@@ -21,7 +21,7 @@ import java.util.List;
  * before anything is activated.
  */
 public interface WheelSource {
-    Identifier id();
+    ResourceLocation id();
 
     /**
      * Whether this page is the one another names. A page is its id: the registry hands out one instance per id, but
@@ -48,7 +48,7 @@ public interface WheelSource {
      * The grant sources this page is made of, or an empty list for a page that is not read from the grant ledger.
      * These are the ids an equipped item recorded its grants under, which is what makes the page follow the item.
      */
-    List<Identifier> grantSources(LivingEntity entity);
+    List<ResourceLocation> grantSources(LivingEntity entity);
 
     /**
      * The stacks this page reads carriers from, in the order a press should prefer them.
@@ -59,5 +59,5 @@ public interface WheelSource {
      * Whether an entry of that kind, by that id, is reachable through this page right now. Answering yes does not
      * authorise anything: the pipeline behind the entry re-checks grant, cost and cooldown on its own.
      */
-    boolean offers(LivingEntity entity, WheelEntryKind kind, Identifier id);
+    boolean offers(LivingEntity entity, WheelEntryKind kind, ResourceLocation id);
 }

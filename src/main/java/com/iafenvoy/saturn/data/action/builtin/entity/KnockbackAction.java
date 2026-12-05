@@ -6,7 +6,7 @@ import com.iafenvoy.saturn.util.formula.FormulaContext;
 import com.iafenvoy.saturn.util.formula.NumberProvider;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * Adds a bounded velocity vector; collision and fall handling remain vanilla-owned.
@@ -19,14 +19,14 @@ public record KnockbackAction(NumberProvider x, NumberProvider y, NumberProvider
     ).apply(i, KnockbackAction::new));
 
     @Override
-    public void execute(@NonNull EntityActionContext ctx) {
+    public void execute(@NotNull EntityActionContext ctx) {
         FormulaContext context = ctx.formula();
         double x = this.x.evaluate(context), y = this.y.evaluate(context), z = this.z.evaluate(context);
         if (Double.isFinite(x) && Double.isFinite(y) && Double.isFinite(z)) ctx.entity().push(x, y, z);
     }
 
     @Override
-    public @NonNull MapCodec<KnockbackAction> codec() {
+    public @NotNull MapCodec<KnockbackAction> codec() {
         return CODEC;
     }
 }

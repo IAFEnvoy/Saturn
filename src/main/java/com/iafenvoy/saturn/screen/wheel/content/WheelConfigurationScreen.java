@@ -8,13 +8,13 @@ import com.iafenvoy.saturn.screen.wheel.WheelConfigurationLayout;
 import com.iafenvoy.saturn.screen.wheel.WheelScreens;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
 
@@ -36,13 +36,15 @@ public final class WheelConfigurationScreen extends Screen {
     @Override
     protected void init() {
         this.state.resize(this.width, this.height);
-        this.addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, _ -> this.onClose())
+        this.addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, button -> this.onClose())
                 .bounds(this.width / 2 - 40, this.height - 26, 80, 20).build());
     }
 
+    // In-game UI: the translucent gradient rather than the blurred menu background, so the configured wheel keeps
+    // the game readable behind it.
     @Override
-    public void extractRenderState(@NonNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+    public void render(@NotNull GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        this.renderTransparentBackground(graphics);
         WheelConfigurationLayout layout = this.state.layout();
         IconRenderer.renderName(graphics, this.font, this.title, this.width / 2, 12, this.width - 12);
         if (!layout.compact())
@@ -66,37 +68,38 @@ public final class WheelConfigurationScreen extends Screen {
         for (int i = 0; i < WheelLayout.SLOTS; i++) {
             int x = layout.left() + i % layout.columns() * STEP, y = layout.slotY(i);
             this.cell(graphics, this.state.entry(i), x, y, false, this.state.stale(i));
-            graphics.text(this.font, Integer.toString(i + 1), x + 1, y + 1, 0xFFB0B8C8, true);
+            graphics.drawString(this.font, Integer.toString(i + 1), x + 1, y + 1, 0xFFB0B8C8, true);
             KeyMapping key = SaturnKeyMappings.WHEEL_SLOTS.get(i).get();
             if (!layout.compact() && !key.isUnbound())
                 IconRenderer.renderName(graphics, this.font, key.getTranslatedKeyMessage(), x + CELL / 2, y + CELL + 6, CELL);
         }
         List<Component> lines = this.state.tooltip(this.minecraft.player, mouseX, mouseY);
-        if (!lines.isEmpty()) graphics.setComponentTooltipForNextFrame(this.font, lines, mouseX, mouseY);
+        if (!lines.isEmpty()) graphics.renderComponentTooltip(this.font, lines, mouseX, mouseY);
+        for (Renderable renderable : this.renderables) renderable.render(graphics, mouseX, mouseY, partialTick);
     }
 
-    private void cell(GuiGraphicsExtractor graphics, WheelMenuEntry entry, int x, int y, boolean selected, boolean stale) {
+    private void cell(GuiGraphics graphics, WheelMenuEntry entry, int x, int y, boolean selected, boolean stale) {
         graphics.fill(x, y, x + CELL, y + CELL, 0xD018202C);
-        graphics.outline(x, y, CELL, CELL, selected ? 0xFFFFD24A : stale ? 0xFFE07070 : 0xFF586278);
+        graphics.renderOutline(x, y, CELL, CELL, selected ? 0xFFFFD24A : stale ? 0xFFE07070 : 0xFF586278);
         if (entry == null) return;
         IconRenderer.renderOrName(graphics, this.font, entry.icon(), entry.title(), x, y, CELL);
         graphics.fill(x + 1, y + CELL - 3, x + CELL - 1, y + CELL - 1, entry.accentColor());
     }
 
     @Override
-    public boolean mouseClicked(@NonNull MouseButtonEvent event, boolean doubleClick) {
-        return super.mouseClicked(event, doubleClick) || this.state.click(event);
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        return super.mouseClicked(mouseX, mouseY, button) || this.state.click(mouseX, mouseY, button);
     }
 
     @Override
-    public boolean mouseDragged(@NonNull MouseButtonEvent event, double dx, double dy) {
-        return this.state.drag(event.y()) || super.mouseDragged(event, dx, dy);
+    public boolean mouseDragged(double mouseX, double mouseY, int button, double dx, double dy) {
+        return this.state.drag(mouseY) || super.mouseDragged(mouseX, mouseY, button, dx, dy);
     }
 
     @Override
-    public boolean mouseReleased(@NonNull MouseButtonEvent event) {
+    public boolean mouseReleased(double mouseX, double mouseY, int button) {
         this.state.release();
-        return super.mouseReleased(event);
+        return super.mouseReleased(mouseX, mouseY, button);
     }
 
     @Override
@@ -112,10 +115,5 @@ public final class WheelConfigurationScreen extends Screen {
     @Override
     public boolean isPauseScreen() {
         return false;
-    }
-
-    @Override
-    public boolean isInGameUi() {
-        return true;
     }
 }

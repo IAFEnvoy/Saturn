@@ -3,7 +3,7 @@ package com.iafenvoy.saturn.data.cost;
 import com.iafenvoy.saturn.runtime.resulting.Failure;
 import com.iafenvoy.saturn.runtime.resulting.Result;
 import com.iafenvoy.saturn.runtime.resulting.failures.CostFailure;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.HashSet;
@@ -104,7 +104,7 @@ public abstract class CostTransaction implements Cost.Transaction {
         return Result.failure(failure);
     }
 
-    protected static Result<List<Debit>> refused(Failure failure, @Nullable Identifier resource) {
+    protected static Result<List<Debit>> refused(Failure failure, @Nullable ResourceLocation resource) {
         return resource == null ? Result.failure(failure) : Result.failure(failure, resource);
     }
 }

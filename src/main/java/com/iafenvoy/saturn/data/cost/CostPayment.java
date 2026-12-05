@@ -19,7 +19,7 @@ import com.iafenvoy.saturn.util.HolderHelper;
 import com.mojang.logging.LogUtils;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup.Provider;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
@@ -37,7 +37,7 @@ public final class CostPayment {
     private final CostContext context;
     private final List<Entry> entries = new ArrayList<>();
     private @Nullable Failure failure;
-    private @Nullable Identifier failedResource;
+    private @Nullable ResourceLocation failedResource;
     private boolean closed;
     private boolean paying;
     private boolean uncertain;
@@ -68,7 +68,7 @@ public final class CostPayment {
      * Pays the bill and reports known debits and any failures during the real pass.
      */
     public static Result<Settlement> settle(List<Cost> costs, CostContext context) {
-        try (ProfilerScope _ = ServerProfiling.scope(SaturnProfilerSources.COST)) {
+        try (ProfilerScope scope = ServerProfiling.scope(SaturnProfilerSources.COST)) {
             CostPayment payment = of(context);
             Optional<Failure> refusal = payment.price(costs);
             return refusal.<Result<Settlement>>map(Result::failure).orElseGet(payment::settle);
@@ -81,7 +81,7 @@ public final class CostPayment {
      * refuses here, and a payment that was priced in part pays nothing at all.
      */
     public Optional<Failure> price(List<Cost> costs) {
-        try (ProfilerScope _ = ServerProfiling.scope(SaturnProfilerSources.COST)) {
+        try (ProfilerScope scope = ServerProfiling.scope(SaturnProfilerSources.COST)) {
             return this.price(costs, this.context);
         }
     }
@@ -91,7 +91,7 @@ public final class CostPayment {
      * account and a ground out of a world pool without becoming two payments.
      */
     public Optional<Failure> price(List<Cost> costs, CostContext context) {
-        try (ProfilerScope _ = ServerProfiling.scope(SaturnProfilerSources.COST)) {
+        try (ProfilerScope scope = ServerProfiling.scope(SaturnProfilerSources.COST)) {
             if (this.closed) return Optional.of(CostFailure.BILL_CLOSED);
             for (Cost cost : costs) {
                 Result<Cost.Transaction> prepared = cost.prepare(context);
@@ -109,7 +109,7 @@ public final class CostPayment {
      * usable, so a caller can ask again after the inventory moved and then pay.
      */
     public Optional<Failure> test() {
-        try (ProfilerScope _ = ServerProfiling.scope(SaturnProfilerSources.COST)) {
+        try (ProfilerScope scope = ServerProfiling.scope(SaturnProfilerSources.COST)) {
             if (this.settled != null) return this.settled.getFailure();
             if (this.failure != null) return Optional.of(this.failure);
             List<Entry> plan = this.plan();
@@ -138,7 +138,7 @@ public final class CostPayment {
      * The detailed result of the same payment as {@link #pay()}; both share one terminal settlement.
      */
     public Result<Settlement> settle() {
-        try (ProfilerScope _ = ServerProfiling.scope(SaturnProfilerSources.COST)) {
+        try (ProfilerScope scope = ServerProfiling.scope(SaturnProfilerSources.COST)) {
             if (this.settled != null) return this.settled;
             if (this.paying) return Result.failure(CostFailure.REENTRANT);
             // Asked once the real pass had begun and never answered: whatever it wrote before the throw cannot be taken
@@ -252,7 +252,7 @@ public final class CostPayment {
             issues = List.copyOf(issues);
         }
 
-        public Map<Identifier, Double> resources() {
+        public Map<ResourceLocation, Double> resources() {
             return Collections.unmodifiableMap(CostPayment.resources(this.debits));
         }
     }
@@ -264,8 +264,8 @@ public final class CostPayment {
      * The resource price of this bill as the id-keyed table a listener, a script or a result names resources in. A copy:
      * what is charged is decided by the fees themselves.
      */
-    public Map<Identifier, Double> resources() {
-        Map<Identifier, Double> reported = new LinkedHashMap<>();
+    public Map<ResourceLocation, Double> resources() {
+        Map<ResourceLocation, Double> reported = new LinkedHashMap<>();
         this.resourceAmounts().forEach((resource, amount) -> reported.merge(HolderHelper.id(resource), amount, Double::sum));
         return reported;
     }
@@ -306,15 +306,15 @@ public final class CostPayment {
      * <p>An unknown resource, a negative or non-finite amount or a missing account refuses the whole edit and leaves the
      * bill exactly as it was.
      */
-    public Optional<Failure> replaceResourceAmounts(Map<Identifier, Double> amounts) {
+    public Optional<Failure> replaceResourceAmounts(Map<ResourceLocation, Double> amounts) {
         if (this.closed) return Optional.of(CostFailure.BILL_CLOSED);
         if (this.resources().equals(amounts)) return Optional.empty();
         if (!this.samePayer()) return Optional.of(CostFailure.AMBIGUOUS_PAYER);
         Provider access = this.context.formula().registries();
         if (access == null) return Optional.of(Failures.INVALID_VALUE);
         Map<Holder<Resource>, Double> resolved = new LinkedHashMap<>();
-        for (Map.Entry<Identifier, Double> entry : amounts.entrySet()) {
-            Identifier id = entry.getKey();
+        for (Map.Entry<ResourceLocation, Double> entry : amounts.entrySet()) {
+            ResourceLocation id = entry.getKey();
             Double amount = entry.getValue();
             if (id == null || amount == null || !Double.isFinite(amount) || amount < 0.0D)
                 return Optional.of(CostFailure.INVALID_AMOUNT);
@@ -425,7 +425,7 @@ public final class CostPayment {
     /**
      * The resource that ran out, when the last refusal named one.
      */
-    public Optional<Identifier> failedResource() {
+    public Optional<ResourceLocation> failedResource() {
         return Optional.ofNullable(this.failedResource);
     }
 
@@ -454,7 +454,7 @@ public final class CostPayment {
         return this.context;
     }
 
-    private Optional<Failure> broken(Failure failure, @Nullable Identifier resource) {
+    private Optional<Failure> broken(Failure failure, @Nullable ResourceLocation resource) {
         this.failure = failure;
         if (resource != null) this.failedResource = resource;
         return Optional.of(failure);
@@ -470,8 +470,8 @@ public final class CostPayment {
      * What a completed real pass reported as really taken, including partial debits from a failed fee, as the id-keyed
      * table a listener, a script or a result names resources in.
      */
-    public static Map<Identifier, Double> resources(List<Debit> debits) {
-        Map<Identifier, Double> reported = new LinkedHashMap<>();
+    public static Map<ResourceLocation, Double> resources(List<Debit> debits) {
+        Map<ResourceLocation, Double> reported = new LinkedHashMap<>();
         for (Debit debit : debits) {
             if (!(debit.target() instanceof CostTarget.Account target)) continue;
             reported.merge(HolderHelper.id(target.resource()), debit.amount(), Double::sum);

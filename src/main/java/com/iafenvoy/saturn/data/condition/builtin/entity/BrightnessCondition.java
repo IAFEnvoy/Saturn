@@ -8,13 +8,13 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 public record BrightnessCondition(Comparison comparison) implements EntityCondition {
     public static final MapCodec<BrightnessCondition> CODEC = Comparison.CODEC.xmap(BrightnessCondition::new, BrightnessCondition::comparison);
 
     @Override
-    public boolean test(@NonNull EntityConditionContext ctx) {
+    public boolean test(@NotNull EntityConditionContext ctx) {
         Entity entity = ctx.entity();
         BlockPos pos = BlockPos.containing(entity.getX(), entity.getEyeY(), entity.getZ());
         if (!entity.level().getChunkSource().hasChunk(SectionPos.blockToSectionCoord(pos.getX()), SectionPos.blockToSectionCoord(pos.getZ())))
@@ -25,7 +25,7 @@ public record BrightnessCondition(Comparison comparison) implements EntityCondit
     }
 
     @Override
-    public @NonNull MapCodec<BrightnessCondition> codec() {
+    public @NotNull MapCodec<BrightnessCondition> codec() {
         return CODEC;
     }
 }

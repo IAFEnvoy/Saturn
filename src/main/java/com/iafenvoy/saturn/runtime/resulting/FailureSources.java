@@ -2,7 +2,7 @@ package com.iafenvoy.saturn.runtime.resulting;
 
 import com.iafenvoy.saturn.Saturn;
 import com.iafenvoy.saturn.registry.SaturnResourceKeys;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 /**
  * The sources Saturn names in its own refusals, in one place: the datapack registry whose definitions can refuse, so a
@@ -13,7 +13,7 @@ import net.minecraft.resources.Identifier;
  * {@code failure.<its namespace>...}; nothing here has to know about them.
  */
 public final class FailureSources {
-    public static final FailureSource COMMON = new FailureSource(Identifier.fromNamespaceAndPath(Saturn.MOD_ID, "common"));
+    public static final FailureSource COMMON = new FailureSource(ResourceLocation.fromNamespaceAndPath(Saturn.MOD_ID, "common"));
     public static final FailureSource ABILITY = FailureSource.of(SaturnResourceKeys.ABILITY);
     public static final FailureSource RESOURCE = FailureSource.of(SaturnResourceKeys.RESOURCE);
 

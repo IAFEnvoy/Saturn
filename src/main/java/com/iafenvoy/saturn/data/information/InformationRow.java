@@ -10,7 +10,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentSerialization;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.RegistryFixedCodec;
 
 import java.util.HashSet;
@@ -63,8 +63,8 @@ public record InformationRow(int order, int importance, boolean enabled,
         return Set.copyOf(result);
     }
 
-    public Set<Identifier> sourceFields() {
-        Set<Identifier> result = new HashSet<>(this.value.sourceFields());
+    public Set<ResourceLocation> sourceFields() {
+        Set<ResourceLocation> result = new HashSet<>(this.value.sourceFields());
         this.visible.ifPresent(expression -> result.addAll(expression.sourceFields()));
         this.labelExpression.ifPresent(expression -> result.addAll(expression.sourceFields()));
         this.tooltipExpression.ifPresent(expression -> result.addAll(expression.sourceFields()));

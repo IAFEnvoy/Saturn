@@ -7,7 +7,7 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 public record ChanceAction(BlockAction action, float chance, BlockAction failAction) implements BlockAction {
     public static final MapCodec<ChanceAction> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
@@ -17,7 +17,7 @@ public record ChanceAction(BlockAction action, float chance, BlockAction failAct
     ).apply(i, ChanceAction::new));
 
     @Override
-    public void execute(@NonNull BlockActionContext ctx) {
+    public void execute(@NotNull BlockActionContext ctx) {
         Level level = ctx.level();
         BlockPos pos = ctx.pos();
         if (level.getRandom().nextFloat() < this.chance) this.action.execute(level, pos, ctx);
@@ -25,7 +25,7 @@ public record ChanceAction(BlockAction action, float chance, BlockAction failAct
     }
 
     @Override
-    public @NonNull MapCodec<ChanceAction> codec() {
+    public @NotNull MapCodec<ChanceAction> codec() {
         return CODEC;
     }
 }

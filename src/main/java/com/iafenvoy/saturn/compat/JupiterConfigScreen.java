@@ -10,7 +10,7 @@ import com.iafenvoy.jupiter.render.screen.JupiterScreen;
 import com.iafenvoy.saturn.Saturn;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.neoforged.fml.config.IConfigSpec;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.config.ModConfigs;
@@ -34,7 +34,7 @@ public final class JupiterConfigScreen {
         private final List<NightConfigHolder> files = new ArrayList<>();
 
         private LocalConfig() {
-            super(Identifier.fromNamespaceAndPath(Saturn.MOD_ID, "config"), Component.translatable("config.saturn.title"));
+            super(ResourceLocation.fromNamespaceAndPath(Saturn.MOD_ID, "config"), Component.translatable("config.saturn.title"));
             List<ModConfig> configs = ModConfigs.getModConfigs(Saturn.MOD_ID);
             for (ModConfig config : configs)
                 if (config.getType() == ModConfig.Type.CLIENT)

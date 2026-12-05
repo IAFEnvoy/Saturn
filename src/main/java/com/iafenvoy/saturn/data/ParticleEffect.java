@@ -43,6 +43,6 @@ public record ParticleEffect(ParticleOptions particle, int count, float speed, b
     }
 
     private void dispatch(ServerLevel level, ServerPlayer player, Vec3 target) {
-        level.sendParticles(player, this.particle, this.force, false, target.x(), target.y(), target.z(), this.count, this.spread.x(), this.spread.y(), this.spread.z(), this.speed);
+        level.sendParticles(player, this.particle, this.force, target.x(), target.y(), target.z(), this.count, this.spread.x(), this.spread.y(), this.spread.z(), this.speed);
     }
 }

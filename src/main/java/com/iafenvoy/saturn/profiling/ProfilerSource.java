@@ -1,7 +1,7 @@
 package com.iafenvoy.saturn.profiling;
 
 import com.iafenvoy.saturn.registry.SaturnRegistries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.registries.RegisterEvent;
 import org.jetbrains.annotations.Nullable;
 
@@ -19,13 +19,13 @@ import java.util.Map;
  */
 public final class ProfilerSource {
     public static final int MAX_SOURCES = Long.SIZE;
-    private static final Map<Identifier, ProfilerSource> DECLARED = new LinkedHashMap<>();
-    private final Identifier key;
-    private final @Nullable Identifier parentKey;
+    private static final Map<ResourceLocation, ProfilerSource> DECLARED = new LinkedHashMap<>();
+    private final ResourceLocation key;
+    private final @Nullable ResourceLocation parentKey;
     private volatile int index = -1;
     private volatile @Nullable ProfilerSource parent;
 
-    private ProfilerSource(Identifier key, @Nullable Identifier parentKey) {
+    private ProfilerSource(ResourceLocation key, @Nullable ResourceLocation parentKey) {
         this.key = key;
         this.parentKey = parentKey;
     }
@@ -41,7 +41,7 @@ public final class ProfilerSource {
     public static synchronized ProfilerSource register(String modId, String path, @Nullable ProfilerSource parent) {
         if (modId == null || modId.isBlank()) throw new IllegalArgumentException("A profiling source needs a mod id");
         if (path == null || path.isBlank()) throw new IllegalArgumentException("A profiling source needs an id");
-        Identifier key = Identifier.fromNamespaceAndPath(modId, path);
+        ResourceLocation key = ResourceLocation.fromNamespaceAndPath(modId, path);
         ProfilerSource existing = DECLARED.get(key);
         if (existing != null) return existing;
         ProfilerSource created = new ProfilerSource(key, parent == null ? null : parent.key);
@@ -54,7 +54,7 @@ public final class ProfilerSource {
         DECLARED.values().forEach(source -> registry.register(source.key, source));
     }
 
-    public Identifier key() {
+    public ResourceLocation key() {
         return this.key;
     }
 
@@ -78,7 +78,7 @@ public final class ProfilerSource {
         ProfilerSource known = this.parent;
         // Not cached before the claim is registered: a lookup that ran too early must not hide the parent forever.
         if (known != null || this.parentKey == null || this.index() < 0) return known;
-        return this.parent = SaturnRegistries.PROFILER_SOURCE.getValue(this.parentKey);
+        return this.parent = SaturnRegistries.PROFILER_SOURCE.get(this.parentKey);
     }
 
     public String translationKey() {

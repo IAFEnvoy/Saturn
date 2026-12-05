@@ -7,8 +7,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.permissions.LevelBasedPermissionSet;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 public record ExecuteCommandAction(String command) implements BlockAction {
     public static final MapCodec<ExecuteCommandAction> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
@@ -16,14 +15,14 @@ public record ExecuteCommandAction(String command) implements BlockAction {
     ).apply(i, ExecuteCommandAction::new));
 
     @Override
-    public void execute(@NonNull BlockActionContext ctx) {
+    public void execute(@NotNull BlockActionContext ctx) {
         if (ctx.level() instanceof ServerLevel level)
             DatapackCommands.execute(level.getServer().createCommandSourceStack().withLevel(level).withPosition(ctx.pos().getCenter())
-                    .withPermission(LevelBasedPermissionSet.GAMEMASTER).withSuppressedOutput(), this.command);
+                    .withPermission(2).withSuppressedOutput(), this.command);
     }
 
     @Override
-    public @NonNull MapCodec<ExecuteCommandAction> codec() {
+    public @NotNull MapCodec<ExecuteCommandAction> codec() {
         return CODEC;
     }
 }

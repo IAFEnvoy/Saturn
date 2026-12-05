@@ -9,16 +9,16 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.advancements.AdvancementProgress;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
 
-public record RevokeAdvancementAction(Identifier advancement, List<String> criterion,
+public record RevokeAdvancementAction(ResourceLocation advancement, List<String> criterion,
                                       AdvancementSelection selection) implements EntityAction {
     public static final MapCodec<RevokeAdvancementAction> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
-            Identifier.CODEC.fieldOf("advancement").forGetter(RevokeAdvancementAction::advancement),
+            ResourceLocation.CODEC.fieldOf("advancement").forGetter(RevokeAdvancementAction::advancement),
             MiscCodecs.combineCodec(Codec.STRING).lenientOptionalFieldOf("criterion", List.of()).forGetter(RevokeAdvancementAction::criterion),
             AdvancementSelection.CODEC.lenientOptionalFieldOf("selection", AdvancementSelection.ONLY).forGetter(RevokeAdvancementAction::selection)
     ).apply(i, RevokeAdvancementAction::new));
@@ -28,7 +28,7 @@ public record RevokeAdvancementAction(Identifier advancement, List<String> crite
     }
 
     @Override
-    public void execute(@NonNull EntityActionContext ctx) {
+    public void execute(@NotNull EntityActionContext ctx) {
         if (!(ctx.entity() instanceof ServerPlayer player)) return;
         for (AdvancementHolder holder : this.selection.select(player.level().getServer().getAdvancements(), this.advancement)) {
             if (this.criterion.isEmpty()) {
@@ -40,7 +40,7 @@ public record RevokeAdvancementAction(Identifier advancement, List<String> crite
     }
 
     @Override
-    public @NonNull MapCodec<RevokeAdvancementAction> codec() {
+    public @NotNull MapCodec<RevokeAdvancementAction> codec() {
         return CODEC;
     }
 }

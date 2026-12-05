@@ -5,11 +5,10 @@ import com.iafenvoy.saturn.registry.SaturnResourceKeys;
 import com.iafenvoy.saturn.util.matcher.ItemMatcher;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
@@ -17,7 +16,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.IItemDecorator;
 import net.neoforged.neoforge.client.event.RegisterItemDecorationsEvent;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * The one place a {@code saturn:incomplete} declaration becomes pixels: a 16x16 badge blitted into the top-left of the
@@ -33,7 +32,7 @@ import org.jspecify.annotations.NonNull;
 public final class IncompleteMarkerRenderer implements IItemDecorator {
     // The badge is authored 16x16 with the mark in its top-left corner, which is the one part of a slot neither the
     // count nor the wear bar uses. The whole canvas is blitted, so the two never have to agree on the mark's size.
-    private static final Identifier BADGE = Identifier.fromNamespaceAndPath(Saturn.MOD_ID, "textures/gui/incomplete.png");
+    private static final ResourceLocation BADGE = ResourceLocation.fromNamespaceAndPath(Saturn.MOD_ID, "textures/gui/incomplete.png");
     private static final IncompleteMarkerRenderer INSTANCE = new IncompleteMarkerRenderer();
     private static final int BADGE_SIZE = 16;
 
@@ -46,14 +45,14 @@ public final class IncompleteMarkerRenderer implements IItemDecorator {
     }
 
     @Override
-    public boolean render(@NonNull GuiGraphicsExtractor graphics, @NonNull Font font, @NonNull ItemStack stack, int x, int y) {
+    public boolean render(@NotNull GuiGraphics graphics, @NotNull Font font, @NotNull ItemStack stack, int x, int y) {
         Minecraft minecraft = Minecraft.getInstance();
         // No level is no registries: a stack in a screen drawn before one is loaded carries no declaration.
         if (minecraft.level == null || stack.isEmpty()) return false;
         Provider access = minecraft.level.registryAccess();
         if (access.lookupOrThrow(SaturnResourceKeys.INCOMPLETE).listElements().noneMatch(holder -> ItemMatcher.matches(holder.value(), stack)))
             return false;
-        graphics.blit(RenderPipelines.GUI_TEXTURED, BADGE, x, y, 0.0F, 0.0F, BADGE_SIZE, BADGE_SIZE, BADGE_SIZE, BADGE_SIZE);
+        graphics.blit(BADGE, x, y, 0.0F, 0.0F, BADGE_SIZE, BADGE_SIZE, BADGE_SIZE, BADGE_SIZE);
         // Nothing of the shared render state is touched, so the decorators after this one are unaffected.
         return false;
     }

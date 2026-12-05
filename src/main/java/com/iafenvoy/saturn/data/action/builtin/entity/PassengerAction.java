@@ -8,7 +8,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.world.entity.Entity;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * Executes nested actions for matching direct or recursive passengers.
@@ -24,7 +24,7 @@ public record PassengerAction(EntityAction action, BiEntityAction biEntityAction
     ).apply(i, PassengerAction::new));
 
     @Override
-    public void execute(@NonNull EntityActionContext ctx) {
+    public void execute(@NotNull EntityActionContext ctx) {
         Entity entity = ctx.entity();
         for (Entity passenger : this.recursive ? entity.getIndirectPassengers() : entity.getPassengers()) {
             if (!this.biEntityCondition.test(entity, passenger, ctx))
@@ -35,7 +35,7 @@ public record PassengerAction(EntityAction action, BiEntityAction biEntityAction
     }
 
     @Override
-    public @NonNull MapCodec<PassengerAction> codec() {
+    public @NotNull MapCodec<PassengerAction> codec() {
         return CODEC;
     }
 }

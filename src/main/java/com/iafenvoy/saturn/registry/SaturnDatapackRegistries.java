@@ -11,7 +11,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.Holder.Reference;
 import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.core.Registry;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -55,11 +55,11 @@ public final class SaturnDatapackRegistries {
 
     // Widened to Holder on purpose: every caller wants the entry, not the reference, and Optional is invariant so the
     // widening has to happen here rather than at each call site.
-    public static <T> Optional<Holder<T>> holder(Provider access, ResourceKey<? extends Registry<T>> key, Identifier id) {
-        return access.get(ResourceKey.create(key, id)).map(holder -> holder);
+    public static <T> Optional<Holder<T>> holder(Provider access, ResourceKey<? extends Registry<T>> key, ResourceLocation id) {
+        return access.lookupOrThrow(key).get(ResourceKey.create(key, id)).map(holder -> holder);
     }
 
-    public static <T> Optional<T> get(Provider access, ResourceKey<? extends Registry<T>> key, Identifier id) {
+    public static <T> Optional<T> get(Provider access, ResourceKey<? extends Registry<T>> key, ResourceLocation id) {
         return holder(access, key, id).map(Holder::value);
     }
 }

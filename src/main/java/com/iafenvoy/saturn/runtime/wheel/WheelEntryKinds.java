@@ -8,7 +8,7 @@ import com.mojang.serialization.Codec;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -21,7 +21,7 @@ public final class WheelEntryKinds {
     public static final List<WheelEntryKind> BUILT_IN = List.of(EMPTY, ABILITY);
     public static final Codec<WheelEntryKind> CODEC = Codec.STRING.xmap(WheelEntryKinds::parse, kind -> kind.id().toString());
     public static final StreamCodec<ByteBuf, WheelEntryKind> STREAM_CODEC = ByteBufCodecs.STRING_UTF8.map(WheelEntryKinds::parse, kind -> kind.id().toString());
-    private static final Map<Identifier, WheelEntryKind> REGISTERED = new LinkedHashMap<>();
+    private static final Map<ResourceLocation, WheelEntryKind> REGISTERED = new LinkedHashMap<>();
 
     static {
         for (WheelEntryKind kind : BUILT_IN) register(kind);
@@ -31,7 +31,7 @@ public final class WheelEntryKinds {
         REGISTERED.putIfAbsent(kind.id(), kind);
     }
 
-    public static synchronized Optional<WheelEntryKind> byId(Identifier id) {
+    public static synchronized Optional<WheelEntryKind> byId(ResourceLocation id) {
         return Optional.ofNullable(REGISTERED.get(id));
     }
 
@@ -40,7 +40,7 @@ public final class WheelEntryKinds {
     }
 
     public static WheelEntryKind parse(String value) {
-        Identifier id = Identifier.tryParse(value.indexOf(':') >= 0 ? value : Saturn.MOD_ID + ":" + value);
+        ResourceLocation id = ResourceLocation.tryParse(value.indexOf(':') >= 0 ? value : Saturn.MOD_ID + ":" + value);
         return id == null ? EMPTY : byId(id).orElse(EMPTY);
     }
 }

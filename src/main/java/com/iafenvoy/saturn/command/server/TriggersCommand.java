@@ -17,10 +17,10 @@ import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.EntityArgument;
-import net.minecraft.commands.arguments.IdentifierArgument;
+import net.minecraft.commands.arguments.ResourceLocationArgument;
 import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 
 import java.util.LinkedHashSet;
@@ -48,15 +48,15 @@ public final class TriggersCommand {
                         .then(argument("entity", EntityArgument.entity())
                                 .executes(ctx -> listTriggers(ctx.getSource(), EntityArgument.getEntity(ctx, "entity")))))
                 .then(literal("rules")
-                        .then(argument("signal", IdentifierArgument.id())
+                        .then(argument("signal", ResourceLocationArgument.id())
                                 .suggests((ctx, builder) -> suggestRuleSignals(builder))
-                                .executes(ctx -> listTriggerRules(ctx.getSource(), IdentifierArgument.getId(ctx, "signal")))))
+                                .executes(ctx -> listTriggerRules(ctx.getSource(), ResourceLocationArgument.getId(ctx, "signal")))))
                 .then(literal("publish").requires(ServerCommandManager::mayChange)
-                        .then(argument("signal", IdentifierArgument.id())
+                        .then(argument("signal", ResourceLocationArgument.id())
                                 .suggests((ctx, builder) -> suggestPublishedSignals(builder))
-                                .executes(ctx -> publishTrigger(ctx.getSource(), IdentifierArgument.getId(ctx, "signal"), null))
+                                .executes(ctx -> publishTrigger(ctx.getSource(), ResourceLocationArgument.getId(ctx, "signal"), null))
                                 .then(argument("entity", EntityArgument.entity())
-                                        .executes(ctx -> publishTrigger(ctx.getSource(), IdentifierArgument.getId(ctx, "signal"),
+                                        .executes(ctx -> publishTrigger(ctx.getSource(), ResourceLocationArgument.getId(ctx, "signal"),
                                                 EntityArgument.getEntity(ctx, "entity"))))));
     }
 
@@ -83,7 +83,7 @@ public final class TriggersCommand {
         return subscriptions.size();
     }
 
-    private static int listTriggerRules(CommandSourceStack source, Identifier signal) {
+    private static int listTriggerRules(CommandSourceStack source, ResourceLocation signal) {
         List<Holder<TriggerRule>> rules = RegistryCaches.TRIGGER_RULES_BY_SIGNAL.get(signal);
         source.sendSuccess(() -> Component.translatable("command.saturn.trigger.rules.header", signal.toString(), rules.size()), false);
         rules.forEach(rule -> source.sendSuccess(() -> Component.translatable("command.saturn.trigger.rules.entry",
@@ -92,7 +92,7 @@ public final class TriggersCommand {
         return rules.size();
     }
 
-    private static int publishTrigger(CommandSourceStack source, Identifier signal, Entity target) throws CommandSyntaxException {
+    private static int publishTrigger(CommandSourceStack source, ResourceLocation signal, Entity target) throws CommandSyntaxException {
         Entity entity = target == null ? source.getEntityOrException() : target;
         boolean heard = TriggerDispatcher.hasListener(signal);
         TriggerDispatcher.publish(signal, new TriggerContext().actor(entity).level(entity.level())

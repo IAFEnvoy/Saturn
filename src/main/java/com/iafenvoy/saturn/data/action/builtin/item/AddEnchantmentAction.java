@@ -14,7 +14,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.ItemEnchantments.Mutable;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * Adds or upgrades enchantments on the acted item stack.
@@ -27,7 +27,7 @@ public record AddEnchantmentAction(Object2IntMap<Holder<Enchantment>> enchantmen
     ).apply(i, AddEnchantmentAction::new));
 
     @Override
-    public void execute(@NonNull ItemActionContext ctx) {
+    public void execute(@NotNull ItemActionContext ctx) {
         ItemStack stack = ctx.stack();
         Mutable enchantments = new Mutable(stack.getAllEnchantments(ctx.holder().registryAccess().lookupOrThrow(Registries.ENCHANTMENT)));
         for (Entry<Holder<Enchantment>> entry : this.enchantments.object2IntEntrySet())
@@ -37,7 +37,7 @@ public record AddEnchantmentAction(Object2IntMap<Holder<Enchantment>> enchantmen
     }
 
     @Override
-    public @NonNull MapCodec<AddEnchantmentAction> codec() {
+    public @NotNull MapCodec<AddEnchantmentAction> codec() {
         return CODEC;
     }
 }

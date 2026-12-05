@@ -8,7 +8,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.world.entity.Entity;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * Executes nested actions for a matching vehicle, optionally through the full riding chain.
@@ -23,7 +23,7 @@ public record RidingAction(EntityAction action, BiEntityAction biEntityAction,
     ).apply(i, RidingAction::new));
 
     @Override
-    public void execute(@NonNull EntityActionContext ctx) {
+    public void execute(@NotNull EntityActionContext ctx) {
         Entity entity = ctx.entity();
         Entity vehicle = entity.getVehicle();
         while (vehicle != null) {
@@ -38,7 +38,7 @@ public record RidingAction(EntityAction action, BiEntityAction biEntityAction,
     }
 
     @Override
-    public @NonNull MapCodec<RidingAction> codec() {
+    public @NotNull MapCodec<RidingAction> codec() {
         return CODEC;
     }
 }

@@ -6,9 +6,9 @@ import com.iafenvoy.saturn.api.wheel.WheelSource;
 import com.iafenvoy.saturn.runtime.wheel.WheelLayout;
 import com.iafenvoy.saturn.runtime.wheel.WheelSourceTypes;
 import com.iafenvoy.saturn.screen.wheel.content.WheelContent;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
 
@@ -17,7 +17,7 @@ public final class WheelMenuContent {
     public static final int SECTORS = WheelLayout.SLOTS;
     // What a number that addresses nothing resolves to.
     public static final int NONE = -1;
-    private static final Map<Identifier, WheelMenuProvider> PROVIDERS = new LinkedHashMap<>();
+    private static final Map<ResourceLocation, WheelMenuProvider> PROVIDERS = new LinkedHashMap<>();
     private static final WheelMenuProvider NOTHING = WheelContent::entries;
 
     private WheelMenuContent() {

@@ -11,7 +11,7 @@ import com.iafenvoy.saturn.runtime.Sources;
 import com.iafenvoy.saturn.runtime.ability.AbilityActivationService;
 import com.iafenvoy.saturn.util.HolderHelper;
 import net.minecraft.core.Holder;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
@@ -26,7 +26,7 @@ public final class WheelSources {
     // are the only kind the wheel can trigger. Deliberately not cut to one page - how many entries fit is the
     // client's business, and all the server asks is whether one id is in it.
     public static List<Holder<Ability>> abilities(LivingEntity entity, WheelSource source) {
-        List<Identifier> sources = source.grantSources(entity);
+        List<ResourceLocation> sources = source.grantSources(entity);
         if (sources.isEmpty()) return List.of();
         AbilityAttachment holder = entity.getExistingData(SaturnAttachments.ABILITY_HOLDER).orElse(null);
         if (holder == null) return List.of();
@@ -51,7 +51,7 @@ public final class WheelSources {
 
     // Where one ability's grant comes from right now; empty once nothing holds it, which is a different answer
     // from "held by something the tooltip cannot name".
-    public static Set<Identifier> sources(LivingEntity entity, Holder<Ability> ability) {
+    public static Set<ResourceLocation> sources(LivingEntity entity, Holder<Ability> ability) {
         AbilityAttachment holder = entity.getExistingData(SaturnAttachments.ABILITY_HOLDER).orElse(null);
         return holder == null ? Set.of() : holder.sources().of(ability);
     }
@@ -59,9 +59,9 @@ public final class WheelSources {
     // True when a hand is the only thing holding it: such a skill belongs on that item's own page, because the
     // hand is whatever is picked up next. Armor and extension equipment remain configurable.
     public static boolean handOnly(LivingEntity entity, Holder<Ability> ability) {
-        Set<Identifier> sources = sources(entity, ability);
-        Identifier main = Sources.equipment(EquipmentSlot.MAINHAND, entity.getMainHandItem());
-        Identifier off = Sources.equipment(EquipmentSlot.OFFHAND, entity.getOffhandItem());
+        Set<ResourceLocation> sources = sources(entity, ability);
+        ResourceLocation main = Sources.equipment(EquipmentSlot.MAINHAND, entity.getMainHandItem());
+        ResourceLocation off = Sources.equipment(EquipmentSlot.OFFHAND, entity.getOffhandItem());
         return !sources.isEmpty() && sources.stream().allMatch(source -> source.equals(main) || source.equals(off));
     }
 
@@ -86,13 +86,13 @@ public final class WheelSources {
 
     // The check behind every trigger: the id alone is not enough, because the same ability can come from something
     // the player no longer has. Which page answers that question is the page's own business.
-    public static boolean offers(LivingEntity entity, WheelSource source, WheelEntryKind kind, Identifier id) {
+    public static boolean offers(LivingEntity entity, WheelSource source, WheelEntryKind kind, ResourceLocation id) {
         if (kind == null || id == null || !kind.holdsEntry()) return false;
         return source.offers(entity, kind, id);
     }
 
     // Whether the player's saved layout holds that cell, which is what the configured page answers with.
-    static boolean inLayout(LivingEntity entity, WheelEntryKind kind, Identifier id) {
+    static boolean inLayout(LivingEntity entity, WheelEntryKind kind, ResourceLocation id) {
         WheelLayout layout = entity.getExistingData(SaturnAttachments.WHEEL_LAYOUT)
                 .flatMap(WheelLayoutAttachment::layout).orElse(WheelLayout.EMPTY);
         for (int sector = 0; sector < WheelLayout.SLOTS; sector++) {
@@ -104,7 +104,7 @@ public final class WheelSources {
 
     // Whether a derived page's own grants currently offer that ability, which is the answer every equipment page
     // and extension equipment pages give.
-    static boolean granted(LivingEntity entity, WheelSource source, WheelEntryKind kind, Identifier id) {
+    static boolean granted(LivingEntity entity, WheelSource source, WheelEntryKind kind, ResourceLocation id) {
         return kind.is(WheelEntryKinds.ABILITY)
                 && abilities(entity, source).stream().anyMatch(ability -> ability.is(id));
     }

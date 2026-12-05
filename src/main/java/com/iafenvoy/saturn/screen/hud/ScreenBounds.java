@@ -3,7 +3,7 @@ package com.iafenvoy.saturn.screen.hud;
 /**
  * A rectangle of the screen in scaled pixels, as the HUD framework talks about positions. There is no scaling
  * of its own - every entry is drawn at 1:1, so a rectangle is both what is drawn and what is clicked - and
- * {@code xEnd} / {@code yEnd} are exclusive, matching {@code GuiGraphicsExtractor#fill}.
+ * {@code xEnd} / {@code yEnd} are exclusive, matching {@code GuiGraphics#fill}.
  */
 public record ScreenBounds(int x, int y, int width, int height) {
     public int xEnd() {

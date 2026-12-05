@@ -3,10 +3,10 @@ package com.iafenvoy.saturn.util;
 import com.mojang.serialization.Codec;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.advancements.AdvancementNode;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.ServerAdvancementManager;
 import net.minecraft.util.StringRepresentable;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -32,7 +32,7 @@ public enum AdvancementSelection implements StringRepresentable {
         this.children = children;
     }
 
-    public List<AdvancementHolder> select(ServerAdvancementManager manager, Identifier id) {
+    public List<AdvancementHolder> select(ServerAdvancementManager manager, ResourceLocation id) {
         if (this == EVERYTHING) return List.copyOf(manager.getAllAdvancements());
         AdvancementHolder holder = manager.get(id);
         if (holder == null) return List.of();
@@ -55,7 +55,7 @@ public enum AdvancementSelection implements StringRepresentable {
     }
 
     @Override
-    public @NonNull String getSerializedName() {
+    public @NotNull String getSerializedName() {
         return this.name().toLowerCase(Locale.ROOT);
     }
 }

@@ -6,7 +6,7 @@ import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * Whether the block stops movement: it occludes motion and has a collision shape. {@code isSolid} is not the same
@@ -18,7 +18,7 @@ public enum MovementBlockingCondition implements BlockCondition {
     public static final MapCodec<MovementBlockingCondition> CODEC = MapCodec.unit(INSTANCE);
 
     @Override
-    public boolean test(@NonNull BlockConditionContext ctx) {
+    public boolean test(@NotNull BlockConditionContext ctx) {
         Level level = ctx.level();
         BlockPos pos = ctx.pos();
         BlockState state = level.getBlockState(pos);
@@ -26,7 +26,7 @@ public enum MovementBlockingCondition implements BlockCondition {
     }
 
     @Override
-    public @NonNull MapCodec<MovementBlockingCondition> codec() {
+    public @NotNull MapCodec<MovementBlockingCondition> codec() {
         return CODEC;
     }
 }

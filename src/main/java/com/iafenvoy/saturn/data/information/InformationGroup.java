@@ -32,7 +32,7 @@ public record InformationGroup(Component title, int order,
     public static final StreamCodec<RegistryFriendlyByteBuf, Holder<InformationGroup>> STREAM_CODEC = ByteBufCodecs.holderRegistry(SaturnResourceKeys.INFORMATION_GROUP);
     public static final Comparator<Holder<InformationGroup>> ORDER = Comparator
             .comparingInt((Holder<InformationGroup> group) -> group.value().order())
-            .thenComparing(group -> group.unwrapKey().orElseThrow().identifier());
+            .thenComparing(group -> group.unwrapKey().orElseThrow().location());
 
     public InformationGroup {
         title = ViewComponents.copy(title);

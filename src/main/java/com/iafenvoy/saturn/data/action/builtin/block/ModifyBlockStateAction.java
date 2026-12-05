@@ -9,7 +9,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.Property;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 import java.util.Locale;
 import java.util.Optional;
@@ -27,7 +27,7 @@ public record ModifyBlockStateAction(String property, boolean cycle, Optional<Bo
     ).apply(i, ModifyBlockStateAction::new));
 
     @Override
-    public void execute(@NonNull BlockActionContext ctx) {
+    public void execute(@NotNull BlockActionContext ctx) {
         if (ctx.level().isClientSide()) return;
         BlockState state = ctx.level().getBlockState(ctx.pos());
         Property<?> property = state.getBlock().getStateDefinition().getProperty(this.property);
@@ -37,7 +37,7 @@ public record ModifyBlockStateAction(String property, boolean cycle, Optional<Bo
     }
 
     @Override
-    public @NonNull MapCodec<ModifyBlockStateAction> codec() {
+    public @NotNull MapCodec<ModifyBlockStateAction> codec() {
         return CODEC;
     }
 
@@ -58,7 +58,7 @@ public record ModifyBlockStateAction(String property, boolean cycle, Optional<Bo
         public static final Codec<Operation> CODEC = StringRepresentable.fromEnum(Operation::values);
 
         @Override
-        public @NonNull String getSerializedName() {
+        public @NotNull String getSerializedName() {
             return this.name().toLowerCase(Locale.ROOT);
         }
     }

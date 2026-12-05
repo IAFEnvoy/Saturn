@@ -12,7 +12,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.enchantment.Enchantment;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 import java.util.Locale;
 import java.util.function.IntBinaryOperator;
@@ -26,12 +26,12 @@ public record EnchantmentCondition(Holder<Enchantment> enchantment, Calculation 
     ).apply(i, EnchantmentCondition::new));
 
     @Override
-    public @NonNull MapCodec<? extends EntityCondition> codec() {
+    public @NotNull MapCodec<? extends EntityCondition> codec() {
         return CODEC;
     }
 
     @Override
-    public boolean test(@NonNull EntityConditionContext ctx) {
+    public boolean test(@NotNull EntityConditionContext ctx) {
         Entity entity = ctx.entity();
         if (!(entity instanceof LivingEntity living)) return false;
         int level = 0;
@@ -55,7 +55,7 @@ public record EnchantmentCondition(Holder<Enchantment> enchantment, Calculation 
         }
 
         @Override
-        public @NonNull String getSerializedName() {
+        public @NotNull String getSerializedName() {
             return this.name().toLowerCase(Locale.ROOT);
         }
     }

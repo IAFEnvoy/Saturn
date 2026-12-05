@@ -32,11 +32,11 @@ public enum ProfileGetter implements EntityValueGetter<PlayerViewData.Profile> {
     public ViewValue<PlayerViewData.Profile> capture(Entity entity) {
         if (!(entity instanceof Player player)) return ViewValue.missing(MissingReason.UNSUPPORTED);
         Map<String, String> properties = new LinkedHashMap<>();
-        player.getGameProfile().properties().entries().forEach(entry -> {
+        player.getGameProfile().getProperties().entries().forEach(entry -> {
             properties.put(entry.getKey(), entry.getValue().value());
             if (entry.getValue().hasSignature())
                 properties.put(entry.getKey() + ".signature", entry.getValue().signature());
         });
-        return ViewValue.known(new PlayerViewData.Profile(player.getGameProfile().name(), player.getDisplayName(), properties), ValueOrigin.CAPTURED);
+        return ViewValue.known(new PlayerViewData.Profile(player.getGameProfile().getName(), player.getDisplayName(), properties), ValueOrigin.CAPTURED);
     }
 }

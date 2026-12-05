@@ -7,7 +7,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import org.slf4j.Logger;
 
 import java.util.List;
@@ -66,7 +66,7 @@ public record Chain<T>(List<Holder<T>> nodes) {
         return index <= 0 ? Optional.empty() : this.at(index - 1);
     }
 
-    public List<Identifier> ids() {
+    public List<ResourceLocation> ids() {
         return this.nodes.stream().map(HolderHelper::id).toList();
     }
 

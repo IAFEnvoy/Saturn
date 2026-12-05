@@ -9,7 +9,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 public record AddVelocityAction(float x, float y, float z, Space space, boolean set) implements EntityAction {
     public static final MapCodec<AddVelocityAction> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
@@ -21,7 +21,7 @@ public record AddVelocityAction(float x, float y, float z, Space space, boolean 
     ).apply(i, AddVelocityAction::new));
 
     @Override
-    public void execute(@NonNull EntityActionContext ctx) {
+    public void execute(@NotNull EntityActionContext ctx) {
         Entity entity = ctx.entity();
         Vector3f velocity = new Vector3f(this.x, this.y, this.z);
         this.space.toGlobal(velocity, entity);
@@ -32,7 +32,7 @@ public record AddVelocityAction(float x, float y, float z, Space space, boolean 
     }
 
     @Override
-    public @NonNull MapCodec<AddVelocityAction> codec() {
+    public @NotNull MapCodec<AddVelocityAction> codec() {
         return CODEC;
     }
 }

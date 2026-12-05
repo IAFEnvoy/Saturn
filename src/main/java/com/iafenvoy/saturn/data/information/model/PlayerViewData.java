@@ -5,7 +5,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentSerialization;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 import java.util.Map;
 import java.util.Optional;
@@ -48,9 +48,9 @@ public final class PlayerViewData {
         ).apply(i, Food::new));
     }
 
-    public record Location(Identifier dimension, double x, double y, double z, double yaw, double pitch) {
+    public record Location(ResourceLocation dimension, double x, double y, double z, double yaw, double pitch) {
         public static final Codec<Location> CODEC = RecordCodecBuilder.create(i -> i.group(
-                Identifier.CODEC.fieldOf("dimension").forGetter(Location::dimension),
+                ResourceLocation.CODEC.fieldOf("dimension").forGetter(Location::dimension),
                 MiscCodecs.FINITE.fieldOf("x").forGetter(Location::x),
                 MiscCodecs.FINITE.fieldOf("y").forGetter(Location::y),
                 MiscCodecs.FINITE.fieldOf("z").forGetter(Location::z),
@@ -59,10 +59,10 @@ public final class PlayerViewData {
         ).apply(i, Location::new));
     }
 
-    public record Resource(Identifier id, double value, Optional<Double> minimum, Optional<Double> maximum,
+    public record Resource(ResourceLocation id, double value, Optional<Double> minimum, Optional<Double> maximum,
                            long changedAt) {
         public static final Codec<Resource> CODEC = RecordCodecBuilder.create(i -> i.group(
-                Identifier.CODEC.fieldOf("id").forGetter(Resource::id),
+                ResourceLocation.CODEC.fieldOf("id").forGetter(Resource::id),
                 MiscCodecs.FINITE.fieldOf("value").forGetter(Resource::value),
                 MiscCodecs.FINITE.optionalFieldOf("min").forGetter(Resource::minimum),
                 MiscCodecs.FINITE.optionalFieldOf("max").forGetter(Resource::maximum),
@@ -70,9 +70,9 @@ public final class PlayerViewData {
         ).apply(i, Resource::new));
     }
 
-    public record Effect(Identifier id, int amplifier, int duration, boolean ambient, boolean visible) {
+    public record Effect(ResourceLocation id, int amplifier, int duration, boolean ambient, boolean visible) {
         public static final Codec<Effect> CODEC = RecordCodecBuilder.create(i -> i.group(
-                Identifier.CODEC.fieldOf("id").forGetter(Effect::id),
+                ResourceLocation.CODEC.fieldOf("id").forGetter(Effect::id),
                 Codec.INT.fieldOf("amplifier").forGetter(Effect::amplifier),
                 Codec.INT.fieldOf("duration").forGetter(Effect::duration),
                 Codec.BOOL.fieldOf("ambient").forGetter(Effect::ambient),
@@ -80,9 +80,9 @@ public final class PlayerViewData {
         ).apply(i, Effect::new));
     }
 
-    public record Attribute(Identifier id, double base, Optional<Double> effective) {
+    public record Attribute(ResourceLocation id, double base, Optional<Double> effective) {
         public static final Codec<Attribute> CODEC = RecordCodecBuilder.create(i -> i.group(
-                Identifier.CODEC.fieldOf("id").forGetter(Attribute::id),
+                ResourceLocation.CODEC.fieldOf("id").forGetter(Attribute::id),
                 MiscCodecs.FINITE.fieldOf("base").forGetter(Attribute::base),
                 MiscCodecs.FINITE.optionalFieldOf("effective").forGetter(Attribute::effective)
         ).apply(i, Attribute::new));

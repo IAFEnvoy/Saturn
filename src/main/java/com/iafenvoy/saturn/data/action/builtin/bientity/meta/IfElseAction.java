@@ -6,7 +6,7 @@ import com.iafenvoy.saturn.data.context.action.BiEntityActionContext;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.world.entity.Entity;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 public record IfElseAction(BiEntityCondition condition, BiEntityAction ifAction,
                            BiEntityAction elseAction) implements BiEntityAction {
@@ -17,7 +17,7 @@ public record IfElseAction(BiEntityCondition condition, BiEntityAction ifAction,
     ).apply(i, IfElseAction::new));
 
     @Override
-    public void execute(@NonNull BiEntityActionContext ctx) {
+    public void execute(@NotNull BiEntityActionContext ctx) {
         Entity actor = ctx.actor();
         Entity target = ctx.target();
         if (this.condition.test(actor, target, ctx)) this.ifAction.execute(actor, target, ctx);
@@ -25,7 +25,7 @@ public record IfElseAction(BiEntityCondition condition, BiEntityAction ifAction,
     }
 
     @Override
-    public @NonNull MapCodec<IfElseAction> codec() {
+    public @NotNull MapCodec<IfElseAction> codec() {
         return CODEC;
     }
 }

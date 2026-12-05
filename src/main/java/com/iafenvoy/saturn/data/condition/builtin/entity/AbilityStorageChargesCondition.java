@@ -8,7 +8,7 @@ import com.iafenvoy.saturn.util.formula.NumberRange;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.Holder;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 import java.util.Optional;
 import java.util.OptionalDouble;
@@ -25,7 +25,7 @@ public record AbilityStorageChargesCondition(Holder<Ability> ability,
     ).apply(i, AbilityStorageChargesCondition::new));
 
     @Override
-    public boolean test(@NonNull EntityConditionContext ctx) {
+    public boolean test(@NotNull EntityConditionContext ctx) {
         AbilityStorageReading reading = AbilityStorageReading.of(ctx.entity(), this.ability);
         ChargesDataStorage declaration = reading.declared(ChargesDataStorage.class).orElse(null);
         if (declaration == null) return false;
@@ -37,7 +37,7 @@ public record AbilityStorageChargesCondition(Holder<Ability> ability,
     }
 
     @Override
-    public @NonNull MapCodec<AbilityStorageChargesCondition> codec() {
+    public @NotNull MapCodec<AbilityStorageChargesCondition> codec() {
         return CODEC;
     }
 }

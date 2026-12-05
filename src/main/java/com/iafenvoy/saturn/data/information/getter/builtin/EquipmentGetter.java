@@ -5,6 +5,7 @@ import com.iafenvoy.saturn.data.information.model.*;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
@@ -43,13 +44,13 @@ public enum EquipmentGetter implements EntityValueGetter<Map<String, PlayerViewI
     @Override
     public ViewValue<Map<String, PlayerViewItem>> readSaved(SavedPlayerViewContext context) {
         return GetterSupport.saved(context.player(), "equipment", data -> {
-            CompoundTag items = data.getCompound("equipment").orElseThrow();
+            CompoundTag items = data.getCompound("equipment");
             Map<String, PlayerViewItem> equipment = new LinkedHashMap<>();
-            for (String slot : items.keySet())
-                equipment.put(slot, PlayerViewItem.saved(items.getCompound(slot).orElseThrow(), context.registries()).orElseThrow());
+            for (String slot : items.getAllKeys())
+                equipment.put(slot, PlayerViewItem.saved(items.getCompound(slot), context.registries()).orElseThrow());
             if (data.contains("Inventory") && data.contains("SelectedItemSlot")) {
-                String selected = Integer.toString(data.getInt("SelectedItemSlot").orElseThrow());
-                PlayerViewItem main = GetterSupport.savedItems(data.getList("Inventory").orElseThrow(), context).get(selected);
+                String selected = Integer.toString(GetterSupport.getInt(data, "SelectedItemSlot"));
+                PlayerViewItem main = GetterSupport.savedItems(GetterSupport.getList(data, "Inventory"), context).get(selected);
                 if (main != null) equipment.put("mainhand", main);
             }
             return equipment;

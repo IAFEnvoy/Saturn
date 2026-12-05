@@ -8,7 +8,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * Matches a damage source against a damage-type tag.
@@ -19,13 +19,13 @@ public record DamageTypeTagCondition(TagKey<DamageType> tag) implements DamageCo
     ).apply(i, DamageTypeTagCondition::new));
 
     @Override
-    public boolean test(@NonNull DamageConditionContext ctx) {
+    public boolean test(@NotNull DamageConditionContext ctx) {
         DamageSource source = ctx.source();
         return source.is(this.tag);
     }
 
     @Override
-    public @NonNull MapCodec<DamageTypeTagCondition> codec() {
+    public @NotNull MapCodec<DamageTypeTagCondition> codec() {
         return CODEC;
     }
 }

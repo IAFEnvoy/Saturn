@@ -57,7 +57,7 @@ public final class SaturnAttachments {
 
     // Saved and copied on death but never sent to the client.
     private static <T> DeferredHolder<AttachmentType<?>, AttachmentType<T>> entityServerOnly(String name, Supplier<T> factory, MapCodec<T> codec) {
-        return REGISTRY.register(name, () -> AttachmentType.builder(factory).serialize(codec).copyOnDeath().build());
+        return REGISTRY.register(name, () -> AttachmentType.builder(factory).serialize(codec.codec()).copyOnDeath().build());
     }
 
     private static <T extends ChangeTrackable> DeferredHolder<AttachmentType<?>, AttachmentType<T>> entity(String name, Supplier<T> factory, MapCodec<T> codec) {
@@ -67,7 +67,7 @@ public final class SaturnAttachments {
     private static <T extends ChangeTrackable> DeferredHolder<AttachmentType<?>, AttachmentType<T>> entity(
             String name, Supplier<T> factory, MapCodec<T> codec, BiPredicate<IAttachmentHolder, ServerPlayer> sendTo) {
         StreamCodec<RegistryFriendlyByteBuf, T> streamCodec = ByteBufCodecs.fromCodecWithRegistries(codec.codec());
-        DeferredHolder<AttachmentType<?>, AttachmentType<T>> holder = REGISTRY.register(name, () -> AttachmentType.builder(factory).serialize(codec).sync(sendTo, streamCodec).copyOnDeath().build());
+        DeferredHolder<AttachmentType<?>, AttachmentType<T>> holder = REGISTRY.register(name, () -> AttachmentType.builder(factory).serialize(codec.codec()).sync(sendTo, streamCodec).copyOnDeath().build());
         SYNCED_ENTITY_ATTACHMENTS.add(holder);
         return holder;
     }

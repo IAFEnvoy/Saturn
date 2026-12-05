@@ -14,7 +14,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.Level.ExplosionInteraction;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 import java.util.Optional;
 
@@ -28,12 +28,12 @@ public record ExplodeAction(float power, ExplosionInteraction interaction, Optio
     ).apply(i, ExplodeAction::new));
 
     @Override
-    public void execute(@NonNull BlockActionContext ctx) {
+    public void execute(@NotNull BlockActionContext ctx) {
         Level level = ctx.level();
         if (level.isClientSide() || !Float.isFinite(this.power) || this.power < 0.0F) return;
         ExplosionDamageCalculator calculator = this.indestructible.<ExplosionDamageCalculator>map(condition -> new ExplosionDamageCalculator() {
             @Override
-            public @NonNull Optional<Float> getBlockExplosionResistance(@NonNull Explosion explosion, @NonNull BlockGetter level, @NonNull BlockPos target, @NonNull BlockState state, @NonNull FluidState fluid) {
+            public @NotNull Optional<Float> getBlockExplosionResistance(@NotNull Explosion explosion, @NotNull BlockGetter level, @NotNull BlockPos target, @NotNull BlockState state, @NotNull FluidState fluid) {
                 Optional<Float> original = super.getBlockExplosionResistance(explosion, level, target, state, fluid);
                 return condition.test(this.thisLevel(), target, ctx) ? Optional.of(Math.max(original.orElse(0.0F), 3_600_000.0F)) : original;
             }
@@ -46,7 +46,7 @@ public record ExplodeAction(float power, ExplosionInteraction interaction, Optio
     }
 
     @Override
-    public @NonNull MapCodec<ExplodeAction> codec() {
+    public @NotNull MapCodec<ExplodeAction> codec() {
         return CODEC;
     }
 }

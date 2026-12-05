@@ -39,7 +39,7 @@ public interface TargetSelector {
         List<Entity> found = candidates.toList();
         if (order == TargetOrder.RANDOM) {
             RandomSource random = actor.level().getRandom();
-            found = found.stream().sorted(Comparator.comparingInt(_ -> random.nextInt())).toList();
+            found = found.stream().sorted(Comparator.comparingInt(entry -> random.nextInt())).toList();
         } else {
             Vec3 centre = origin == null ? actor.position() : origin;
             Comparator<Entity> byDistance = Comparator.comparingDouble((Entity entity) -> centre.distanceToSqr(entity.position())).thenComparingInt(Entity::getId);

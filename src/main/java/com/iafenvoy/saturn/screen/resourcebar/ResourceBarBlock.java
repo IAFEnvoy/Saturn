@@ -3,7 +3,7 @@ package com.iafenvoy.saturn.screen.resourcebar;
 import com.iafenvoy.saturn.data.resourcebar.builtin.renderdata.OriginsRenderData;
 import com.iafenvoy.saturn.screen.hud.RenderBlock;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 
 /**
  * One resource bar offered to the layout.
@@ -14,7 +14,7 @@ public record ResourceBarBlock(ResourceBarRenderState state) implements RenderBl
     private static final int ORIGINS_HEIGHT = 5;
 
     @Override
-    public void draw(GuiGraphicsExtractor graphics, Minecraft minecraft, int x, int y) {
+    public void draw(GuiGraphics graphics, Minecraft minecraft, int x, int y) {
         ResourceBarRendererDispatcher.render(new ResourceBarRenderer.Context(
                 graphics, minecraft, this.state, x, y));
     }

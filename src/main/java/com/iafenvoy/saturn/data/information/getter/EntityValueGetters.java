@@ -4,7 +4,7 @@ import com.google.gson.JsonElement;
 import com.iafenvoy.saturn.data.information.getter.builtin.*;
 import com.iafenvoy.saturn.registry.SaturnRegistries;
 import com.mojang.serialization.DynamicOps;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 import java.util.*;
 
@@ -55,13 +55,13 @@ public final class EntityValueGetters {
         Objects.requireNonNull(getter.valueCodec(), "Getter value codec");
     }
 
-    public static Set<Identifier> sources(EntityValueGetter<?> getter) {
-        Set<Identifier> result = new HashSet<>();
+    public static Set<ResourceLocation> sources(EntityValueGetter<?> getter) {
+        Set<ResourceLocation> result = new HashSet<>();
         sources(getter, result);
         return Set.copyOf(result);
     }
 
-    private static void sources(EntityValueGetter<?> getter, Set<Identifier> result) {
+    private static void sources(EntityValueGetter<?> getter, Set<ResourceLocation> result) {
         if (result.add(getter.type())) getter.dependencies().forEach(dependency -> sources(dependency, result));
     }
 }

@@ -10,7 +10,7 @@ import com.iafenvoy.saturn.util.formula.NumberRange;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.Holder;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 import java.util.Optional;
 
@@ -30,7 +30,7 @@ public record AbilityStorageCooldownCondition(Holder<Ability> ability, Optional<
     ).apply(i, AbilityStorageCooldownCondition::new));
 
     @Override
-    public boolean test(@NonNull EntityConditionContext ctx) {
+    public boolean test(@NotNull EntityConditionContext ctx) {
         AbilityStorageReading reading = AbilityStorageReading.of(ctx.entity(), this.ability);
         double left = 0.0D;
         Optional<CooldownDataStorage> stored = reading.stored(CooldownDataStorage.class);
@@ -45,7 +45,7 @@ public record AbilityStorageCooldownCondition(Holder<Ability> ability, Optional<
     }
 
     @Override
-    public @NonNull MapCodec<AbilityStorageCooldownCondition> codec() {
+    public @NotNull MapCodec<AbilityStorageCooldownCondition> codec() {
         return CODEC;
     }
 }

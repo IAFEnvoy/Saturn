@@ -7,7 +7,7 @@ import com.iafenvoy.saturn.data.context.condition.BiEntityConditionContext;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 public record WhileAction(BiEntityCondition condition, BiEntityAction action,
                           int maxIterations) implements BiEntityAction {
@@ -18,7 +18,7 @@ public record WhileAction(BiEntityCondition condition, BiEntityAction action,
     ).apply(i, WhileAction::new));
 
     @Override
-    public void execute(@NonNull BiEntityActionContext ctx) {
+    public void execute(@NotNull BiEntityActionContext ctx) {
         int repetitions = 0;
         while (this.condition.test(ctx.copyTo(new BiEntityConditionContext(ctx.actor(), ctx.target(), ctx.formula())))) {
             if (repetitions++ >= this.maxIterations)
@@ -28,7 +28,7 @@ public record WhileAction(BiEntityCondition condition, BiEntityAction action,
     }
 
     @Override
-    public @NonNull MapCodec<WhileAction> codec() {
+    public @NotNull MapCodec<WhileAction> codec() {
         return CODEC;
     }
 }

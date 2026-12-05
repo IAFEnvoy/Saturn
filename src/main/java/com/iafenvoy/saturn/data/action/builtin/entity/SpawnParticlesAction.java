@@ -12,7 +12,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 public record SpawnParticlesAction(ParticleOptions particle, BiEntityCondition biEntityCondition, int count,
                                    float speed, boolean force, Vec3 spread, float offsetX, float offsetY,
@@ -30,19 +30,19 @@ public record SpawnParticlesAction(ParticleOptions particle, BiEntityCondition b
     ).apply(i, SpawnParticlesAction::new));
 
     @Override
-    public void execute(@NonNull EntityActionContext ctx) {
+    public void execute(@NotNull EntityActionContext ctx) {
         Entity entity = ctx.entity();
         if (!(entity.level() instanceof ServerLevel level)) return;
         Vec3 delta = this.spread.multiply(entity.getBbWidth(), entity.getEyeHeight(), entity.getBbWidth());
         Vec3 position = ctx.position().add(this.offsetX, this.offsetY, this.offsetZ);
         for (ServerPlayer player : level.players()) {
             if (this.biEntityCondition.test(entity, player, ctx))
-                level.sendParticles(player, this.particle, this.force, false, position.x, position.y, position.z, this.count, delta.x, delta.y, delta.z, this.speed);
+                level.sendParticles(player, this.particle, this.force, position.x, position.y, position.z, this.count, delta.x, delta.y, delta.z, this.speed);
         }
     }
 
     @Override
-    public @NonNull MapCodec<SpawnParticlesAction> codec() {
+    public @NotNull MapCodec<SpawnParticlesAction> codec() {
         return CODEC;
     }
 }

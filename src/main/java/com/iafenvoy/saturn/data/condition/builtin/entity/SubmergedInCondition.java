@@ -6,7 +6,7 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.level.material.Fluid;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 public record SubmergedInCondition(Fluid fluid) implements EntityCondition {
     public static final MapCodec<SubmergedInCondition> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
@@ -14,12 +14,12 @@ public record SubmergedInCondition(Fluid fluid) implements EntityCondition {
     ).apply(i, SubmergedInCondition::new));
 
     @Override
-    public boolean test(@NonNull EntityConditionContext ctx) {
-        return ctx.entity().isEyeInFluid(this.fluid.getFluidType());
+    public boolean test(@NotNull EntityConditionContext ctx) {
+        return ctx.entity().isEyeInFluidType(this.fluid.getFluidType());
     }
 
     @Override
-    public @NonNull MapCodec<SubmergedInCondition> codec() {
+    public @NotNull MapCodec<SubmergedInCondition> codec() {
         return CODEC;
     }
 }

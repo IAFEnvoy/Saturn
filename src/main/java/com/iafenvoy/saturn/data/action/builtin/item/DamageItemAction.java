@@ -6,13 +6,13 @@ import com.iafenvoy.saturn.util.MiscUtil;
 import com.iafenvoy.saturn.util.formula.NumberProvider;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.world.item.ItemStack;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 public record DamageItemAction(NumberProvider amount) implements ItemAction {
     public static final MapCodec<DamageItemAction> CODEC = NumberProvider.CODEC.fieldOf("amount").xmap(DamageItemAction::new, DamageItemAction::amount);
 
     @Override
-    public void execute(@NonNull ItemActionContext ctx) {
+    public void execute(@NotNull ItemActionContext ctx) {
         ItemStack stack = ctx.stack();
         if (!stack.isDamageableItem()) return;
         double amount = MiscUtil.positive(this.amount.evaluate(ctx.formula()));
@@ -21,7 +21,7 @@ public record DamageItemAction(NumberProvider amount) implements ItemAction {
     }
 
     @Override
-    public @NonNull MapCodec<DamageItemAction> codec() {
+    public @NotNull MapCodec<DamageItemAction> codec() {
         return CODEC;
     }
 }

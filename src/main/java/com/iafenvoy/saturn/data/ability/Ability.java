@@ -14,7 +14,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.RegistryFixedCodec;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
 import java.util.Optional;
@@ -74,7 +74,7 @@ public record Ability(AbilityType type, List<Cost> costs,
     // Actions refer to abilities through holders: keep diagnostic output shallow so logging a cyclic datapack
     // definition cannot recurse through its holder.
     @Override
-    public @NonNull String toString() {
+    public @NotNull String toString() {
         return "Ability[type=" + this.type.getClass().getSimpleName() + ", costs=" + this.costs.size()
                 + ", charges=" + this.charges.isPresent() + "]";
     }

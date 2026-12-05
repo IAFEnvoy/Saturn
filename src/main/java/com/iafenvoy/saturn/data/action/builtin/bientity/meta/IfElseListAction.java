@@ -7,7 +7,7 @@ import com.iafenvoy.saturn.data.context.condition.BiEntityConditionContext;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
 
@@ -21,7 +21,7 @@ public record IfElseListAction(List<Entry> actions) implements BiEntityAction {
     }
 
     @Override
-    public void execute(@NonNull BiEntityActionContext ctx) {
+    public void execute(@NotNull BiEntityActionContext ctx) {
         for (Entry entry : this.actions) {
             if (entry.condition.test(ctx.copyTo(new BiEntityConditionContext(ctx.actor(), ctx.target(), ctx.formula())))) {
                 entry.action.execute(ctx);
@@ -31,7 +31,7 @@ public record IfElseListAction(List<Entry> actions) implements BiEntityAction {
     }
 
     @Override
-    public @NonNull MapCodec<IfElseListAction> codec() {
+    public @NotNull MapCodec<IfElseListAction> codec() {
         return CODEC;
     }
 

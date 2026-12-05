@@ -7,7 +7,7 @@ import com.iafenvoy.saturn.util.math.Comparison;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.server.level.ServerPlayer;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 public record StatCondition(StatReference stat, Comparison comparison) implements EntityCondition {
     public static final MapCodec<StatCondition> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
@@ -16,12 +16,12 @@ public record StatCondition(StatReference stat, Comparison comparison) implement
     ).apply(i, StatCondition::new));
 
     @Override
-    public boolean test(@NonNull EntityConditionContext ctx) {
+    public boolean test(@NotNull EntityConditionContext ctx) {
         return ctx.entity() instanceof ServerPlayer player && this.stat.resolve().map(stat -> this.comparison.compare(player.getStats().getValue(stat))).orElse(false);
     }
 
     @Override
-    public @NonNull MapCodec<StatCondition> codec() {
+    public @NotNull MapCodec<StatCondition> codec() {
         return CODEC;
     }
 }

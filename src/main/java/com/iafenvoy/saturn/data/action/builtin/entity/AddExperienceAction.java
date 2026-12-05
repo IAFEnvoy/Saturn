@@ -6,7 +6,7 @@ import com.iafenvoy.saturn.util.codec.OptionalCodecs;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.world.entity.player.Player;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 import java.util.OptionalInt;
 
@@ -20,7 +20,7 @@ public record AddExperienceAction(OptionalInt points, OptionalInt levels) implem
     ).apply(i, AddExperienceAction::new));
 
     @Override
-    public void execute(@NonNull EntityActionContext ctx) {
+    public void execute(@NotNull EntityActionContext ctx) {
         if (ctx.entity() instanceof Player player) {
             this.points.ifPresent(player::giveExperiencePoints);
             this.levels.ifPresent(player::giveExperienceLevels);
@@ -28,7 +28,7 @@ public record AddExperienceAction(OptionalInt points, OptionalInt levels) implem
     }
 
     @Override
-    public @NonNull MapCodec<AddExperienceAction> codec() {
+    public @NotNull MapCodec<AddExperienceAction> codec() {
         return CODEC;
     }
 }

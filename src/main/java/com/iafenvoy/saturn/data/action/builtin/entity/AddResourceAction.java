@@ -11,10 +11,10 @@ import com.iafenvoy.saturn.util.formula.NumberProvider;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.Holder;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * Adds a finite signed amount to a server-owned resource attachment.
@@ -27,12 +27,12 @@ public record AddResourceAction(Holder<Resource> resource,
     ).apply(i, AddResourceAction::new));
 
     @Override
-    public void execute(@NonNull EntityActionContext ctx) {
+    public void execute(@NotNull EntityActionContext ctx) {
         Entity entity = ctx.entity();
         FormulaContext context = ctx.formula();
         double amount = this.amount.evaluate(context);
         if (!Double.isFinite(amount)) return;
-        Identifier id = HolderHelper.id(this.resource);
+        ResourceLocation id = HolderHelper.id(this.resource);
         FormulaContext resourceContext = entity instanceof LivingEntity living
                 ? ResourceService.formulaContext(living, id, context)
                 : context;
@@ -40,7 +40,7 @@ public record AddResourceAction(Holder<Resource> resource,
     }
 
     @Override
-    public @NonNull MapCodec<AddResourceAction> codec() {
+    public @NotNull MapCodec<AddResourceAction> codec() {
         return CODEC;
     }
 }

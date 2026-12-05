@@ -6,7 +6,7 @@ import com.iafenvoy.saturn.screen.hud.AbstractHudEntry;
 import com.iafenvoy.saturn.screen.hud.RenderBlock;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.LivingEntity;
 
@@ -75,7 +75,7 @@ public final class ResourceBarFixedEntry extends AbstractHudEntry {
 
     // Nothing to do: the entry is built out of blocks, so the layout draws it.
     @Override
-    public void render(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
+    public void render(GuiGraphics graphics, DeltaTracker deltaTracker) {
     }
 
     @Override

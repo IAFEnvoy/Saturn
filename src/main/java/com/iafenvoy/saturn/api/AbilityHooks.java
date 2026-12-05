@@ -4,7 +4,7 @@ import com.iafenvoy.saturn.data.ability.Ability;
 import com.iafenvoy.saturn.runtime.ability.AbilityHookRegistry;
 import com.iafenvoy.saturn.util.formula.FormulaContext;
 import net.minecraft.core.Holder;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -49,7 +49,7 @@ public interface AbilityHooks {
     /**
      * Installs or replaces one owner's provider. Null removes that owner without changing other providers.
      */
-    static void register(Identifier owner, AbilityHooks hooks) {
+    static void register(ResourceLocation owner, AbilityHooks hooks) {
         AbilityHookRegistry.register(owner, hooks);
     }
 

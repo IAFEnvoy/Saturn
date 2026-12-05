@@ -12,7 +12,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
 import org.joml.Vector3f;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 import java.util.Locale;
 import java.util.function.BiFunction;
@@ -30,7 +30,7 @@ public record AddVelocityAction(float x, float y, float z, Reference reference, 
     ).apply(i, AddVelocityAction::new));
 
     @Override
-    public void execute(@NonNull BiEntityActionContext ctx) {
+    public void execute(@NotNull BiEntityActionContext ctx) {
         Entity actor = ctx.actor();
         Entity target = ctx.target();
         if ((target.level().isClientSide() && !this.client) || (!target.level().isClientSide() && !this.server)) return;
@@ -42,13 +42,13 @@ public record AddVelocityAction(float x, float y, float z, Reference reference, 
     }
 
     @Override
-    public @NonNull MapCodec<AddVelocityAction> codec() {
+    public @NotNull MapCodec<AddVelocityAction> codec() {
         return CODEC;
     }
 
     public enum Reference implements StringRepresentable {
         POSITION((actor, target) -> target.position().subtract(actor.position())),
-        ROTATION((actor, _) -> {
+        ROTATION((actor, target) -> {
             float pitch = actor.getXRot() * Mth.DEG_TO_RAD;
             float yaw = actor.getYRot() * Mth.DEG_TO_RAD;
             return new Vec3(-Mth.sin(yaw) * Mth.cos(pitch), -Mth.sin(pitch), Mth.cos(yaw) * Mth.cos(pitch));

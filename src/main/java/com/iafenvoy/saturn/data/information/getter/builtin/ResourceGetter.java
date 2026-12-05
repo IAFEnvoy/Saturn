@@ -10,7 +10,7 @@ import com.iafenvoy.saturn.util.codec.MiscCodecs;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 
 import java.util.List;
@@ -19,9 +19,9 @@ import java.util.Optional;
 /**
  * Reads a saved/current resource value or its recorded bounds; never initializes resources.
  */
-public record ResourceGetter(Identifier resource, Value value) implements EntityValueGetter<Double> {
+public record ResourceGetter(ResourceLocation resource, Value value) implements EntityValueGetter<Double> {
     public static final MapCodec<ResourceGetter> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
-            Identifier.CODEC.fieldOf("resource").forGetter(ResourceGetter::resource),
+            ResourceLocation.CODEC.fieldOf("resource").forGetter(ResourceGetter::resource),
             Value.CODEC.optionalFieldOf("value", Value.CURRENT).forGetter(ResourceGetter::value)
     ).apply(i, ResourceGetter::new));
 

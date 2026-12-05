@@ -9,7 +9,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.Holder;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 import java.util.Optional;
 
@@ -25,7 +25,7 @@ public record AbilityStorageToggleCondition(Holder<Ability> ability,
     ).apply(i, AbilityStorageToggleCondition::new));
 
     @Override
-    public boolean test(@NonNull EntityConditionContext ctx) {
+    public boolean test(@NotNull EntityConditionContext ctx) {
         AbilityStorageReading reading = AbilityStorageReading.of(ctx.entity(), this.ability);
         Optional<ToggleDataStorage> declared = reading.declared(ToggleDataStorage.class);
         if (declared.isEmpty()) return false;
@@ -34,7 +34,7 @@ public record AbilityStorageToggleCondition(Holder<Ability> ability,
     }
 
     @Override
-    public @NonNull MapCodec<AbilityStorageToggleCondition> codec() {
+    public @NotNull MapCodec<AbilityStorageToggleCondition> codec() {
         return CODEC;
     }
 }

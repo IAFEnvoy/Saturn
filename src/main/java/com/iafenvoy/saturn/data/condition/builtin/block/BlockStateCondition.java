@@ -8,7 +8,7 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.Property;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 import java.util.Optional;
 
@@ -24,14 +24,14 @@ public record BlockStateCondition(String property, Optional<Boolean> value, Opti
     ).apply(i, BlockStateCondition::new));
 
     @Override
-    public boolean test(@NonNull BlockConditionContext ctx) {
+    public boolean test(@NotNull BlockConditionContext ctx) {
         BlockState state = ctx.level().getBlockState(ctx.pos());
         Property<?> property = state.getBlock().getStateDefinition().getProperty(this.property);
         return property != null && this.matches(state, property);
     }
 
     @Override
-    public @NonNull MapCodec<BlockStateCondition> codec() {
+    public @NotNull MapCodec<BlockStateCondition> codec() {
         return CODEC;
     }
 

@@ -31,7 +31,7 @@ base {
     archivesName = mod_id
 }
 
-java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
 neoForge {
     version = project.neo_version
@@ -51,7 +51,6 @@ neoForge {
         gameTestServer {
             type = "gameTestServer"
             gameDirectory = file('run-game-tests')
-            programArguments.addAll '--tests', "${project.mod_id}:*"
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
         }
 
@@ -78,11 +77,16 @@ configurations {
     runtimeClasspath.extendsFrom localRuntime
 }
 
+// 1.21.1 dev runs isolate the game class loader from the Gradle class path, so a plain library has to be on the
+// legacy class path of every run; that file is what the launched game actually loads.
+configurations.matching { it.name.endsWith('LegacyClasspath') }.configureEach { configuration ->
+    configuration.dependencies.add(project.dependencies.create('net.objecthunter:exp4j:0.4.8'))
+}
+
 dependencies {
     implementation jarJar("net.objecthunter:exp4j:0.4.8")
-
-    compileOnly "com.sighs:ApricityUI-neoforge-26.1:$apricityui_version"
-    runtimeOnly "com.sighs:ApricityUI-neoforge-26.1:$apricityui_version"
+    compileOnly "com.sighs:ApricityUI-neoforge-1.21.1:$apricityui_version"
+    runtimeOnly "com.sighs:ApricityUI-neoforge-1.21.1:$apricityui_version"
 
     compileOnly "curse.maven:jupiter-1072905:$jupiter_file_id"
 //    runtimeOnly "curse.maven:jupiter-1072905:$jupiter_file_id"
@@ -95,6 +99,7 @@ var generateModMetadata = tasks.register("generateModMetadata", ProcessResources
             minecraft_version      : minecraft_version,
             minecraft_version_range: minecraft_version_range,
             neo_version            : neo_version,
+            loader_version_range   : loader_version_range,
             apricityui_version     : apricityui_version,
             jupiter_version        : jupiter_version,
             mod_id                 : mod_id,
@@ -147,7 +152,7 @@ tasks.register('verifyPlayerViews', JavaExec) {
         verificationDirectory.get().asFile.mkdirs()
     }
     javaLauncher = javaToolchains.launcherFor {
-        languageVersion = JavaLanguageVersion.of(25)
+        languageVersion = JavaLanguageVersion.of(21)
     }
 }
 
@@ -163,7 +168,7 @@ tasks.register('verifyFramework', JavaExec) {
         verificationDirectory.get().asFile.mkdirs()
     }
     javaLauncher = javaToolchains.launcherFor {
-        languageVersion = JavaLanguageVersion.of(25)
+        languageVersion = JavaLanguageVersion.of(21)
     }
 }
 

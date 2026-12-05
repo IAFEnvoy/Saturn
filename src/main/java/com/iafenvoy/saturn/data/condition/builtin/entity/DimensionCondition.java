@@ -8,7 +8,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.Level;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 public record DimensionCondition(ResourceKey<Level> dimension, boolean inverted) implements EntityCondition {
     public static final MapCodec<DimensionCondition> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
@@ -17,12 +17,12 @@ public record DimensionCondition(ResourceKey<Level> dimension, boolean inverted)
     ).apply(i, DimensionCondition::new));
 
     @Override
-    public boolean test(@NonNull EntityConditionContext ctx) {
+    public boolean test(@NotNull EntityConditionContext ctx) {
         return ctx.entity().level().dimension().equals(this.dimension) ^ this.inverted;
     }
 
     @Override
-    public @NonNull MapCodec<DimensionCondition> codec() {
+    public @NotNull MapCodec<DimensionCondition> codec() {
         return CODEC;
     }
 }

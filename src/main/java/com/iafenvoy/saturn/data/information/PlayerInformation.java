@@ -77,7 +77,7 @@ public final class PlayerInformation {
                     try {
                         InformationEntry.collect(row, memberships.get(row), evaluation.forRow()).ifPresent(result::add);
                     } catch (RuntimeException failure) {
-                        Saturn.LOGGER.warn("Failed to collect player information row {}", row.key().identifier(), failure);
+                        Saturn.LOGGER.warn("Failed to collect player information row {}", row.key().location(), failure);
                     }
                 });
         result.sort(!all && selected.size() == 1 ? InformationEntry.ORDER : InformationEntry.GROUP_ORDER);

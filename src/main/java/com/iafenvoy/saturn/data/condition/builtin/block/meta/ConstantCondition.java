@@ -5,7 +5,7 @@ import com.iafenvoy.saturn.data.context.condition.BlockConditionContext;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 public record ConstantCondition(boolean value) implements BlockCondition {
     public static final MapCodec<ConstantCondition> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
@@ -13,12 +13,12 @@ public record ConstantCondition(boolean value) implements BlockCondition {
     ).apply(i, ConstantCondition::new));
 
     @Override
-    public boolean test(@NonNull BlockConditionContext ctx) {
+    public boolean test(@NotNull BlockConditionContext ctx) {
         return this.value;
     }
 
     @Override
-    public @NonNull MapCodec<ConstantCondition> codec() {
+    public @NotNull MapCodec<ConstantCondition> codec() {
         return CODEC;
     }
 }

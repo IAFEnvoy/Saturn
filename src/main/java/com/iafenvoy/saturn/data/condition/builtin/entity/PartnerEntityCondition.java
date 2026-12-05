@@ -12,7 +12,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.AABB;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 import java.util.OptionalInt;
 
@@ -36,7 +36,7 @@ public record PartnerEntityCondition(double range, Count count,
     }
 
     @Override
-    public boolean test(@NonNull EntityConditionContext ctx) {
+    public boolean test(@NotNull EntityConditionContext ctx) {
         Entity self = ctx.entity();
         AABB area = self.getBoundingBox().inflate(this.range);
         double rangeSqr = this.range * this.range;
@@ -53,7 +53,7 @@ public record PartnerEntityCondition(double range, Count count,
     }
 
     @Override
-    public @NonNull MapCodec<PartnerEntityCondition> codec() {
+    public @NotNull MapCodec<PartnerEntityCondition> codec() {
         return CODEC;
     }
 

@@ -13,7 +13,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.ItemEnchantments.Mutable;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
 import java.util.OptionalInt;
@@ -27,7 +27,7 @@ public record RemoveEnchantmentAction(List<Holder<Enchantment>> enchantment, Opt
     ).apply(i, RemoveEnchantmentAction::new));
 
     @Override
-    public void execute(@NonNull ItemActionContext ctx) {
+    public void execute(@NotNull ItemActionContext ctx) {
         ItemStack stack = ctx.stack();
         Mutable enchantments = new Mutable(stack.getAllEnchantments(ctx.holder().registryAccess().lookupOrThrow(Registries.ENCHANTMENT)));
         for (Holder<Enchantment> entry : this.enchantment)
@@ -38,7 +38,7 @@ public record RemoveEnchantmentAction(List<Holder<Enchantment>> enchantment, Opt
     }
 
     @Override
-    public @NonNull MapCodec<RemoveEnchantmentAction> codec() {
+    public @NotNull MapCodec<RemoveEnchantmentAction> codec() {
         return CODEC;
     }
 }

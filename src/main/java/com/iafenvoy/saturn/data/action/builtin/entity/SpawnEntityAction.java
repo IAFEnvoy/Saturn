@@ -8,9 +8,8 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * Spawns a registered entity in the acting entity's current level.
@@ -25,12 +24,12 @@ public record SpawnEntityAction(EntityType<?> entityType, NumberProvider x, Numb
     ).apply(i, SpawnEntityAction::new));
 
     @Override
-    public void execute(@NonNull EntityActionContext ctx) {
+    public void execute(@NotNull EntityActionContext ctx) {
         Entity entity = ctx.entity();
         FormulaContext context = ctx.formula();
         double x = this.x.evaluate(context), y = this.y.evaluate(context), z = this.z.evaluate(context);
         if (!Double.isFinite(x) || !Double.isFinite(y) || !Double.isFinite(z) || entity.level().isClientSide()) return;
-        Entity spawned = this.entityType.create(entity.level(), EntitySpawnReason.TRIGGERED);
+        Entity spawned = this.entityType.create(entity.level());
         if (spawned == null) return;
         spawned.setPos(x, y, z);
         spawned.setYRot(entity.getYRot());
@@ -39,7 +38,7 @@ public record SpawnEntityAction(EntityType<?> entityType, NumberProvider x, Numb
     }
 
     @Override
-    public @NonNull MapCodec<SpawnEntityAction> codec() {
+    public @NotNull MapCodec<SpawnEntityAction> codec() {
         return CODEC;
     }
 }

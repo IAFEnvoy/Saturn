@@ -51,11 +51,11 @@ import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.gametest.framework.FunctionGameTestInstance;
+import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.gametest.framework.TestData;
-import net.minecraft.gametest.framework.TestEnvironmentDefinition;
-import net.minecraft.resources.Identifier;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.SimpleContainer;
@@ -63,10 +63,10 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.animal.pig.Pig;
+import net.minecraft.world.entity.animal.Pig;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.ItemUseAnimation;
+import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.neoforged.bus.api.IEventBus;
@@ -77,7 +77,7 @@ import net.neoforged.neoforge.event.entity.living.LivingEquipmentChangeEvent;
 import net.neoforged.neoforge.gametest.GameTestHooks;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
 import java.util.Map;
@@ -87,21 +87,23 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 
+@GameTestHolder("saturn")
+@PrefixGameTestTemplate(false)
 public final class RuntimeTests {
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(Saturn.MOD_ID);
     private static final DeferredItem<Item> OVERRIDING_ITEM = ITEMS.registerItem("game_test_use_cycle", properties -> new Item(properties) {
         @Override
-        public int getUseDuration(@NonNull ItemStack stack, @NonNull LivingEntity entity) {
+        public int getUseDuration(@NotNull ItemStack stack, @NotNull LivingEntity entity) {
             return 0;
         }
 
         @Override
-        public @NonNull ItemUseAnimation getUseAnimation(@NonNull ItemStack stack) {
-            return ItemUseAnimation.NONE;
+        public @NotNull UseAnim getUseAnimation(@NotNull ItemStack stack) {
+            return UseAnim.NONE;
         }
 
         @Override
-        public @NonNull ItemStack finishUsingItem(@NonNull ItemStack stack, @NonNull Level level, @NonNull LivingEntity entity) {
+        public @NotNull ItemStack finishUsingItem(@NotNull ItemStack stack, @NotNull Level level, @NotNull LivingEntity entity) {
             return stack;
         }
     });
@@ -112,34 +114,11 @@ public final class RuntimeTests {
     public static void register(IEventBus bus) {
         if (!GameTestHooks.isGametestEnabled()) return;
         ITEMS.register(bus);
-        Map<String, Consumer<GameTestHelper>> tests = Map.ofEntries(
-                Map.entry("resource_bounds", RuntimeTests::resourceBounds),
-                Map.entry("resource_fractional_floor", RuntimeTests::resourceFractionalFloor),
-                Map.entry("exact_payment", RuntimeTests::exactPayment),
-                Map.entry("exact_multiple_accounts", RuntimeTests::exactMultipleAccounts),
-                Map.entry("exact_unsupported_channel", RuntimeTests::exactUnsupportedChannel),
-                Map.entry("trigger_replacement", RuntimeTests::triggerReplacement),
-                Map.entry("trigger_owner_leave", RuntimeTests::triggerOwnerLeave),
-                Map.entry("cast_context", RuntimeTests::castContext),
-                Map.entry("equipment_state", RuntimeTests::equipmentState),
-                Map.entry("channel_lifecycle", RuntimeTests::channelLifecycle),
-                Map.entry("target_selection", RuntimeTests::targetSelection),
-                Map.entry("timeline_runner", RuntimeTests::timelineRunner),
-                Map.entry("timeline_budget", RuntimeTests::timelineBudget),
-                Map.entry("item_stack_use", RuntimeTests::itemStackUse),
-                Map.entry("item_stack_overrides", RuntimeTests::itemStackOverrides));
-        DeferredRegister<Consumer<GameTestHelper>> functions = DeferredRegister.create(Registries.TEST_FUNCTION, Saturn.MOD_ID);
-        tests.forEach((name, test) -> functions.register("runtime/" + name, () -> test));
-        functions.register(bus);
-        bus.addListener((RegisterGameTestsEvent event) -> tests.forEach((name, test) -> {
-            Identifier id = id("runtime/" + name);
-            Holder<TestEnvironmentDefinition<?>> environment = event.registerEnvironment(id, new TestEnvironmentDefinition.AllOf(List.of()));
-            event.registerTest(id, new FunctionGameTestInstance(ResourceKey.create(Registries.TEST_FUNCTION, id),
-                    new TestData<>(environment, id("gametest/empty"), 200, 0, true)));
-        }));
+        bus.addListener((RegisterGameTestsEvent event) -> event.register(RuntimeTests.class));
     }
 
-    private static void resourceBounds(GameTestHelper helper) {
+    @GameTest(template = "gametest/empty", timeoutTicks = 200)
+    public static void resourceBounds(GameTestHelper helper) {
         Holder<Resource> resource = resource();
         FormulaContext formula = FormulaContext.of(helper.getLevel());
         ResourceHolderAttachment source = new ResourceHolderAttachment();
@@ -148,7 +127,7 @@ public final class RuntimeTests {
         helper.assertValueEqual(source.audit(resource).lastChangedTick(), -1L, "initialization does not flash the HUD");
         ResourceService.change(source, resource, 0.5D, formula);
         helper.assertValueEqual(source.audit(resource).lastChangedTick(), helper.getLevel().getGameTime(), "credit records the current tick");
-        Result<Map<Identifier, Double>> tooLarge = ResourceTransactions.tryConsume(source, ResourceTransactions.Evaluation.of(Map.of(resource, 4.0D)), formula, false);
+        Result<Map<ResourceLocation, Double>> tooLarge = ResourceTransactions.tryConsume(source, ResourceTransactions.Evaluation.of(Map.of(resource, 4.0D)), formula, false);
         helper.assertTrue(tooLarge.getFailure().isPresent(), "cannot spend the reserved floor");
         ResourceService.Result moved = ResourceService.transfer(source, target, resource, 10.0D, formula, formula);
         helper.assertValueEqual(moved.applied(), 3.5D, "transfer reports the actual movement");
@@ -157,7 +136,8 @@ public final class RuntimeTests {
         helper.succeed();
     }
 
-    private static void exactPayment(GameTestHelper helper) {
+    @GameTest(template = "gametest/empty", timeoutTicks = 200)
+    public static void exactPayment(GameTestHelper helper) {
         FormulaContext formula = FormulaContext.of(helper.getLevel());
         Holder<Resource> resource = resource();
         ResourceHolderAttachment account = new ResourceHolderAttachment();
@@ -180,10 +160,11 @@ public final class RuntimeTests {
         helper.succeed();
     }
 
-    private static void triggerReplacement(GameTestHelper helper) {
+    @GameTest(template = "gametest/empty", timeoutTicks = 200)
+    public static void triggerReplacement(GameTestHelper helper) {
         UUID owner = UUID.randomUUID();
         UUID other = UUID.randomUUID();
-        Identifier signal = id("runtime_test");
+        ResourceLocation signal = id("runtime_test");
         BuiltinTrigger trigger = new BuiltinTrigger(signal);
         AtomicInteger called = new AtomicInteger();
         try {
@@ -208,18 +189,19 @@ public final class RuntimeTests {
         }
     }
 
-    private static void castContext(GameTestHelper helper) {
+    @GameTest(template = "gametest/empty", timeoutTicks = 200)
+    public static void castContext(GameTestHelper helper) {
         LivingEntity actor = helper.spawn(EntityType.PIG, new BlockPos(0, 1, 0));
         LivingEntity target = helper.spawn(EntityType.PIG, new BlockPos(1, 1, 0));
         AtomicInteger commits = new AtomicInteger();
         EntityAction action = new EntityAction() {
             @Override
-            public @NonNull MapCodec<? extends EntityAction> codec() {
+            public @NotNull MapCodec<? extends EntityAction> codec() {
                 return NoOpAction.INSTANCE.codec();
             }
 
             @Override
-            public void execute(@NonNull EntityActionContext context) {
+            public void execute(@NotNull EntityActionContext context) {
                 helper.assertValueEqual(context.formula().explicit("test_damage"), 7.0D, "event values survive the cast");
                 helper.assertTrue(context.formula().target() == target, "original target survives the cast");
                 commits.incrementAndGet();
@@ -245,7 +227,8 @@ public final class RuntimeTests {
         helper.succeed();
     }
 
-    private static void targetSelection(GameTestHelper helper) {
+    @GameTest(template = "gametest/empty", timeoutTicks = 200)
+    public static void targetSelection(GameTestHelper helper) {
         LivingEntity actor = helper.spawn(EntityType.PIG, new BlockPos(0, 1, 0));
         LivingEntity target = helper.spawn(EntityType.PIG, new BlockPos(1, 1, 0));
         AtomicInteger selects = new AtomicInteger(), checks = new AtomicInteger(), hits = new AtomicInteger();
@@ -262,23 +245,23 @@ public final class RuntimeTests {
         };
         BiEntityCondition condition = new BiEntityCondition() {
             @Override
-            public @NonNull MapCodec<? extends BiEntityCondition> codec() {
+            public @NotNull MapCodec<? extends BiEntityCondition> codec() {
                 return AlwaysCondition.INSTANCE.codec();
             }
 
             @Override
-            public boolean test(@NonNull BiEntityConditionContext context) {
+            public boolean test(@NotNull BiEntityConditionContext context) {
                 return checks.incrementAndGet() == 1;
             }
         };
         BiEntityAction action = new BiEntityAction() {
             @Override
-            public @NonNull MapCodec<? extends BiEntityAction> codec() {
+            public @NotNull MapCodec<? extends BiEntityAction> codec() {
                 return NoOpAction.INSTANCE.codec();
             }
 
             @Override
-            public void execute(@NonNull BiEntityActionContext context) {
+            public void execute(@NotNull BiEntityActionContext context) {
                 if (context.target() == target) hits.incrementAndGet();
             }
         };
@@ -294,7 +277,8 @@ public final class RuntimeTests {
         helper.succeed();
     }
 
-    private static void timelineRunner(GameTestHelper helper) {
+    @GameTest(template = "gametest/empty", timeoutTicks = 200)
+    public static void timelineRunner(GameTestHelper helper) {
         LivingEntity actor = helper.spawn(EntityType.PIG, new BlockPos(0, 1, 0));
         FormulaContext formula = FormulaContext.of(actor);
         List<TimelineEntry> entries = List.of(new IdleEntry(new Constant(2.0D)));
@@ -310,7 +294,8 @@ public final class RuntimeTests {
         helper.succeed();
     }
 
-    private static void itemStackUse(GameTestHelper helper) {
+    @GameTest(template = "gametest/empty", timeoutTicks = 200)
+    public static void itemStackUse(GameTestHelper helper) {
         verifyItemStackUse(helper, new ItemStack(Items.STICK));
     }
 
@@ -319,7 +304,7 @@ public final class RuntimeTests {
         actor.setItemInHand(InteractionHand.MAIN_HAND, stack);
         ItemUseCycle cycle = new ItemUseCycle() {
             @Override
-            public Identifier id() {
+            public ResourceLocation id() {
                 return RuntimeTests.id("runtime_test");
             }
 
@@ -329,8 +314,8 @@ public final class RuntimeTests {
             }
 
             @Override
-            public ItemUseAnimation animation() {
-                return ItemUseAnimation.EAT;
+            public UseAnim animation() {
+                return UseAnim.EAT;
             }
 
             @Override
@@ -341,7 +326,7 @@ public final class RuntimeTests {
         try {
             helper.assertTrue(ItemUseCycles.prepare(actor, stack, cycle), "fallback session prepared");
             helper.assertValueEqual(stack.getUseDuration(actor), 8, "duration from the ItemStack boundary");
-            helper.assertValueEqual(stack.getUseAnimation(), ItemUseAnimation.EAT, "animation from the ItemStack boundary");
+            helper.assertValueEqual(stack.getUseAnimation(), UseAnim.EAT, "animation from the ItemStack boundary");
             actor.startUsingItem(InteractionHand.MAIN_HAND);
             helper.assertTrue(stack.finishUsingItem(helper.getLevel(), actor).is(Items.BOWL), "item stack completion runs fallback");
             helper.succeed();
@@ -351,7 +336,8 @@ public final class RuntimeTests {
         }
     }
 
-    private static void resourceFractionalFloor(GameTestHelper helper) {
+    @GameTest(template = "gametest/empty", timeoutTicks = 200)
+    public static void resourceFractionalFloor(GameTestHelper helper) {
         FormulaContext formula = FormulaContext.of(helper.getLevel());
         Holder<Resource> resource = Holder.direct(new Resource(new Constant(0.3D), new Constant(0.1D), new Constant(1.0D), Optional.empty(), 0, List.of()));
         ResourceHolderAttachment balance = new ResourceHolderAttachment();
@@ -366,7 +352,8 @@ public final class RuntimeTests {
         helper.succeed();
     }
 
-    private static void exactMultipleAccounts(GameTestHelper helper) {
+    @GameTest(template = "gametest/empty", timeoutTicks = 200)
+    public static void exactMultipleAccounts(GameTestHelper helper) {
         FormulaContext formula = FormulaContext.of(helper.getLevel());
         Holder<Resource> resource = resource();
         ResourceHolderAttachment left = new ResourceHolderAttachment();
@@ -389,7 +376,8 @@ public final class RuntimeTests {
         helper.succeed();
     }
 
-    private static void exactUnsupportedChannel(GameTestHelper helper) {
+    @GameTest(template = "gametest/empty", timeoutTicks = 200)
+    public static void exactUnsupportedChannel(GameTestHelper helper) {
         FormulaContext formula = FormulaContext.of(helper.getLevel());
         Holder<Resource> resource = resource();
         ResourceHolderAttachment account = new ResourceHolderAttachment();
@@ -408,7 +396,8 @@ public final class RuntimeTests {
         helper.succeed();
     }
 
-    private static void triggerOwnerLeave(GameTestHelper helper) {
+    @GameTest(template = "gametest/empty", timeoutTicks = 200)
+    public static void triggerOwnerLeave(GameTestHelper helper) {
         Pig leaving = helper.spawn(EntityType.PIG, new BlockPos(0, 1, 0));
         Pig remaining = helper.spawn(EntityType.PIG, new BlockPos(1, 1, 0));
         BuiltinTrigger trigger = new BuiltinTrigger(id("owner_leave"));
@@ -426,12 +415,13 @@ public final class RuntimeTests {
         }
     }
 
-    private static void equipmentState(GameTestHelper helper) {
+    @GameTest(template = "gametest/empty", timeoutTicks = 200)
+    public static void equipmentState(GameTestHelper helper) {
         LivingEntity actor = helper.spawn(EntityType.PIG, new BlockPos(0, 1, 0));
         Constant zero = new Constant(0.0D);
         ActiveAbilityType type = new ActiveAbilityType(NoOpAction.INSTANCE, SelfTargetSelector.INSTANCE, AlwaysCondition.INSTANCE, NoOpAction.INSTANCE, zero);
         Holder<Ability> ability = Holder.direct(new Ability(type, List.of(), zero, Optional.empty(), Optional.empty(), AlwaysCondition.INSTANCE, false));
-        Identifier provider = id("test_equipment");
+        ResourceLocation provider = id("test_equipment");
         AbilityHookRegistry.register(provider, new AbilityHooks() {
             @Override
             public List<Holder<Ability>> itemAbilities(LivingEntity entity, ItemStack stack) {
@@ -459,7 +449,8 @@ public final class RuntimeTests {
         }
     }
 
-    private static void channelLifecycle(GameTestHelper helper) {
+    @GameTest(template = "gametest/empty", timeoutTicks = 200)
+    public static void channelLifecycle(GameTestHelper helper) {
         LivingEntity actor = helper.spawn(EntityType.PIG, new BlockPos(0, 1, 0));
         Constant zero = new Constant(0.0D);
         Ability.Interruption policy = new Ability.Interruption(false, true, true);
@@ -488,7 +479,8 @@ public final class RuntimeTests {
         helper.succeed();
     }
 
-    private static void timelineBudget(GameTestHelper helper) {
+    @GameTest(template = "gametest/empty", timeoutTicks = 200)
+    public static void timelineBudget(GameTestHelper helper) {
         LivingEntity actor = helper.spawn(EntityType.PIG, new BlockPos(0, 1, 0));
         FormulaContext formula = FormulaContext.of(actor);
         AtomicInteger visits = new AtomicInteger();
@@ -516,7 +508,8 @@ public final class RuntimeTests {
         helper.succeed();
     }
 
-    private static void itemStackOverrides(GameTestHelper helper) {
+    @GameTest(template = "gametest/empty", timeoutTicks = 200)
+    public static void itemStackOverrides(GameTestHelper helper) {
         verifyItemStackUse(helper, new ItemStack(OVERRIDING_ITEM.get()));
     }
 
@@ -524,7 +517,7 @@ public final class RuntimeTests {
         return Holder.direct(new Resource(new Constant(8.0D), new Constant(5.0D), new Constant(20.0D), Optional.empty(), 0xffffff, List.of()));
     }
 
-    private static Identifier id(String path) {
-        return Identifier.fromNamespaceAndPath(Saturn.MOD_ID, path);
+    private static ResourceLocation id(String path) {
+        return ResourceLocation.fromNamespaceAndPath(Saturn.MOD_ID, path);
     }
 }

@@ -8,7 +8,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.item.enchantment.Enchantment;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 public record BaseEnchantmentCondition(Holder<Enchantment> enchantment,
                                        Comparison comparison) implements ItemCondition {
@@ -18,12 +18,12 @@ public record BaseEnchantmentCondition(Holder<Enchantment> enchantment,
     ).apply(i, BaseEnchantmentCondition::new));
 
     @Override
-    public boolean test(@NonNull ItemConditionContext ctx) {
+    public boolean test(@NotNull ItemConditionContext ctx) {
         return this.comparison.compare(ctx.stack().getAllEnchantments(ctx.holder().registryAccess().lookupOrThrow(Registries.ENCHANTMENT)).getLevel(this.enchantment));
     }
 
     @Override
-    public @NonNull MapCodec<BaseEnchantmentCondition> codec() {
+    public @NotNull MapCodec<BaseEnchantmentCondition> codec() {
         return CODEC;
     }
 }

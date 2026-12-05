@@ -5,7 +5,7 @@ import com.iafenvoy.saturn.data.context.condition.ItemConditionContext;
 import com.iafenvoy.saturn.util.matcher.ItemMatcher;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
 
@@ -22,7 +22,7 @@ public record ItemMatcherCondition(List<Entry> entries) implements ItemCondition
     }
 
     @Override
-    public boolean test(@NonNull ItemConditionContext ctx) {
+    public boolean test(@NotNull ItemConditionContext ctx) {
         return this.entries().stream().anyMatch(entry -> entry.matches(ctx.stack()));
     }
 
@@ -32,7 +32,7 @@ public record ItemMatcherCondition(List<Entry> entries) implements ItemCondition
     }
 
     @Override
-    public @NonNull MapCodec<ItemMatcherCondition> codec() {
+    public @NotNull MapCodec<ItemMatcherCondition> codec() {
         return CODEC;
     }
 }

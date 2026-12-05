@@ -7,7 +7,7 @@ import com.iafenvoy.saturn.data.context.action.EntityActionContext;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * Applies an action to the target; use_target_position replaces the activation origin with the target position.
@@ -19,7 +19,7 @@ public record TargetAction(EntityAction action, boolean useTargetPosition) imple
     ).apply(i, TargetAction::new));
 
     @Override
-    public void execute(@NonNull BiEntityActionContext ctx) {
+    public void execute(@NotNull BiEntityActionContext ctx) {
         // No origin on the nested context: the place falls back to the entity it is about, which is the target.
         if (this.useTargetPosition) {
             this.action.execute(new EntityActionContext(ctx.target(), ctx.formula()));
@@ -29,7 +29,7 @@ public record TargetAction(EntityAction action, boolean useTargetPosition) imple
     }
 
     @Override
-    public @NonNull MapCodec<TargetAction> codec() {
+    public @NotNull MapCodec<TargetAction> codec() {
         return CODEC;
     }
 }

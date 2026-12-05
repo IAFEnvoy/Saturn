@@ -3,8 +3,8 @@ package com.iafenvoy.saturn.screen.hud;
 import com.iafenvoy.saturn.Saturn;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.resources.Identifier;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -54,7 +54,7 @@ public final class HudManager {
     // Each entry is told the window may have changed immediately before it draws. That is the only moment the
     // framework knows a frame is starting, and doing it here rather than on a resize event also puts an entry
     // registered late - or one whose own size changed - in step on the very next frame.
-    public static void render(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
+    public static void render(GuiGraphics graphics, DeltaTracker deltaTracker) {
         // The vanilla HUD is hidden by F1, and an entry has no way to know that; asking once here keeps every
         // entry from having to remember the same guard.
         if (Minecraft.getInstance().options.hideGui) return;
@@ -83,6 +83,6 @@ public final class HudManager {
 
     @SubscribeEvent
     public static void registerLayer(RegisterGuiLayersEvent event) {
-        event.registerAboveAll(Identifier.fromNamespaceAndPath(Saturn.MOD_ID, "hud_framework"), HudManager::render);
+        event.registerAboveAll(ResourceLocation.fromNamespaceAndPath(Saturn.MOD_ID, "hud_framework"), HudManager::render);
     }
 }

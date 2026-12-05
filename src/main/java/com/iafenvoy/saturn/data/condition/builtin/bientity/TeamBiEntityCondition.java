@@ -4,18 +4,18 @@ import com.iafenvoy.saturn.data.condition.BiEntityCondition;
 import com.iafenvoy.saturn.data.context.condition.BiEntityConditionContext;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 public record TeamBiEntityCondition(boolean sameTeam) implements BiEntityCondition {
     public static final MapCodec<TeamBiEntityCondition> CODEC = Codec.BOOL.optionalFieldOf("same_team", true).xmap(TeamBiEntityCondition::new, TeamBiEntityCondition::sameTeam);
 
     @Override
-    public boolean test(@NonNull BiEntityConditionContext ctx) {
+    public boolean test(@NotNull BiEntityConditionContext ctx) {
         return ctx.actor().isAlliedTo(ctx.target()) == this.sameTeam;
     }
 
     @Override
-    public @NonNull MapCodec<TeamBiEntityCondition> codec() {
+    public @NotNull MapCodec<TeamBiEntityCondition> codec() {
         return CODEC;
     }
 }

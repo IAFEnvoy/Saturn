@@ -11,7 +11,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentSerialization;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 import java.util.Comparator;
 import java.util.Objects;
@@ -47,8 +47,8 @@ public record InformationEntry(Holder<InformationRow> row, Set<Holder<Informatio
         tooltip = tooltip.map(ViewComponents::copy);
     }
 
-    public Identifier id() {
-        return this.row.unwrapKey().orElseThrow().identifier();
+    public ResourceLocation id() {
+        return this.row.unwrapKey().orElseThrow().location();
     }
 
     public int order() {
@@ -63,7 +63,7 @@ public record InformationEntry(Holder<InformationRow> row, Set<Holder<Informatio
         return this.row.value().tone();
     }
 
-    public Set<Identifier> sourceFields() {
+    public Set<ResourceLocation> sourceFields() {
         return this.row.value().sourceFields();
     }
 

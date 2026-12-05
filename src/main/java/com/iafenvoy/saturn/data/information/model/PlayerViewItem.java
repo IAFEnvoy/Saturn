@@ -7,14 +7,14 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentSerialization;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.Optional;
 
-public record PlayerViewItem(Identifier id, int count, Component name, CompoundTag data) {
+public record PlayerViewItem(ResourceLocation id, int count, Component name, CompoundTag data) {
     public static final Codec<PlayerViewItem> CODEC = RecordCodecBuilder.create(i -> i.group(
-            Identifier.CODEC.fieldOf("id").forGetter(PlayerViewItem::id),
+            ResourceLocation.CODEC.fieldOf("id").forGetter(PlayerViewItem::id),
             Codec.intRange(0, Integer.MAX_VALUE).fieldOf("count").forGetter(PlayerViewItem::count),
             ComponentSerialization.CODEC.fieldOf("name").forGetter(PlayerViewItem::name),
             CompoundTag.CODEC.fieldOf("data").forGetter(PlayerViewItem::data)
@@ -42,15 +42,15 @@ public record PlayerViewItem(Identifier id, int count, Component name, CompoundT
 
     public static PlayerViewItem capture(ItemStack stack, HolderLookup.Provider registries) {
         CompoundTag data = (CompoundTag) ItemStack.CODEC.encodeStart(registries.createSerializationContext(NbtOps.INSTANCE), stack).getOrThrow();
-        return new PlayerViewItem(Identifier.parse(data.getString("id").orElseThrow()), stack.getCount(), stack.getHoverName(), data);
+        return new PlayerViewItem(ResourceLocation.parse(data.getString("id")), stack.getCount(), stack.getHoverName(), data);
     }
 
     public static Optional<PlayerViewItem> saved(CompoundTag data, HolderLookup.Provider registries) {
-        Optional<Identifier> id = data.getString("id").map(Identifier::tryParse);
+        Optional<ResourceLocation> id = Optional.ofNullable(ResourceLocation.tryParse(data.getString("id")));
         if (id.isEmpty()) return Optional.empty();
-        Optional<Component> customName = data.getCompound("components").map(components -> components.get("minecraft:custom_name"))
+        Optional<Component> customName = Optional.ofNullable(data.getCompound("components").get("minecraft:custom_name"))
                 .flatMap(raw -> ComponentSerialization.CODEC.parse(registries.createSerializationContext(NbtOps.INSTANCE), raw).result());
-        return Optional.of(new PlayerViewItem(id.get(), data.getInt("count").orElseGet(() -> data.getInt("Count").orElse(1)),
+        return Optional.of(new PlayerViewItem(id.get(), data.contains("count") ? data.getInt("count") : data.contains("Count") ? data.getInt("Count") : 1,
                 customName.orElseGet(() -> Component.literal(id.get().toString())), data));
     }
 }

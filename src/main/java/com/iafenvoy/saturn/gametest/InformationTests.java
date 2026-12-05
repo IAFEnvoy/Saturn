@@ -23,15 +23,15 @@ import com.mojang.serialization.JsonOps;
 import com.mojang.serialization.Lifecycle;
 import net.minecraft.core.*;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.gametest.framework.FunctionGameTestInstance;
+import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.gametest.framework.TestData;
-import net.minecraft.gametest.framework.TestEnvironmentDefinition;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.ai.attributes.Attribute;
@@ -51,6 +51,8 @@ import java.util.stream.Stream;
 /**
  * Exercises native datapack loading and Component codecs in a real registry/bootstrap environment.
  */
+@GameTestHolder("saturn")
+@PrefixGameTestTemplate(false)
 public final class InformationTests {
     private InformationTests() {
     }
@@ -58,21 +60,10 @@ public final class InformationTests {
     public static void register(IEventBus bus) {
         if (!GameTestHooks.isGametestEnabled()) return;
         EntityValueGetterTests.register(bus);
-        Map<String, Consumer<GameTestHelper>> tests = Map.of(
-                "builtins", InformationTests::builtins, "expressions", InformationTests::expressions,
-                "contexts", InformationTests::contexts, "document_codec", InformationTests::documentCodec,
-                "group_selections", InformationTests::groupSelections,
-                "field_registry", EntityValueGetterTests::registry,
-                "live_fields", EntityValueGetterTests::live,
-                "saved_fields", EntityValueGetterTests::saved);
-        DeferredRegister<Consumer<GameTestHelper>> functions = DeferredRegister.create(Registries.TEST_FUNCTION, Saturn.MOD_ID);
-        tests.forEach((name, test) -> functions.register("information/" + name, () -> test));
-        functions.register(bus);
-        bus.addListener((RegisterGameTestsEvent event) -> tests.forEach((name, test) -> {
-            Holder<TestEnvironmentDefinition<?>> environment = event.registerEnvironment(id("information/" + name), new TestEnvironmentDefinition.AllOf(List.of()));
-            event.registerTest(id("information/" + name), new FunctionGameTestInstance(ResourceKey.create(Registries.TEST_FUNCTION, id("information/" + name)),
-                    new TestData<>(environment, id("gametest/empty"), 200, 0, true)));
-        }));
+        bus.addListener((RegisterGameTestsEvent event) -> {
+            event.register(InformationTests.class);
+            event.register(EntityValueGetterTests.class);
+        });
     }
 
     private static PlayerViewSnapshot.Builder builder(GameTestHelper helper) {
@@ -81,7 +72,8 @@ public final class InformationTests {
         return PlayerViewSnapshot.builder(meta, helper.getLevel().registryAccess().createSerializationContext(NbtOps.INSTANCE));
     }
 
-    private static void builtins(GameTestHelper helper) {
+    @GameTest(template = "gametest/empty", timeoutTicks = 200)
+    public static void builtins(GameTestHelper helper) {
         RegistryAccess registries = helper.getLevel().registryAccess();
         helper.assertValueEqual(registries.lookupOrThrow(SaturnResourceKeys.INFORMATION_ROW).listElements().count(), 16L, "all builtin rows loaded from JSON");
         helper.assertValueEqual(registries.lookupOrThrow(SaturnResourceKeys.INFORMATION_GROUP).listElements().count(), 3L, "builtin groups loaded");
@@ -95,9 +87,9 @@ public final class InformationTests {
         builder.put(EntityValueGetters.GAME_MODE, "survival");
         builder.put(EntityValueGetters.ABSORPTION, 0.0);
         builder.put(EntityValueGetters.AIR, 300);
-        builder.put(EntityValueGetters.EFFECTS, List.of(new PlayerViewData.Effect(Identifier.parse("minecraft:speed"), 0, 100, false, true)));
+        builder.put(EntityValueGetters.EFFECTS, List.of(new PlayerViewData.Effect(ResourceLocation.parse("minecraft:speed"), 0, 100, false, true)));
         builder.put(EntityValueGetters.ATTRIBUTES, List.of(
-                new PlayerViewData.Attribute(Identifier.parse("minecraft:max_health"), 20, Optional.of(24.0)),
+                new PlayerViewData.Attribute(ResourceLocation.parse("minecraft:generic.max_health"), 20, Optional.of(24.0)),
                 new PlayerViewData.Attribute(id("attribute"), 2, Optional.of(4.0))));
         builder.put(EntityValueGetters.RESOURCES, List.of(new PlayerViewData.Resource(id("resource"), 3, Optional.of(0.0), Optional.of(10.0), 0)));
         builder.put(EntityValueGetters.ABILITIES, List.of(id("ability")));
@@ -142,7 +134,8 @@ public final class InformationTests {
         return new InformationEvaluation(view, InformationContext.DEFAULT).evaluate(expression);
     }
 
-    private static void expressions(GameTestHelper helper) {
+    @GameTest(template = "gametest/empty", timeoutTicks = 200)
+    public static void expressions(GameTestHelper helper) {
         helper.assertValueEqual(evaluate(helper, "0").number(), 0.0, "zero literal");
         helper.assertTrue(!evaluate(helper, "false").flag(), "false literal");
         helper.assertValueEqual(evaluate(helper, """
@@ -172,7 +165,7 @@ public final class InformationTests {
         MappedRegistry<Attribute> attributes = new MappedRegistry<>(Registries.ATTRIBUTE, Lifecycle.stable());
         Registry.register(attributes, id("custom_attribute"), new RangedAttribute("external.custom.translation", 1, 0, 100));
         attributes.freeze();
-        InformationContext names = new InformationContext("en_us", HolderLookup.Provider.create(Stream.of(attributes)));
+        InformationContext names = new InformationContext("en_us", HolderLookup.Provider.create(Stream.of(attributes.asLookup())));
         Component customName = new InformationEvaluation(builder(helper).build(), names).evaluate(attributeName).text();
         helper.assertValueEqual(((TranslatableContents) customName.getContents()).getKey(), "external.custom.translation",
                 "custom attributes use their actual description id instead of deriving a key from their registry id");
@@ -209,7 +202,7 @@ public final class InformationTests {
                 {"label":"X","value":{"type":"saturn:if","condition":true,"then":0,
                  "else":{"type":"saturn:getter","getter":{"type":"saturn:statistics"}}}}
                 """);
-        helper.assertTrue(provenance.sourceFields().contains(Identifier.parse("saturn:statistics")), "unused branch dependencies remain declared");
+        helper.assertTrue(provenance.sourceFields().contains(ResourceLocation.parse("saturn:statistics")), "unused branch dependencies remain declared");
         InformationEntry captions = InformationEntry.collect(Holder.direct(definition(helper, """
                 {"label":"Fallback","value":0,
                  "label_expression":{"type":"saturn:getter","getter":{"type":"saturn:team"}},"tooltip_expression":"Available tooltip"}
@@ -223,7 +216,8 @@ public final class InformationTests {
         return InformationRow.DIRECT_CODEC.parse(helper.getLevel().registryAccess().createSerializationContext(JsonOps.INSTANCE), JsonParser.parseString(json)).getOrThrow();
     }
 
-    private static void contexts(GameTestHelper helper) {
+    @GameTest(template = "gametest/empty", timeoutTicks = 200)
+    public static void contexts(GameTestHelper helper) {
         MappedRegistry<InformationRow> rows = new MappedRegistry<>(SaturnResourceKeys.INFORMATION_ROW, Lifecycle.stable());
         Registry.register(rows, id("shared"), definition(helper, """
                 {"importance":90,"label":"Shared","value":{"type":"saturn:getter","getter":{"type":"saturn:health"}},
@@ -240,17 +234,17 @@ public final class InformationTests {
                 {"label":"Early","value":1}
                 """));
         rows.freeze();
-        Holder.Reference<InformationRow> late = rows.get(ResourceKey.create(SaturnResourceKeys.INFORMATION_ROW, id("late_shared"))).orElseThrow();
-        Holder.Reference<InformationRow> early = rows.get(ResourceKey.create(SaturnResourceKeys.INFORMATION_ROW, id("early_single"))).orElseThrow();
-        Holder.Reference<InformationRow> shared = rows.get(ResourceKey.create(SaturnResourceKeys.INFORMATION_ROW, id("shared"))).orElseThrow();
-        Holder.Reference<InformationRow> disabled = rows.get(ResourceKey.create(SaturnResourceKeys.INFORMATION_ROW, id("disabled"))).orElseThrow();
+        Holder.Reference<InformationRow> late = rows.getHolder(ResourceKey.create(SaturnResourceKeys.INFORMATION_ROW, id("late_shared"))).orElseThrow();
+        Holder.Reference<InformationRow> early = rows.getHolder(ResourceKey.create(SaturnResourceKeys.INFORMATION_ROW, id("early_single"))).orElseThrow();
+        Holder.Reference<InformationRow> shared = rows.getHolder(ResourceKey.create(SaturnResourceKeys.INFORMATION_ROW, id("shared"))).orElseThrow();
+        Holder.Reference<InformationRow> disabled = rows.getHolder(ResourceKey.create(SaturnResourceKeys.INFORMATION_ROW, id("disabled"))).orElseThrow();
         MappedRegistry<InformationGroup> groups = new MappedRegistry<>(SaturnResourceKeys.INFORMATION_GROUP, Lifecycle.stable());
         Registry.register(groups, id("basic"), new InformationGroup(Component.literal("Changed"), 0, List.of(Either.left(shared), Either.left(disabled))));
         Registry.register(groups, id("extra"), new InformationGroup(Component.literal("Extra"), 10, List.of(Either.left(shared))));
         Registry.register(groups, id("earlier"), new InformationGroup(Component.literal("Earlier"), -10, List.of(Either.left(late))));
         Registry.register(groups, id("later"), new InformationGroup(Component.literal("Later"), 20, List.of(Either.left(late), Either.left(early))));
         groups.freeze();
-        HolderLookup.Provider provider = HolderLookup.Provider.create(Stream.of(groups, rows));
+        HolderLookup.Provider provider = HolderLookup.Provider.create(Stream.of(groups.asLookup(), rows.asLookup()));
         InformationContext context = new InformationContext("en_us", provider);
         PlayerViewSnapshot.Builder builder = builder(helper);
         builder.put(EntityValueGetters.HEALTH, 8.0);
@@ -272,17 +266,18 @@ public final class InformationTests {
         helper.assertValueEqual(PlayerInformation.collectAll(view, context), all, "contexts do not leak between queries");
 
         // A row shared with an earlier group must still respect order inside the later group.
-        Holder<InformationGroup> later = groups.get(ResourceKey.create(SaturnResourceKeys.INFORMATION_GROUP, id("later"))).orElseThrow();
+        Holder<InformationGroup> later = groups.getHolder(ResourceKey.create(SaturnResourceKeys.INFORMATION_GROUP, id("later"))).orElseThrow();
         InformationDocument sorted = PlayerInformation.collect(view, context, later);
         helper.assertValueEqual(sorted.rows().stream().map(InformationEntry::id).toList(), List.of(id("early_single"), id("late_shared")), "single group order independent of other memberships");
         helper.assertValueEqual(sorted.rows(), all.rows(later), "document group ordering matches direct collection");
         helper.succeed();
     }
 
-    private static void groupSelections(GameTestHelper helper) {
-        Registry<InformationRow> rows = helper.getLevel().registryAccess().lookupOrThrow(SaturnResourceKeys.INFORMATION_ROW);
+    @GameTest(template = "gametest/empty", timeoutTicks = 200)
+    public static void groupSelections(GameTestHelper helper) {
+        Registry<InformationRow> rows = helper.getLevel().registryAccess().registryOrThrow(SaturnResourceKeys.INFORMATION_ROW);
         MappedRegistry<InformationGroup> groups = new MappedRegistry<>(SaturnResourceKeys.INFORMATION_GROUP, Lifecycle.stable());
-        HolderLookup.Provider provider = HolderLookup.Provider.create(Stream.of(rows, groups));
+        HolderLookup.Provider provider = HolderLookup.Provider.create(Stream.of(rows.asLookup(), groups.asLookup()));
         RegistryOps<JsonElement> ops = provider.createSerializationContext(JsonOps.INSTANCE);
         InformationGroup mixed = InformationGroup.DIRECT_CODEC.parse(ops, JsonParser.parseString("""
                 {"title":"Mixed","order":0,"rows":["saturn:health","#saturn:basic","saturn:health","#saturn:not_defined"]}
@@ -297,7 +292,7 @@ public final class InformationTests {
         JsonElement json = InformationGroup.DIRECT_CODEC.encodeStart(ops, mixed).getOrThrow();
         helper.assertTrue(json.getAsJsonObject().getAsJsonArray("rows").asList().stream().anyMatch(value -> value.getAsString().equals("#saturn:basic")), "group codec preserves tag references");
         helper.assertTrue(InformationGroup.DIRECT_CODEC.parse(ops, JsonParser.parseString("{\"title\":\"Bad\",\"rows\":[\"absent:row\"]}")).isError(), "unresolved direct row rejected");
-        Holder<InformationGroup> basic = groups.get(ResourceKey.create(SaturnResourceKeys.INFORMATION_GROUP, id("basic"))).orElseThrow();
+        Holder<InformationGroup> basic = groups.getHolder(ResourceKey.create(SaturnResourceKeys.INFORMATION_GROUP, id("basic"))).orElseThrow();
         PlayerViewSnapshot view = builder(helper).build();
         InformationContext context = new InformationContext("en_us", provider);
         InformationDocument all = PlayerInformation.collectAll(view, context);
@@ -307,14 +302,15 @@ public final class InformationTests {
         helper.assertValueEqual(PlayerInformation.groups(view, context).size(), 3, "registry listing includes empty groups");
         helper.assertValueEqual(row(all, "health").groups().size(), 2, "same row selected by multiple groups");
         helper.assertTrue(row(all, "abilities").groups().isEmpty(), "unselected data row has no computed groups");
-        helper.assertValueEqual(PlayerInformation.collect(view, context, Set.of(basic, groups.get(ResourceKey.create(SaturnResourceKeys.INFORMATION_GROUP, id("extra"))).orElseThrow())).rows().size(), 6, "union deduplicates shared row");
-        helper.assertTrue(PlayerInformation.collect(view, context, groups.get(ResourceKey.create(SaturnResourceKeys.INFORMATION_GROUP, id("empty"))).orElseThrow()).rows().isEmpty(), "explicit empty group");
+        helper.assertValueEqual(PlayerInformation.collect(view, context, Set.of(basic, groups.getHolder(ResourceKey.create(SaturnResourceKeys.INFORMATION_GROUP, id("extra"))).orElseThrow())).rows().size(), 6, "union deduplicates shared row");
+        helper.assertTrue(PlayerInformation.collect(view, context, groups.getHolder(ResourceKey.create(SaturnResourceKeys.INFORMATION_GROUP, id("empty"))).orElseThrow()).rows().isEmpty(), "explicit empty group");
         helper.assertTrue(PlayerInformation.collect(view, context, Set.of()).rows().isEmpty(), "empty group selection still means none");
         helper.assertTrue(PlayerInformation.collectAll(view, context).filter(field -> !field.equals(id("health"))).rows().stream().noneMatch(row -> row.id().equals(id("health"))), "shared row field filtering preserved");
         helper.succeed();
     }
 
-    private static void documentCodec(GameTestHelper helper) {
+    @GameTest(template = "gametest/empty", timeoutTicks = 200)
+    public static void documentCodec(GameTestHelper helper) {
         RegistryOps<JsonElement> ops = helper.getLevel().registryAccess().createSerializationContext(JsonOps.INSTANCE);
         InformationEntry row = new InformationEntry(InformationRow.CODEC.parse(ops, new JsonPrimitive("saturn:health")).getOrThrow(),
                 Set.of(group(helper, "basic"), group(helper, "status")), Component.literal("Label"), new InformationValue.Number(3), Optional.of(Component.literal("Tooltip")));
@@ -347,7 +343,7 @@ public final class InformationTests {
         return document.rows().stream().filter(row -> row.id().equals(id(name))).findFirst().orElseThrow();
     }
 
-    private static Identifier id(String path) {
-        return Identifier.fromNamespaceAndPath(Saturn.MOD_ID, path);
+    private static ResourceLocation id(String path) {
+        return ResourceLocation.fromNamespaceAndPath(Saturn.MOD_ID, path);
     }
 }

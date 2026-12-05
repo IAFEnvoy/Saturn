@@ -4,10 +4,9 @@ import com.iafenvoy.saturn.data.condition.ItemCondition;
 import com.iafenvoy.saturn.data.context.condition.ItemConditionContext;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.item.equipment.Equippable;
-import org.jspecify.annotations.NonNull;
+import net.minecraft.world.item.Equipable;
+import org.jetbrains.annotations.NotNull;
 
 import java.util.Optional;
 
@@ -17,13 +16,13 @@ public record IsEquipableCondition(Optional<EquipmentSlot> slot) implements Item
     ).apply(i, IsEquipableCondition::new));
 
     @Override
-    public boolean test(@NonNull ItemConditionContext ctx) {
-        Equippable equipable = ctx.stack().get(DataComponents.EQUIPPABLE);
-        return equipable != null && this.slot.map(value -> value == equipable.slot()).orElse(true);
+    public boolean test(@NotNull ItemConditionContext ctx) {
+        if (!(ctx.stack().getItem() instanceof Equipable equipable)) return false;
+        return this.slot.map(value -> value == equipable.getEquipmentSlot()).orElse(true);
     }
 
     @Override
-    public @NonNull MapCodec<IsEquipableCondition> codec() {
+    public @NotNull MapCodec<IsEquipableCondition> codec() {
         return CODEC;
     }
 }

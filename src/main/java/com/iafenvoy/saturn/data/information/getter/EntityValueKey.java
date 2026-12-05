@@ -6,8 +6,8 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.Dynamic;
 import com.mojang.serialization.DynamicOps;
 import com.mojang.serialization.JsonOps;
-import net.minecraft.resources.Identifier;
-import org.jspecify.annotations.NonNull;
+import net.minecraft.resources.ResourceLocation;
+import org.jetbrains.annotations.NotNull;
 
 import java.util.Optional;
 
@@ -28,7 +28,7 @@ public record EntityValueKey(JsonElement definition) {
         return new EntityValueKey(EntityValueGetter.CODEC.encodeStart(ops, getter).getOrThrow());
     }
 
-    public static EntityValueKey unit(Identifier type) {
+    public static EntityValueKey unit(ResourceLocation type) {
         JsonObject definition = new JsonObject();
         definition.addProperty("type", type.toString());
         return new EntityValueKey(definition);
@@ -39,11 +39,11 @@ public record EntityValueKey(JsonElement definition) {
         return this.definition.deepCopy();
     }
 
-    public Optional<Identifier> type() {
+    public Optional<ResourceLocation> type() {
         if (!this.definition.isJsonObject()) return Optional.empty();
         JsonElement type = this.definition.getAsJsonObject().get("type");
         if (type == null || !type.isJsonPrimitive() || !type.getAsJsonPrimitive().isString()) return Optional.empty();
-        return Optional.ofNullable(Identifier.tryParse(type.getAsString()));
+        return Optional.ofNullable(ResourceLocation.tryParse(type.getAsString()));
     }
 
     public boolean isUnit() {
@@ -56,7 +56,7 @@ public record EntityValueKey(JsonElement definition) {
     }
 
     @Override
-    public @NonNull String toString() {
+    public @NotNull String toString() {
         return this.definition.toString();
     }
 }

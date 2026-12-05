@@ -5,7 +5,7 @@ import com.iafenvoy.saturn.data.context.condition.BlockConditionContext;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 public record OffsetCondition(BlockCondition condition, int x, int y, int z) implements BlockCondition {
     public static final MapCodec<OffsetCondition> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
@@ -16,12 +16,12 @@ public record OffsetCondition(BlockCondition condition, int x, int y, int z) imp
     ).apply(i, OffsetCondition::new));
 
     @Override
-    public boolean test(@NonNull BlockConditionContext ctx) {
+    public boolean test(@NotNull BlockConditionContext ctx) {
         return this.condition.test(ctx.level(), ctx.pos().offset(this.x, this.y, this.z), ctx);
     }
 
     @Override
-    public @NonNull MapCodec<OffsetCondition> codec() {
+    public @NotNull MapCodec<OffsetCondition> codec() {
         return CODEC;
     }
 }

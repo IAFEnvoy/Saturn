@@ -13,13 +13,12 @@ import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.EntityArgument;
-import net.minecraft.commands.arguments.IdentifierArgument;
+import net.minecraft.commands.arguments.ResourceLocationArgument;
 import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.permissions.Permissions;
 import net.minecraft.world.entity.Entity;
 
 import java.util.Optional;
@@ -39,7 +38,7 @@ public final class InformationCommand {
     }
 
     public static LiteralArgumentBuilder<CommandSourceStack> node() {
-        return literal("information").requires(source -> source.permissions().hasPermission(Permissions.COMMANDS_ADMIN))
+        return literal("information").requires(source -> source.hasPermission(3))
                 .then(outputNode("query", false))
                 .then(outputNode("gui", true));
     }
@@ -48,24 +47,24 @@ public final class InformationCommand {
         return literal(name)
                 .then(argument("target", EntityArgument.entity())
                         .executes(ctx -> show(ctx.getSource(), EntityArgument.getEntity(ctx, "target"), Optional.empty(), gui))
-                        .then(argument("group", IdentifierArgument.id())
+                        .then(argument("group", ResourceLocationArgument.id())
                                 .suggests((ctx, builder) -> SharedSuggestionProvider.suggestResource(groupIds(ctx.getSource()), builder))
                                 .executes(ctx -> show(ctx.getSource(), EntityArgument.getEntity(ctx, "target"),
-                                        Optional.of(IdentifierArgument.getId(ctx, "group")), gui))));
+                                        Optional.of(ResourceLocationArgument.getId(ctx, "group")), gui))));
     }
 
-    private static Stream<Identifier> groupIds(CommandSourceStack source) {
+    private static Stream<ResourceLocation> groupIds(CommandSourceStack source) {
         return source.registryAccess().lookupOrThrow(SaturnResourceKeys.INFORMATION_GROUP).listElementIds()
-                .map(ResourceKey::identifier).sorted();
+                .map(ResourceKey::location).sorted();
     }
 
-    private static Holder<InformationGroup> group(CommandSourceStack source, Identifier id) throws CommandSyntaxException {
+    private static Holder<InformationGroup> group(CommandSourceStack source, ResourceLocation id) throws CommandSyntaxException {
         return source.registryAccess().lookupOrThrow(SaturnResourceKeys.INFORMATION_GROUP)
                 .get(ResourceKey.create(SaturnResourceKeys.INFORMATION_GROUP, id))
                 .orElseThrow(() -> UNKNOWN_GROUP.create(id));
     }
 
-    private static int show(CommandSourceStack source, Entity target, Optional<Identifier> groupId, boolean gui) throws CommandSyntaxException {
+    private static int show(CommandSourceStack source, Entity target, Optional<ResourceLocation> groupId, boolean gui) throws CommandSyntaxException {
         ServerPlayer viewer = gui ? source.getPlayerOrException() : null;
         Holder<InformationGroup> selected = groupId.isPresent() ? group(source, groupId.get()) : null;
         PlayerViewSnapshot view = PlayerViews.parse(target);

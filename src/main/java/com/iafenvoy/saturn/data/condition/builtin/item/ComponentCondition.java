@@ -10,7 +10,7 @@ import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
 import net.minecraft.world.item.ItemStack;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * Matches the serialized value of a data component using partial NBT comparison.
@@ -22,7 +22,7 @@ public record ComponentCondition(DataComponentType<?> component, CompoundTag nbt
     ).apply(i, ComponentCondition::new));
 
     @Override
-    public boolean test(@NonNull ItemConditionContext ctx) {
+    public boolean test(@NotNull ItemConditionContext ctx) {
         ItemStack stack = ctx.stack();
         if (!stack.has(this.component)) return false;
         return NbtUtils.compareNbt(this.nbt, serialize(this.component, stack), true);
@@ -35,7 +35,7 @@ public record ComponentCondition(DataComponentType<?> component, CompoundTag nbt
     }
 
     @Override
-    public @NonNull MapCodec<ComponentCondition> codec() {
+    public @NotNull MapCodec<ComponentCondition> codec() {
         return CODEC;
     }
 }

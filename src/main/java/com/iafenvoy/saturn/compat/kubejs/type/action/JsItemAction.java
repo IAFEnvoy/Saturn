@@ -8,7 +8,7 @@ import com.iafenvoy.saturn.data.context.action.ItemActionContext;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 public record JsItemAction(String id, JsonObject params) implements ItemAction {
     public static final MapCodec<JsItemAction> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
@@ -17,12 +17,12 @@ public record JsItemAction(String id, JsonObject params) implements ItemAction {
     ).apply(i, JsItemAction::new));
 
     @Override
-    public void execute(@NonNull ItemActionContext context) {
+    public void execute(@NotNull ItemActionContext context) {
         SaturnJsActionCallbacks.executeItem(this.id, context.holder(), context.stack(), this.params, context.formula());
     }
 
     @Override
-    public @NonNull MapCodec<JsItemAction> codec() {
+    public @NotNull MapCodec<JsItemAction> codec() {
         return CODEC;
     }
 }

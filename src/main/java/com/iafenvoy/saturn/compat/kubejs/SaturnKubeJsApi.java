@@ -10,7 +10,7 @@ import com.iafenvoy.saturn.runtime.resulting.Failures;
 import com.iafenvoy.saturn.runtime.resulting.Result;
 import com.iafenvoy.saturn.runtime.resulting.failures.CostFailure;
 import com.iafenvoy.saturn.util.formula.FormulaContext;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 
@@ -30,7 +30,7 @@ public final class SaturnKubeJsApi {
      * Pays a whole array of costs on behalf of an entity, as {@code origin = script}. Prices are evaluated against
      * the given formula context, and the answer is the id-keyed table of what was really taken.
      */
-    public static Result<Map<Identifier, Double>> tryConsumeResources(Entity entity, List<Cost> costs, FormulaContext context) {
+    public static Result<Map<ResourceLocation, Double>> tryConsumeResources(Entity entity, List<Cost> costs, FormulaContext context) {
         return consumeDetailed(entity, costs, context).mapData(Settlement::resources);
     }
 

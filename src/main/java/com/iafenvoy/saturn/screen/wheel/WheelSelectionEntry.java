@@ -9,13 +9,12 @@ import com.iafenvoy.saturn.screen.hud.HudManager;
 import com.iafenvoy.saturn.screen.wheel.content.WheelContent;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
@@ -33,11 +32,11 @@ public final class WheelSelectionEntry extends AbstractHudEntry {
     private static final int MIN_ROWS = 1;
     // Room left between the block and the left edge of the window while it sits at its default position.
     private static final int EDGE_MARGIN = 4;
-    private static final Identifier SLOT = Identifier.fromNamespaceAndPath(Saturn.MOD_ID, "textures/gui/classic/slot_22.png");
-    private static final Identifier SELECTED_SLOT = Identifier.fromNamespaceAndPath(Saturn.MOD_ID, "textures/gui/classic/slot_22_selected.png");
+    private static final ResourceLocation SLOT = ResourceLocation.fromNamespaceAndPath(Saturn.MOD_ID, "textures/gui/classic/slot_22.png");
+    private static final ResourceLocation SELECTED_SLOT = ResourceLocation.fromNamespaceAndPath(Saturn.MOD_ID, "textures/gui/classic/slot_22_selected.png");
     // The wheel's own cooldown colour.
     private static final int UNUSABLE_WASH = 0x903A2A20;
-    // Vanilla's item cooldown sheet: white at 50% alpha, the same constant GuiGraphicsExtractor passes.
+    // Vanilla's item cooldown sheet: white at 50% alpha, the same constant GuiGraphics passes.
     private static final int COOLDOWN_SHEET = Integer.MAX_VALUE;
 
     private WheelSelectionEntry() {
@@ -95,7 +94,7 @@ public final class WheelSelectionEntry extends AbstractHudEntry {
     }
 
     @Override
-    public void render(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
+    public void render(GuiGraphics graphics, DeltaTracker deltaTracker) {
         Minecraft minecraft = Minecraft.getInstance();
         Player player = minecraft.player;
         boolean configured = !WheelContent.layoutFor(player).isEmpty();
@@ -115,7 +114,7 @@ public final class WheelSelectionEntry extends AbstractHudEntry {
                 // Gold says "the use key would spend this one", so a cell that stands for nothing is not gold:
                 // nothing would happen, and the wheel does not highlight an empty pointed sector either.
                 boolean highlighted = page * WheelMenuContent.SECTORS + cell == armed && entry != null;
-                graphics.blit(RenderPipelines.GUI_TEXTURED, highlighted ? SELECTED_SLOT : SLOT,
+                graphics.blit(highlighted ? SELECTED_SLOT : SLOT,
                         cellX, cellY, 0.0F, 0.0F, CELL, CELL, CELL, CELL);
                 if (entry == null) continue;
                 IconRenderer.renderOrName(graphics, minecraft.font, entry.icon(), entry.title(), cellX, cellY, CELL);
@@ -132,7 +131,7 @@ public final class WheelSelectionEntry extends AbstractHudEntry {
 
     // Vanilla's own sheet, over the icon rather than the whole cell: the part of the remaining fraction that is
     // still to wait, growing downward from the top, so it drains the way an item's cooldown does.
-    private static void renderCooldown(GuiGraphicsExtractor graphics, int cellX, int cellY, float fraction) {
+    private static void renderCooldown(GuiGraphics graphics, int cellX, int cellY, float fraction) {
         int left = cellX + ICON_INSET;
         int top = cellY + ICON_INSET + Mth.floor(IconRenderer.ICON_SIZE * (1.0F - fraction));
         int bottom = top + Mth.ceil(IconRenderer.ICON_SIZE * fraction);

@@ -6,7 +6,7 @@ import com.iafenvoy.saturn.profiling.ProfilerScope;
 import com.iafenvoy.saturn.profiling.ServerProfiling;
 import com.iafenvoy.saturn.registry.SaturnProfilerSources;
 import com.iafenvoy.saturn.util.formula.FormulaContext;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
 
 import java.util.function.Consumer;
@@ -19,15 +19,15 @@ public final class TriggerPublishing {
     private TriggerPublishing() {
     }
 
-    public static void publish(Identifier signalType, LivingEntity actor, FormulaContext context) {
-        try (ProfilerScope _ = ServerProfiling.scope(SaturnProfilerSources.TRIGGER)) {
+    public static void publish(ResourceLocation signalType, LivingEntity actor, FormulaContext context) {
+        try (ProfilerScope scope = ServerProfiling.scope(SaturnProfilerSources.TRIGGER)) {
             publish(signalType, actor, context, ignored -> {
             });
         }
     }
 
-    public static void publish(Identifier signalType, LivingEntity actor, FormulaContext context, Consumer<TriggerContext> enrich) {
-        try (ProfilerScope _ = ServerProfiling.scope(SaturnProfilerSources.TRIGGER)) {
+    public static void publish(ResourceLocation signalType, LivingEntity actor, FormulaContext context, Consumer<TriggerContext> enrich) {
+        try (ProfilerScope scope = ServerProfiling.scope(SaturnProfilerSources.TRIGGER)) {
             // Nothing to react with, so nothing to build: the tick signal is published by every living entity on
             // every tick, and only the entities something listens to pay for a context.
             if (!TriggerDispatcher.hasListener(actor.getUUID(), signalType)) return;

@@ -3,7 +3,7 @@ package com.iafenvoy.saturn.data.trigger;
 import com.iafenvoy.saturn.registry.SaturnRegistries;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 import java.util.function.Function;
 
@@ -19,5 +19,5 @@ public interface Trigger {
         return true;
     }
 
-    Identifier signalType();
+    ResourceLocation signalType();
 }

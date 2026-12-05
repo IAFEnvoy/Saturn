@@ -8,7 +8,7 @@ import com.mojang.serialization.MapCodec;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -99,9 +99,9 @@ public final class SaturnAliases {
         AliasManager aliasManager = manager;
         if (registry == null) return;
         for (DeferredHolder<T, ? extends T> entry : register.getEntries()) {
-            Identifier id = entry.getId();
+            ResourceLocation id = entry.getId();
             for (String namespace : namespaces) {
-                Optional<Identifier> oldId = aliasManager.alias(namespace, id);
+                Optional<ResourceLocation> oldId = aliasManager.alias(namespace, id);
                 if (oldId.isEmpty() || oldId.get().equals(id)) continue;
                 // A registry cannot take the same key twice, and a content mod may still own that id itself.
                 if (registry.containsKey(oldId.get())) continue;

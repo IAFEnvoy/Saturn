@@ -5,7 +5,7 @@ import com.iafenvoy.saturn.util.formula.FormulaVariables;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
 import org.jetbrains.annotations.Nullable;
 
@@ -30,9 +30,9 @@ public class FormulaNameCache<T> extends RegistryCache<Map<String, Holder<T>>> {
     @Override
     protected void build(RegistryAccess access) {
         Map<String, Holder<T>> next = new LinkedHashMap<>();
-        Map<String, List<Identifier>> aliases = new LinkedHashMap<>();
+        Map<String, List<ResourceLocation>> aliases = new LinkedHashMap<>();
         access.lookupOrThrow(this.registry).listElements().forEach(holder -> {
-            Identifier id = HolderHelper.id(holder);
+            ResourceLocation id = HolderHelper.id(holder);
             next.put(this.exactName(id), holder);
             String alias = flatten(id);
             aliases.computeIfAbsent(alias, ignored -> new ArrayList<>()).add(id);
@@ -63,15 +63,15 @@ public class FormulaNameCache<T> extends RegistryCache<Map<String, Holder<T>>> {
     }
 
     /**
-     * A unique formula suffix for this registry kind and identifier. The uppercase prefix is outside the legacy
+     * A unique formula suffix for this registry kind and ResourceLocation. The uppercase prefix is outside the legacy
      * alias alphabet.
      */
-    public String exactName(Identifier id) {
+    public String exactName(ResourceLocation id) {
         return "ID_" + this.kind + "_" + HexFormat.of().formatHex(id.toString().getBytes(StandardCharsets.UTF_8));
     }
 
     // The flat id shape every formula name uses: exp4j identifiers cannot hold / . -
-    public static String flatten(Identifier id) {
+    public static String flatten(ResourceLocation id) {
         return (id.getNamespace() + "_" + id.getPath()).replace('/', '_').replace('.', '_').replace('-', '_');
     }
 }

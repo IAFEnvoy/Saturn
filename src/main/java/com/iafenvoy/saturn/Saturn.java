@@ -53,6 +53,6 @@ public final class Saturn {
      * build can open it with {@code -Dsaturn.debug=true}.
      */
     public static boolean isDevMode() {
-        return !FMLEnvironment.isProduction() || Boolean.getBoolean(MOD_ID + ".debug");
+        return !FMLEnvironment.production || Boolean.getBoolean(MOD_ID + ".debug");
     }
 }

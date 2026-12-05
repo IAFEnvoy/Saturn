@@ -9,15 +9,15 @@ import com.iafenvoy.saturn.util.codec.ExtraEnumCodecs;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 
 import java.util.List;
 import java.util.Optional;
 
-public record EffectGetter(Identifier effect, Value value) implements EntityValueGetter<Integer> {
+public record EffectGetter(ResourceLocation effect, Value value) implements EntityValueGetter<Integer> {
     public static final MapCodec<EffectGetter> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
-            Identifier.CODEC.fieldOf("effect").forGetter(EffectGetter::effect),
+            ResourceLocation.CODEC.fieldOf("effect").forGetter(EffectGetter::effect),
             Value.CODEC.optionalFieldOf("value", Value.AMPLIFIER).forGetter(EffectGetter::value)
     ).apply(i, EffectGetter::new));
 

@@ -15,7 +15,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.entity.npc.villager.AbstractVillager;
+import net.minecraft.world.entity.npc.AbstractVillager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.FishingRodItem;
@@ -91,7 +91,7 @@ public final class VanillaTriggerBridge {
     public static void onUseItemFinish(Finish event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         ItemStack used = event.getItem();
-        if (!used.has(DataComponents.CONSUMABLE)) return;
+        if (!used.has(DataComponents.FOOD)) return;
         TriggerPublishing.publish(TriggerSignals.CONSUME_ITEM, player,
                 FormulaContext.of(player, Map.of(USE_DURATION, (double) event.getDuration())),
                 context -> context.item(used));
@@ -197,7 +197,7 @@ public final class VanillaTriggerBridge {
 
     @SubscribeEvent
     public static void onServerTick(ServerTickEvent.Post event) {
-        try (ProfilerScope _ = ServerProfiling.scope(SaturnProfilerSources.TRIGGER)) {
+        try (ProfilerScope scope = ServerProfiling.scope(SaturnProfilerSources.TRIGGER)) {
             if (PENDING_EFFECTS.isEmpty()) return;
             Map<UUID, Entity> pending = new HashMap<>(PENDING_EFFECTS);
             PENDING_EFFECTS.clear();
@@ -331,7 +331,7 @@ public final class VanillaTriggerBridge {
 
     private static Map<String, Double> damageValues(Post event) {
         Map<String, Double> values = new LinkedHashMap<>();
-        values.put(DAMAGE, (double) event.getInflictedDamage());
+        values.put(DAMAGE, (double) event.getNewDamage());
         values.put(ORIGINAL_DAMAGE, (double) event.getOriginalDamage());
         values.put(BLOCKED_DAMAGE, (double) event.getBlockedDamage());
         values.put(BLOCKED, event.getBlockedDamage() > 0.0F ? 1.0D : 0.0D);

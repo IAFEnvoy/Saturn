@@ -4,7 +4,7 @@ import com.mojang.datafixers.util.Either;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 import java.util.Optional;
 import java.util.function.Function;
@@ -17,7 +17,7 @@ import java.util.function.Function;
  * texture for the {@code boss_bar} sheet, a GUI sprite for the {@code textured_bar} pair - and a sprite cannot
  * stand in for the sheet the boss bar cuts its cells from.
  */
-public record SpriteIcon(Optional<Identifier> sprite, Optional<Identifier> texture, Optional<Region> region, int width,
+public record SpriteIcon(Optional<ResourceLocation> sprite, Optional<ResourceLocation> texture, Optional<Region> region, int width,
                          int height) {
     // The middle ground every GUI texture is authored at, matching the renderers that came before this type.
     public static final int DEFAULT_TEXTURE_SIZE = 256;
@@ -36,8 +36,8 @@ public record SpriteIcon(Optional<Identifier> sprite, Optional<Identifier> textu
     }
 
     private static final Codec<SpriteIcon> CODEC = RecordCodecBuilder.<SpriteIcon>create(i -> i.group(
-            Identifier.CODEC.optionalFieldOf("sprite").forGetter(SpriteIcon::sprite),
-            Identifier.CODEC.optionalFieldOf("texture").forGetter(SpriteIcon::texture),
+            ResourceLocation.CODEC.optionalFieldOf("sprite").forGetter(SpriteIcon::sprite),
+            ResourceLocation.CODEC.optionalFieldOf("texture").forGetter(SpriteIcon::texture),
             Region.CODEC.optionalFieldOf("region").forGetter(SpriteIcon::region),
             Codec.intRange(0, 8192).optionalFieldOf("width", 0).forGetter(SpriteIcon::width),
             Codec.intRange(0, 8192).optionalFieldOf("height", 0).forGetter(SpriteIcon::height)
@@ -47,15 +47,15 @@ public record SpriteIcon(Optional<Identifier> sprite, Optional<Identifier> textu
     // before CODEC would capture null and leave the pair permanently undecodable.
     public static final Codec<SpriteIcon> SPRITE_CODEC = bare(true), TEXTURE_CODEC = bare(false);
 
-    public static SpriteIcon of(Identifier id, boolean sprite) {
+    public static SpriteIcon of(ResourceLocation id, boolean sprite) {
         return new SpriteIcon(Optional.ofNullable(sprite ? id : null), Optional.ofNullable(sprite ? null : id), Optional.empty(), 0, 0);
     }
 
     // A bare id means a sprite in one codec and a texture in the other, and the written form follows the same rule.
     private static Codec<SpriteIcon> bare(boolean spriteByDefault) {
-        return Codec.either(Identifier.CODEC, CODEC).xmap(
+        return Codec.either(ResourceLocation.CODEC, CODEC).xmap(
                 value -> value.map(id -> of(id, spriteByDefault), Function.identity()),
-                icon -> icon.base(spriteByDefault).<Either<Identifier, SpriteIcon>>map(Either::left).orElseGet(() -> Either.right(icon)));
+                icon -> icon.base(spriteByDefault).<Either<ResourceLocation, SpriteIcon>>map(Either::left).orElseGet(() -> Either.right(icon)));
     }
 
     private static DataResult<SpriteIcon> validate(SpriteIcon icon) {
@@ -73,7 +73,7 @@ public record SpriteIcon(Optional<Identifier> sprite, Optional<Identifier> textu
     }
 
     // The id that identifies this icon, whichever branch it took; empty only for the unset default.
-    public Optional<Identifier> id() {
+    public Optional<ResourceLocation> id() {
         return this.sprite().or(this::texture);
     }
 
@@ -103,7 +103,7 @@ public record SpriteIcon(Optional<Identifier> sprite, Optional<Identifier> textu
     }
 
     // The short written form, for an icon that is only an id: everything else needs the object form.
-    private Optional<Identifier> base(boolean spriteByDefault) {
+    private Optional<ResourceLocation> base(boolean spriteByDefault) {
         if (this.region().isPresent() || this.width() > 0) return Optional.empty();
         return spriteByDefault ? this.sprite() : this.texture();
     }

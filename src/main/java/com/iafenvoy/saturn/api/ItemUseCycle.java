@@ -1,9 +1,9 @@
 package com.iafenvoy.saturn.api;
 
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.ItemUseAnimation;
+import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.level.Level;
 
 /**
@@ -15,9 +15,9 @@ import net.minecraft.world.level.Level;
  */
 public interface ItemUseCycle {
     /**
-     * @return an extensible purpose identifier, identical on the client and server
+     * @return an extensible purpose ResourceLocation, identical on the client and server
      */
-    Identifier id();
+    ResourceLocation id();
 
     /**
      * @return a positive, fixed duration for this gesture, in ticks
@@ -27,7 +27,7 @@ public interface ItemUseCycle {
     /**
      * @return the pose displayed while this gesture is active
      */
-    ItemUseAnimation animation();
+    UseAnim animation();
 
     /**
      * @return whether this gesture may start for the holder's current stack, without mutating state

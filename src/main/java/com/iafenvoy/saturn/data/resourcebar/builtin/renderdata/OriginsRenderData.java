@@ -7,7 +7,7 @@ import com.iafenvoy.saturn.util.codec.OptionalCodecs;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 import java.util.OptionalInt;
 
@@ -18,7 +18,7 @@ import java.util.OptionalInt;
  */
 public record OriginsRenderData(SpriteIcon sheet, int barIndex, OptionalInt iconIndex, boolean inverted)
         implements ResourceBarRenderData {
-    public static final Identifier DEFAULT_TEXTURE = Identifier.fromNamespaceAndPath(Saturn.MOD_ID, "textures/gui/resource_bar.png");
+    public static final ResourceLocation DEFAULT_TEXTURE = ResourceLocation.fromNamespaceAndPath(Saturn.MOD_ID, "textures/gui/resource_bar.png");
     public static final MapCodec<OriginsRenderData> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
             SpriteIcon.TEXTURE_CODEC.optionalFieldOf("sprite_location", SpriteIcon.of(DEFAULT_TEXTURE, false))
                     .forGetter(OriginsRenderData::sheet),

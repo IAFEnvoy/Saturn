@@ -3,7 +3,7 @@ package com.iafenvoy.saturn.data.condition.builtin.damage.meta;
 import com.iafenvoy.saturn.data.condition.DamageCondition;
 import com.iafenvoy.saturn.data.context.condition.DamageConditionContext;
 import com.mojang.serialization.MapCodec;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
 
@@ -14,12 +14,12 @@ public record OrDamageCondition(List<DamageCondition> conditions) implements Dam
     public static final MapCodec<OrDamageCondition> CODEC = SINGLE_CODEC.listOf().fieldOf("conditions").xmap(OrDamageCondition::new, OrDamageCondition::conditions);
 
     @Override
-    public boolean test(@NonNull DamageConditionContext ctx) {
+    public boolean test(@NotNull DamageConditionContext ctx) {
         return this.conditions.stream().anyMatch(condition -> condition.test(ctx.source(), ctx.amount(), ctx));
     }
 
     @Override
-    public @NonNull MapCodec<OrDamageCondition> codec() {
+    public @NotNull MapCodec<OrDamageCondition> codec() {
         return CODEC;
     }
 }

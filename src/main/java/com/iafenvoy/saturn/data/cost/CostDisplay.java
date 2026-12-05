@@ -1,7 +1,7 @@
 package com.iafenvoy.saturn.data.cost;
 
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.ItemStackTemplate;
+import net.minecraft.world.item.ItemStack;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -15,7 +15,7 @@ public record CostDisplay(List<ItemPreview> items, List<Component> descriptions)
         descriptions = List.copyOf(descriptions);
     }
 
-    public static CostDisplay item(ItemStackTemplate item, double amount) {
+    public static CostDisplay item(ItemStack item, double amount) {
         return new CostDisplay(List.of(new ItemPreview(item, number(amount))), List.of());
     }
 
@@ -30,6 +30,6 @@ public record CostDisplay(List<ItemPreview> items, List<Component> descriptions)
     /**
      * The count is display text: it is not limited by a stack's maximum size or integer count.
      */
-    public record ItemPreview(ItemStackTemplate item, String amount) {
+    public record ItemPreview(ItemStack item, String amount) {
     }
 }

@@ -7,7 +7,7 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.entity.player.Player;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 import java.util.Locale;
 import java.util.function.Predicate;
@@ -18,12 +18,12 @@ public record PlayerAbilityCondition(PlayerAbility ability) implements EntityCon
     ).apply(i, PlayerAbilityCondition::new));
 
     @Override
-    public @NonNull MapCodec<? extends EntityCondition> codec() {
+    public @NotNull MapCodec<? extends EntityCondition> codec() {
         return CODEC;
     }
 
     @Override
-    public boolean test(@NonNull EntityConditionContext ctx) {
+    public boolean test(@NotNull EntityConditionContext ctx) {
         return ctx.entity() instanceof Player player && this.ability.get(player);
     }
 
@@ -45,7 +45,7 @@ public record PlayerAbilityCondition(PlayerAbility ability) implements EntityCon
         }
 
         @Override
-        public @NonNull String getSerializedName() {
+        public @NotNull String getSerializedName() {
             return this.name().toLowerCase(Locale.ROOT);
         }
     }

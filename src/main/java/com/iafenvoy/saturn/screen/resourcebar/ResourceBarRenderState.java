@@ -5,7 +5,7 @@ import com.iafenvoy.saturn.data.resource.ResourceBar.ValueDisplay;
 import com.iafenvoy.saturn.data.resourcebar.ResourceBarContext;
 import com.iafenvoy.saturn.data.resourcebar.ResourceBarRenderData;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 import java.util.Optional;
 
@@ -14,7 +14,7 @@ import java.util.Optional;
  * {@code layoutY} are relative to the column; the column's own placement is added by
  * {@link ResourceBarRenderer.Context}.
  */
-public record ResourceBarRenderState(ResourceBarContext context, Anchor anchor, int order, Identifier id, int index,
+public record ResourceBarRenderState(ResourceBarContext context, Anchor anchor, int order, ResourceLocation id, int index,
                                      double current, double minimum, double maximum, ResourceBarRenderData renderData,
                                      int layoutX, int layoutY, Optional<Component> name, ValueDisplay valueDisplay) {
     public double percentage() {

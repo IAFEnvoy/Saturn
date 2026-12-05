@@ -7,7 +7,7 @@ import com.iafenvoy.saturn.util.math.Comparison;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.world.entity.Entity;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 public record PassengerCondition(BiEntityCondition biEntityCondition,
                                  Comparison comparison) implements EntityCondition {
@@ -17,14 +17,14 @@ public record PassengerCondition(BiEntityCondition biEntityCondition,
     ).apply(i, PassengerCondition::new));
 
     @Override
-    public boolean test(@NonNull EntityConditionContext ctx) {
+    public boolean test(@NotNull EntityConditionContext ctx) {
         Entity entity = ctx.entity();
         long matches = entity.getPassengers().stream().filter(passenger -> this.biEntityCondition.test(passenger, entity, ctx)).count();
         return this.comparison.compare(matches);
     }
 
     @Override
-    public @NonNull MapCodec<PassengerCondition> codec() {
+    public @NotNull MapCodec<PassengerCondition> codec() {
         return CODEC;
     }
 }

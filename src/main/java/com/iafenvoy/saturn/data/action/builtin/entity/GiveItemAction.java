@@ -8,27 +8,26 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.ItemStackTemplate;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 import java.util.Optional;
 
 /**
- * Datapack action, so the stack is an {@link ItemStackTemplate}: registries parse before item components are
- * bound and {@code ItemStack.CODEC} fails there. Each execution builds a fresh stack from it.
+ * Datapack action, so the stack is an {@link ItemStack} decoded with the registries the data load carries.
+ * Each execution builds a fresh stack from it.
  */
-public record GiveItemAction(ItemStackTemplate stack, ItemAction itemAction,
+public record GiveItemAction(ItemStack stack, ItemAction itemAction,
                              Optional<EquipmentSlot> preferredSlot) implements EntityAction {
     public static final MapCodec<GiveItemAction> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
-            ItemStackTemplate.CODEC.fieldOf("stack").forGetter(GiveItemAction::stack),
+            ItemStack.CODEC.fieldOf("stack").forGetter(GiveItemAction::stack),
             ItemAction.optionalCodec("item_action").forGetter(GiveItemAction::itemAction),
             EquipmentSlot.CODEC.optionalFieldOf("preferred_slot").forGetter(GiveItemAction::preferredSlot)
     ).apply(i, GiveItemAction::new));
 
     @Override
-    public void execute(@NonNull EntityActionContext ctx) {
+    public void execute(@NotNull EntityActionContext ctx) {
         if (!(ctx.entity() instanceof Player player)) return;
-        ItemStack result = this.stack.create();
+        ItemStack result = this.stack.copy();
         this.itemAction.execute(player, result, ctx);
         if (result.isEmpty()) return;
         if (this.preferredSlot.isPresent() && player.getItemBySlot(this.preferredSlot.get()).isEmpty())
@@ -37,7 +36,7 @@ public record GiveItemAction(ItemStackTemplate stack, ItemAction itemAction,
     }
 
     @Override
-    public @NonNull MapCodec<GiveItemAction> codec() {
+    public @NotNull MapCodec<GiveItemAction> codec() {
         return CODEC;
     }
 }

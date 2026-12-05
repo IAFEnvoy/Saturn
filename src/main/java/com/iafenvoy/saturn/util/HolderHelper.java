@@ -1,25 +1,25 @@
 package com.iafenvoy.saturn.util;
 
 import net.minecraft.core.Holder;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
 
 import java.util.Optional;
 import java.util.function.Function;
 
 public final class HolderHelper {
-    public static final Identifier EMPTY = Identifier.fromNamespaceAndPath("", "");
+    public static final ResourceLocation EMPTY = ResourceLocation.fromNamespaceAndPath("", "");
 
-    public static Identifier id(Holder<?> holder) {
+    public static ResourceLocation id(Holder<?> holder) {
         return idOptional(holder).orElse(EMPTY);
     }
 
-    public static Identifier idOrNull(Holder<?> holder) {
+    public static ResourceLocation idOrNull(Holder<?> holder) {
         return idOptional(holder).orElse(null);
     }
 
-    public static Optional<Identifier> idOptional(Holder<?> holder) {
-        return holder.unwrapKey().map(ResourceKey::identifier);
+    public static Optional<ResourceLocation> idOptional(Holder<?> holder) {
+        return holder.unwrapKey().map(ResourceKey::location);
     }
 
     public static <T> Function<Holder.Reference<T>, Holder<T>> cast() {

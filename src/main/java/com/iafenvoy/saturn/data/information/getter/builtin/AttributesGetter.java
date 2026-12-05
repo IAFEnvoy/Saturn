@@ -7,7 +7,7 @@ import com.mojang.serialization.MapCodec;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 
@@ -33,8 +33,8 @@ public enum AttributesGetter implements EntityValueGetter<List<PlayerViewData.At
     @Override
     public ViewValue<List<PlayerViewData.Attribute>> capture(Entity entity) {
         if (!(entity instanceof LivingEntity living)) return ViewValue.missing(MissingReason.UNSUPPORTED);
-        return ViewValue.known(BuiltInRegistries.ATTRIBUTE.listElements().filter(living.getAttributes()::hasAttribute)
-                .map(attribute -> new PlayerViewData.Attribute(attribute.key().identifier(), living.getAttributeBaseValue(attribute),
+        return ViewValue.known(BuiltInRegistries.ATTRIBUTE.holders().filter(living.getAttributes()::hasAttribute)
+                .map(attribute -> new PlayerViewData.Attribute(attribute.key().location(), living.getAttributeBaseValue(attribute),
                         Optional.of(living.getAttributeValue(attribute)))).toList(), ValueOrigin.CAPTURED);
     }
 
@@ -42,11 +42,11 @@ public enum AttributesGetter implements EntityValueGetter<List<PlayerViewData.At
     public ViewValue<List<PlayerViewData.Attribute>> readSaved(SavedPlayerViewContext context) {
         return GetterSupport.saved(context.player(), "attributes", data -> {
             List<PlayerViewData.Attribute> attributes = new ArrayList<>();
-            for (Tag raw : data.getList("attributes").orElseThrow()) {
+            for (Tag raw : GetterSupport.getList(data, "attributes")) {
                 if (!(raw instanceof CompoundTag attribute))
                     throw new IllegalArgumentException("Invalid saved attribute");
-                attributes.add(new PlayerViewData.Attribute(Identifier.parse(attribute.getString("id").orElseThrow()),
-                        attribute.getDouble("base").orElseThrow(), Optional.empty()));
+                attributes.add(new PlayerViewData.Attribute(ResourceLocation.parse(GetterSupport.getString(attribute, "id")),
+                        GetterSupport.getDouble(attribute, "base"), Optional.empty()));
             }
             return attributes;
         });

@@ -34,6 +34,6 @@ public enum HealthGetter implements EntityValueGetter<Double> {
 
     @Override
     public ViewValue<Double> readSaved(SavedPlayerViewContext context) {
-        return GetterSupport.saved(context.player(), "Health", data -> data.getDouble("Health").orElseThrow());
+        return GetterSupport.saved(context.player(), "Health", data -> GetterSupport.getDouble(data, "Health"));
     }
 }

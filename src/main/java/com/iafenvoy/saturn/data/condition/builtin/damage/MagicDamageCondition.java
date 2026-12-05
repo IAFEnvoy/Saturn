@@ -4,7 +4,7 @@ import com.iafenvoy.saturn.data.condition.DamageCondition;
 import com.iafenvoy.saturn.data.context.condition.DamageConditionContext;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.tags.DamageTypeTags;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * Vanilla has no dedicated magic tag: both the guardian-thorns and witch-resistance tags have to match.
@@ -17,12 +17,12 @@ public final class MagicDamageCondition implements DamageCondition {
     }
 
     @Override
-    public boolean test(@NonNull DamageConditionContext ctx) {
+    public boolean test(@NotNull DamageConditionContext ctx) {
         return ctx.source().is(DamageTypeTags.AVOIDS_GUARDIAN_THORNS) && ctx.source().is(DamageTypeTags.WITCH_RESISTANT_TO);
     }
 
     @Override
-    public @NonNull MapCodec<MagicDamageCondition> codec() {
+    public @NotNull MapCodec<MagicDamageCondition> codec() {
         return CODEC;
     }
 }

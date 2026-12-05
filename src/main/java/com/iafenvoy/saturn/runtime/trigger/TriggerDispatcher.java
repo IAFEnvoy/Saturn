@@ -10,7 +10,7 @@ import com.iafenvoy.saturn.registry.SaturnProfilerSources;
 import com.iafenvoy.saturn.registry.cache.RegistryCaches;
 import com.iafenvoy.saturn.runtime.trigger.TriggerSubscription.State;
 import com.mojang.logging.LogUtils;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.neoforged.neoforge.common.util.FakePlayer;
 
@@ -29,7 +29,7 @@ public final class TriggerDispatcher {
     private static final LoggerDispatcher TRACE = LoggerDispatcher.of(LogUtils.getLogger(), LoggingLevel.DEBUG, LoggingLevel.NONE);
     private static final LoggerDispatcher FAILURE = LoggerDispatcher.of(LogUtils.getLogger(), LoggingLevel.ERROR, LoggingLevel.ERROR);
     private static final Map<UUID, LinkedHashMap<String, TriggerSubscription>> BY_OWNER = new LinkedHashMap<>();
-    private static final Map<Identifier, LinkedHashMap<UUID, LinkedHashMap<String, TriggerSubscription>>> BY_SIGNAL =
+    private static final Map<ResourceLocation, LinkedHashMap<UUID, LinkedHashMap<String, TriggerSubscription>>> BY_SIGNAL =
             new LinkedHashMap<>();
     // Re-entrancy guard: a subscription whose own action publishes the same signal to itself must not recurse.
     private static final ThreadLocal<Set<String>> DISPATCHING =
@@ -39,7 +39,7 @@ public final class TriggerDispatcher {
     }
 
     public static void register(TriggerSubscription subscription) {
-        try (ProfilerScope _ = ServerProfiling.scope(SaturnProfilerSources.TRIGGER)) {
+        try (ProfilerScope scope = ServerProfiling.scope(SaturnProfilerSources.TRIGGER)) {
             String key = ownerKey(subscription);
             TriggerSubscription previous = BY_OWNER.computeIfAbsent(subscription.owner(), ignored -> new LinkedHashMap<>())
                     .put(key, subscription);
@@ -57,7 +57,7 @@ public final class TriggerDispatcher {
     }
 
     public static void unregister(UUID owner, String module, String identity) {
-        try (ProfilerScope _ = ServerProfiling.scope(SaturnProfilerSources.TRIGGER)) {
+        try (ProfilerScope scope = ServerProfiling.scope(SaturnProfilerSources.TRIGGER)) {
             LinkedHashMap<String, TriggerSubscription> values = BY_OWNER.get(owner);
             if (values == null) return;
             TriggerSubscription removed = values.remove(module + ":" + identity);
@@ -67,7 +67,7 @@ public final class TriggerDispatcher {
     }
 
     public static void clearModule(UUID owner, String module) {
-        try (ProfilerScope _ = ServerProfiling.scope(SaturnProfilerSources.TRIGGER)) {
+        try (ProfilerScope scope = ServerProfiling.scope(SaturnProfilerSources.TRIGGER)) {
             LinkedHashMap<String, TriggerSubscription> values = BY_OWNER.get(owner);
             if (values == null) return;
             String prefix = module + ":";
@@ -81,7 +81,7 @@ public final class TriggerDispatcher {
     }
 
     public static void clearOwner(UUID owner) {
-        try (ProfilerScope _ = ServerProfiling.scope(SaturnProfilerSources.TRIGGER)) {
+        try (ProfilerScope scope = ServerProfiling.scope(SaturnProfilerSources.TRIGGER)) {
             LinkedHashMap<String, TriggerSubscription> values = BY_OWNER.remove(owner);
             if (values != null) values.values().forEach(TriggerDispatcher::removeSignal);
         }
@@ -132,24 +132,24 @@ public final class TriggerDispatcher {
 
     // Callers that would otherwise build a context nobody reads ask this first, which is what keeps a per-tick
     // signal affordable.
-    public static boolean hasListener(Identifier signal) {
+    public static boolean hasListener(ResourceLocation signal) {
         LinkedHashMap<UUID, LinkedHashMap<String, TriggerSubscription>> byOwner = BY_SIGNAL.get(signal);
         if (byOwner != null && !byOwner.isEmpty()) return true;
         return !RegistryCaches.TRIGGER_RULES_BY_SIGNAL.get(signal).isEmpty();
     }
 
-    public static boolean hasListener(UUID owner, Identifier signal) {
+    public static boolean hasListener(UUID owner, ResourceLocation signal) {
         Map<UUID, LinkedHashMap<String, TriggerSubscription>> owners = BY_SIGNAL.get(signal);
         return (owners != null && owners.containsKey(owner)) || !RegistryCaches.TRIGGER_RULES_BY_SIGNAL.get(signal).isEmpty();
     }
 
     // Every signal at least one owner listens to, in a stable order, for command completion.
-    public static List<Identifier> signals() {
-        return BY_SIGNAL.keySet().stream().sorted(Comparator.comparing(Identifier::toString)).toList();
+    public static List<ResourceLocation> signals() {
+        return BY_SIGNAL.keySet().stream().sorted(Comparator.comparing(ResourceLocation::toString)).toList();
     }
 
     public static void publish(TriggerSignal signal) {
-        try (ProfilerScope _ = ServerProfiling.scope(SaturnProfilerSources.TRIGGER)) {
+        try (ProfilerScope scope = ServerProfiling.scope(SaturnProfilerSources.TRIGGER)) {
             if (signal.context().level() != null && signal.context().level().isClientSide()) return;
             Entity actor = signal.context().actor();
             // Automation and command plumbing drive fake players. They have no session to act with, so they do
@@ -167,7 +167,7 @@ public final class TriggerDispatcher {
 
     // For signals whose context has no actor; publish(...) derives the owner from the actor instead.
     public static void publishTo(UUID owner, TriggerSignal signal) {
-        try (ProfilerScope _ = ServerProfiling.scope(SaturnProfilerSources.TRIGGER)) {
+        try (ProfilerScope scope = ServerProfiling.scope(SaturnProfilerSources.TRIGGER)) {
             if (signal.context().level() != null && signal.context().level().isClientSide()) return;
             LinkedHashMap<UUID, LinkedHashMap<String, TriggerSubscription>> byOwner = BY_SIGNAL.get(signal.type());
             LinkedHashMap<String, TriggerSubscription> values = byOwner == null ? null : byOwner.get(owner);
@@ -214,14 +214,14 @@ public final class TriggerDispatcher {
         }
     }
 
-    public static void publish(Identifier type, TriggerContext context, long gameTime) {
-        try (ProfilerScope _ = ServerProfiling.scope(SaturnProfilerSources.TRIGGER)) {
+    public static void publish(ResourceLocation type, TriggerContext context, long gameTime) {
+        try (ProfilerScope scope = ServerProfiling.scope(SaturnProfilerSources.TRIGGER)) {
             publish(new TriggerSignal(type, context, null, gameTime));
         }
     }
 
-    public static void publishTo(UUID owner, Identifier type, TriggerContext context, long gameTime) {
-        try (ProfilerScope _ = ServerProfiling.scope(SaturnProfilerSources.TRIGGER)) {
+    public static void publishTo(UUID owner, ResourceLocation type, TriggerContext context, long gameTime) {
+        try (ProfilerScope scope = ServerProfiling.scope(SaturnProfilerSources.TRIGGER)) {
             publishTo(owner, new TriggerSignal(type, context, null, gameTime));
         }
     }

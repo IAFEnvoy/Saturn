@@ -8,13 +8,12 @@ import com.iafenvoy.saturn.runtime.wheel.WheelSelection;
 import com.sighs.apricityui.element.Item;
 import com.sighs.apricityui.init.Document;
 import com.sighs.apricityui.init.Element;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
-import org.jspecify.annotations.NonNull;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -81,9 +80,9 @@ final class AuiWheelMenuScreen extends WheelAuiScreen {
     }
 
     @Override
-    public void extractRenderState(@NonNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void render(@NotNull GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         if (!this.pageReady()) {
-            super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+            super.render(graphics, mouseX, mouseY, partialTick);
             return;
         }
         List<WheelPage> pages = WheelSelectionState.pages();
@@ -117,10 +116,10 @@ final class AuiWheelMenuScreen extends WheelAuiScreen {
                 WheelSelectionState.pageSource().displayName(), SaturnKeyMappings.WHEEL_PREVIOUS.get().getTranslatedKeyMessage(),
                 SaturnKeyMappings.WHEEL_NEXT.get().getTranslatedKeyMessage()).getString();
         text(this.page, IconRenderer.fit(this.font, hint, this.width - 24));
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        super.render(graphics, mouseX, mouseY, partialTick);
         if (entry != null) {
             List<Component> lines = entry.tooltip(player);
-            if (!lines.isEmpty()) graphics.setComponentTooltipForNextFrame(this.font, lines, mouseX, mouseY);
+            if (!lines.isEmpty()) graphics.renderComponentTooltip(this.font, lines, mouseX, mouseY);
         }
     }
 
@@ -151,8 +150,8 @@ final class AuiWheelMenuScreen extends WheelAuiScreen {
     }
 
     @Override
-    public boolean mouseClicked(@NonNull MouseButtonEvent event, boolean doubleClick) {
-        if (event.button() != 0 || !this.pageReady()) return false;
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (button != 0 || !this.pageReady()) return false;
         WheelMenuController.usePointed(WheelSelection.Method.CLICK);
         return true;
     }

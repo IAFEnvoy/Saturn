@@ -8,7 +8,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.server.level.ServerLevel;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 public record CommandCondition(String command, Comparison comparison) implements EntityCondition {
     public static final MapCodec<CommandCondition> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
@@ -17,12 +17,12 @@ public record CommandCondition(String command, Comparison comparison) implements
     ).apply(i, CommandCondition::new));
 
     @Override
-    public boolean test(@NonNull EntityConditionContext ctx) {
+    public boolean test(@NotNull EntityConditionContext ctx) {
         return ctx.entity().level() instanceof ServerLevel && this.comparison.compare(DatapackCommands.execute(ctx.entity(), ctx.entity().position(), this.command));
     }
 
     @Override
-    public @NonNull MapCodec<CommandCondition> codec() {
+    public @NotNull MapCodec<CommandCondition> codec() {
         return CODEC;
     }
 }

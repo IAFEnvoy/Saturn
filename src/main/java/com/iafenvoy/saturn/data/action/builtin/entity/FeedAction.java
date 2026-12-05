@@ -6,7 +6,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.world.entity.player.Player;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 public record FeedAction(int food, float saturation) implements EntityAction {
     public static final MapCodec<FeedAction> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
@@ -15,12 +15,12 @@ public record FeedAction(int food, float saturation) implements EntityAction {
     ).apply(i, FeedAction::new));
 
     @Override
-    public void execute(@NonNull EntityActionContext ctx) {
+    public void execute(@NotNull EntityActionContext ctx) {
         if (ctx.entity() instanceof Player player) player.getFoodData().eat(this.food, this.saturation);
     }
 
     @Override
-    public @NonNull MapCodec<FeedAction> codec() {
+    public @NotNull MapCodec<FeedAction> codec() {
         return CODEC;
     }
 }

@@ -6,7 +6,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.world.entity.Entity;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 public record ChanceAction(EntityAction action, float chance,
                            EntityAction failAction) implements EntityAction {
@@ -17,14 +17,14 @@ public record ChanceAction(EntityAction action, float chance,
     ).apply(i, ChanceAction::new));
 
     @Override
-    public void execute(@NonNull EntityActionContext ctx) {
+    public void execute(@NotNull EntityActionContext ctx) {
         Entity entity = ctx.entity();
         if (entity.getRandom().nextFloat() < this.chance) this.action.execute(entity, ctx);
         else this.failAction.execute(entity, ctx);
     }
 
     @Override
-    public @NonNull MapCodec<ChanceAction> codec() {
+    public @NotNull MapCodec<ChanceAction> codec() {
         return CODEC;
     }
 }

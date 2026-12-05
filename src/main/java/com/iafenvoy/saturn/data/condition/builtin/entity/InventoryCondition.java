@@ -9,7 +9,7 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.world.entity.SlotAccess;
 import net.minecraft.world.item.ItemStack;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
 
@@ -27,7 +27,7 @@ public record InventoryCondition(EntitySlots.ProcessMode processMode, ItemCondit
     }
 
     @Override
-    public boolean test(@NonNull EntityConditionContext ctx) {
+    public boolean test(@NotNull EntityConditionContext ctx) {
         long count = 0;
         for (SlotAccess access : EntitySlots.select(ctx.entity(), this.slot)) {
             ItemStack stack = access.get();
@@ -38,7 +38,7 @@ public record InventoryCondition(EntitySlots.ProcessMode processMode, ItemCondit
     }
 
     @Override
-    public @NonNull MapCodec<InventoryCondition> codec() {
+    public @NotNull MapCodec<InventoryCondition> codec() {
         return CODEC;
     }
 }

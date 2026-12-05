@@ -12,12 +12,11 @@ import com.mojang.brigadier.arguments.DoubleArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.arguments.EntityArgument;
-import net.minecraft.commands.arguments.IdentifierArgument;
+import net.minecraft.commands.arguments.ResourceLocationArgument;
 import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.permissions.Permissions;
 import net.minecraft.world.entity.LivingEntity;
 
 import java.util.Collection;
@@ -38,26 +37,26 @@ public final class ResourceCommand {
 
     public static LiteralArgumentBuilder<CommandSourceStack> node() {
         return literal("resource")
-                .then(literal("get").then(argument("resource", IdentifierArgument.id())
-                        .executes(ctx -> get(ctx.getSource(), IdentifierArgument.getId(ctx, "resource")))))
+                .then(literal("get").then(argument("resource", ResourceLocationArgument.id())
+                        .executes(ctx -> get(ctx.getSource(), ResourceLocationArgument.getId(ctx, "resource")))))
                 .then(literal("list").executes(ctx -> list(ctx.getSource())))
-                .then(literal("set").requires(source -> source.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER))
+                .then(literal("set").requires(source -> source.hasPermission(2))
                         .then(argument("targets", EntityArgument.players())
-                                .then(argument("resource", IdentifierArgument.id())
+                                .then(argument("resource", ResourceLocationArgument.id())
                                         .then(argument("amount", DoubleArgumentType.doubleArg(0.0D))
                                                 .executes(ctx -> write(ctx.getSource(), EntityArgument.getPlayers(ctx, "targets"),
-                                                        IdentifierArgument.getId(ctx, "resource"),
+                                                        ResourceLocationArgument.getId(ctx, "resource"),
                                                         DoubleArgumentType.getDouble(ctx, "amount"), false))))))
-                .then(literal("add").requires(source -> source.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER))
+                .then(literal("add").requires(source -> source.hasPermission(2))
                         .then(argument("targets", EntityArgument.players())
-                                .then(argument("resource", IdentifierArgument.id())
+                                .then(argument("resource", ResourceLocationArgument.id())
                                         .then(argument("amount", DoubleArgumentType.doubleArg())
                                                 .executes(ctx -> write(ctx.getSource(), EntityArgument.getPlayers(ctx, "targets"),
-                                                        IdentifierArgument.getId(ctx, "resource"),
+                                                        ResourceLocationArgument.getId(ctx, "resource"),
                                                         DoubleArgumentType.getDouble(ctx, "amount"), true))))));
     }
 
-    private static int get(CommandSourceStack source, Identifier id) {
+    private static int get(CommandSourceStack source, ResourceLocation id) {
         if (!(source.getEntity() instanceof LivingEntity entity)) {
             source.sendFailure(Component.translatable("command.saturn.resource.no_player"));
             return 0;
@@ -90,7 +89,7 @@ public final class ResourceCommand {
     }
 
     private static int write(CommandSourceStack source, Collection<ServerPlayer> targets,
-                             Identifier id, double amount, boolean add) {
+                             ResourceLocation id, double amount, boolean add) {
         Holder<Resource> resource = SaturnDatapackRegistries.holder(source.registryAccess(), SaturnResourceKeys.RESOURCE, id).orElse(null);
         if (resource == null) {
             source.sendFailure(Component.translatable("command.saturn.resource.unknown", id.toString()));

@@ -3,7 +3,7 @@ package com.iafenvoy.saturn.screen.wheel;
 import com.iafenvoy.saturn.data.IconReference;
 import com.sighs.apricityui.element.Item;
 import com.sighs.apricityui.init.Element;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Objects;
 
@@ -23,7 +23,7 @@ public final class WheelAuiIcon {
         if (!Objects.equals(this.shown, icon)) {
             this.shown = icon;
             if (icon != null && icon.item().isPresent()) {
-                this.item.setIngredientStack(icon.item().orElseThrow().create());
+                this.item.setIngredientStack(icon.item().orElseThrow().copy());
                 WheelAuiScreen.flag(this.item, "hidden", false);
             } else {
                 this.item.clearDrivenState(Item.Source.INGREDIENT);

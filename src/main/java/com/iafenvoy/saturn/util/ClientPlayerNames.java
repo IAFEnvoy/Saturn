@@ -19,6 +19,6 @@ public final class ClientPlayerNames {
         ClientPacketListener connection = Minecraft.getInstance().getConnection();
         if (connection == null) return Optional.empty();
         PlayerInfo info = connection.getPlayerInfo(id);
-        return info == null ? Optional.empty() : Optional.of(info.getProfile().name());
+        return info == null ? Optional.empty() : Optional.of(info.getProfile().getName());
     }
 }

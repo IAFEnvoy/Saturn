@@ -26,7 +26,7 @@ public final class SaturnBiEntityConditions {
         REGISTRY.register("attacker", () -> SimpleConditions.createBiEntity(ctx -> ctx.target() instanceof LivingEntity living && living.getLastHurtByMob() == ctx.actor()));
         REGISTRY.register("attack_target", () -> SimpleConditions.createBiEntity(ctx -> ctx.actor() instanceof Mob mob && mob.getTarget() == ctx.target()));
         REGISTRY.register("equal", () -> SimpleConditions.createBiEntity(ctx -> ctx.actor() == ctx.target()));
-        REGISTRY.register("owner", () -> SimpleConditions.createBiEntity(ctx -> ctx.target() instanceof OwnableEntity ownable && ownable.getOwnerReference() != null && ownable.getOwnerReference().getUUID().equals(ctx.actor().getUUID())));
+        REGISTRY.register("owner", () -> SimpleConditions.createBiEntity(ctx -> ctx.target() instanceof OwnableEntity ownable && ownable.getOwnerUUID() != null && ownable.getOwnerUUID().equals(ctx.actor().getUUID())));
         REGISTRY.register("riding", () -> SimpleConditions.createBiEntity(ctx -> ctx.actor().getVehicle() == ctx.target()));
         REGISTRY.register("riding_root", () -> SimpleConditions.createBiEntity(ctx -> ctx.actor().getRootVehicle() == ctx.target()));
         REGISTRY.register("constant", () -> ConstantCondition.CODEC);

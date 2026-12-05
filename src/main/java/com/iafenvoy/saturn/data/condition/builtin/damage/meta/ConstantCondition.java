@@ -5,7 +5,7 @@ import com.iafenvoy.saturn.data.context.condition.DamageConditionContext;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 public record ConstantCondition(boolean value) implements DamageCondition {
     public static final MapCodec<ConstantCondition> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
@@ -13,12 +13,12 @@ public record ConstantCondition(boolean value) implements DamageCondition {
     ).apply(i, ConstantCondition::new));
 
     @Override
-    public boolean test(@NonNull DamageConditionContext ctx) {
+    public boolean test(@NotNull DamageConditionContext ctx) {
         return this.value;
     }
 
     @Override
-    public @NonNull MapCodec<ConstantCondition> codec() {
+    public @NotNull MapCodec<ConstantCondition> codec() {
         return CODEC;
     }
 }

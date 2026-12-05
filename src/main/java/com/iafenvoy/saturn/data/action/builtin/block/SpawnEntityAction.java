@@ -9,13 +9,10 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.storage.TagValueInput;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 import java.util.Optional;
 
@@ -31,20 +28,20 @@ public record SpawnEntityAction(EntityType<?> entityType, Optional<CompoundTag> 
     ).apply(i, SpawnEntityAction::new));
 
     @Override
-    public void execute(@NonNull BlockActionContext ctx) {
+    public void execute(@NotNull BlockActionContext ctx) {
         Level level = ctx.level();
         BlockPos pos = ctx.pos();
         if (!(level instanceof ServerLevel serverLevel) || !level.isLoaded(pos)) return;
-        Entity entity = this.entityType.create(serverLevel, EntitySpawnReason.TRIGGERED);
+        Entity entity = this.entityType.create(serverLevel);
         if (entity == null) return;
-        this.tag.ifPresent(value -> entity.load(TagValueInput.create(ProblemReporter.DISCARDING, serverLevel.registryAccess(), value.copy())));
+        this.tag.ifPresent(value -> entity.load(value.copy()));
         entity.setPos(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D);
         serverLevel.addFreshEntity(entity);
         this.entityAction.execute(entity, ctx);
     }
 
     @Override
-    public @NonNull MapCodec<SpawnEntityAction> codec() {
+    public @NotNull MapCodec<SpawnEntityAction> codec() {
         return CODEC;
     }
 }

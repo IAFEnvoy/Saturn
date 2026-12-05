@@ -12,7 +12,7 @@ import com.iafenvoy.saturn.util.HolderHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.Holder.Reference;
 import net.minecraft.core.Registry;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 
@@ -44,7 +44,7 @@ public final class ResourceBarOverlay {
         Player player = minecraft.player;
         if (player == null || minecraft.level == null) return List.of();
 
-        Registry<Resource> resources = player.level().registryAccess().lookupOrThrow(SaturnResourceKeys.RESOURCE);
+        Registry<Resource> resources = player.level().registryAccess().registryOrThrow(SaturnResourceKeys.RESOURCE);
         List<ResourceBarRenderState> collected = new ArrayList<>();
         collectResources(collected, resources, player, Layout.SELF_HUD, anchor);
         ResourceBarContributors.collect(player, Layout.SELF_HUD, anchor, collected);
@@ -54,7 +54,7 @@ public final class ResourceBarOverlay {
     public static List<ResourceBarRenderState> row(LivingEntity target, Layout layout) {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.level == null) return List.of();
-        Registry<Resource> resources = target.level().registryAccess().lookupOrThrow(SaturnResourceKeys.RESOURCE);
+        Registry<Resource> resources = target.level().registryAccess().registryOrThrow(SaturnResourceKeys.RESOURCE);
         List<ResourceBarRenderState> collected = new ArrayList<>();
         for (Anchor anchor : Anchor.values()) {
             collectResources(collected, resources, target, layout, anchor);
@@ -85,8 +85,8 @@ public final class ResourceBarOverlay {
 
     private static void collectResources(List<ResourceBarRenderState> result, Registry<Resource> resources, LivingEntity entity, Layout layout, Anchor anchor) {
         long gameTime = entity.level().getGameTime();
-        for (Reference<Resource> resource : resources.listElements().toList()) {
-            Identifier id = HolderHelper.idOrNull(resource);
+        for (Reference<Resource> resource : resources.holders().toList()) {
+            ResourceLocation id = HolderHelper.idOrNull(resource);
             if (id == null) continue;
             List<ResourceBar> definitions = resource.value().bars();
             for (int index = 0; index < definitions.size(); index++) {

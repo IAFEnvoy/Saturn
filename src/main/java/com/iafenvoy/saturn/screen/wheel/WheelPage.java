@@ -2,7 +2,7 @@ package com.iafenvoy.saturn.screen.wheel;
 
 import com.iafenvoy.saturn.api.wheel.WheelMenuEntry;
 import com.iafenvoy.saturn.api.wheel.WheelSource;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 

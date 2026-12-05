@@ -2,11 +2,10 @@ package com.iafenvoy.saturn.screen.hud;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
@@ -55,8 +54,10 @@ public final class HudEditScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+    public void render(@NotNull GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        // The blur of the menu background would blur the HUD this screen is arranging along with the world.
+        this.renderTransparentBackground(graphics);
+        for (Renderable renderable : this.renderables) renderable.render(graphics, mouseX, mouseY, partialTick);
         List<HudEntry> moveable = HudManager.moveableEntries();
         this.renderAnchors(graphics);
         // Drawn before the frames, so the line runs under the element it belongs to; and only for the element in
@@ -65,13 +66,13 @@ public final class HudEditScreen extends Screen {
         for (HudEntry entry : moveable) this.renderFrame(graphics, entry);
         if (moveable.isEmpty()) {
             Component empty = Component.translatable("screen.saturn.hud_layout.empty");
-            graphics.text(this.font, empty, this.width / 2 - this.font.width(empty) / 2, this.height / 2,
+            graphics.drawString(this.font, empty, this.width / 2 - this.font.width(empty) / 2, this.height / 2,
                     0xAAAAAA, true);
         } else {
             // The controls are not discoverable on their own - there is no cursor change to hint at them, because
             // this port has no corner to grab - so they are written down.
             Component hint = Component.translatable("screen.saturn.hud_layout.hint");
-            graphics.text(this.font, hint, this.width / 2 - this.font.width(hint) / 2, this.height - 44,
+            graphics.drawString(this.font, hint, this.width / 2 - this.font.width(hint) / 2, this.height - 44,
                     0xAAAAAA, true);
         }
     }
@@ -83,61 +84,54 @@ public final class HudEditScreen extends Screen {
                 .bounds(this.width / 2 - 60, this.height - 30, 120, 20).build());
     }
 
-    // Reporting an in-game UI avoids the blurred menu background: that blur is applied to everything drawn
-    // before the screen, which is the whole HUD, so the elements being placed would be blurred along with the
-    // world. This way the plain translucent gradient is drawn and the entries stay crisp.
-    @Override
-    public boolean isInGameUi() {
-        return true;
-    }
 
     @Override
-    public boolean mouseClicked(@NotNull MouseButtonEvent event, boolean doubleClick) {
-        boolean consumed = super.mouseClicked(event, doubleClick);
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        boolean consumed = super.mouseClicked(mouseX, mouseY, button);
         if (consumed) return true;
-        if (event.button() != 0) return false;
-        HudEntry toggled = this.checkboxAt(event.x(), event.y());
+        if (button != 0) return false;
+        HudEntry toggled = this.checkboxAt(mouseX, mouseY);
         if (toggled != null) {
             toggled.setVisible(!toggled.visible());
             Minecraft.getInstance().getSoundManager()
                     .play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
             return true;
         }
-        HudEntry hit = HudManager.at(event.x(), event.y());
+        HudEntry hit = HudManager.at(mouseX, mouseY);
         this.setSelected(hit);
         if (hit == null) return false;
-        this.grabOffsetX = (int) event.x() - hit.x();
-        this.grabOffsetY = (int) event.y() - hit.y();
+        this.grabOffsetX = (int) mouseX - hit.x();
+        this.grabOffsetY = (int) mouseY - hit.y();
         return true;
     }
 
     @Override
-    public boolean mouseDragged(@NotNull MouseButtonEvent event, double deltaX, double deltaY) {
+    public boolean mouseDragged(double mouseX, double mouseY, int button, double deltaX, double deltaY) {
         if (this.selected != null) {
             // Binding first and moving second: binding only changes what the position is measured from and leaves
             // the element where it is, so the move that follows is the one the player sees.
-            this.bindUnder(event.x(), event.y());
-            this.selected.setPosition((int) event.x() - this.grabOffsetX, (int) event.y() - this.grabOffsetY);
+            this.bindUnder(mouseX, mouseY);
+            this.selected.setPosition((int) mouseX - this.grabOffsetX, (int) mouseY - this.grabOffsetY);
             return true;
         }
-        return super.mouseDragged(event, deltaX, deltaY);
+        return super.mouseDragged(mouseX, mouseY, button, deltaX, deltaY);
     }
 
     @Override
-    public boolean mouseReleased(@NotNull MouseButtonEvent event) {
+    public boolean mouseReleased(double mouseX, double mouseY, int button) {
         // The selection is kept: the line to the anchor and the arrow keys stay useful once the button is up.
         // Clicking empty space or pressing Escape is what drops it.
         if (this.selected != null) this.selected.setDragging(false);
-        return super.mouseReleased(event);
+        return super.mouseReleased(mouseX, mouseY, button);
     }
 
     @Override
-    public boolean keyPressed(@NotNull KeyEvent event) {
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         // Arrow keys are the keyboard's version of dragging: one pixel at a time, or ten with a modifier - the
         // only way to place an entry precisely, and the only way at all without holding a mouse button down.
         if (this.selected != null) {
-            int step = event.hasShiftDown() ? 10 : 1;
-            int key = event.key();
+            int step = hasShiftDown() ? 10 : 1;
+            int key = keyCode;
             if (key == InputConstants.KEY_LEFT) return this.nudge(-step, 0);
             if (key == InputConstants.KEY_RIGHT) return this.nudge(step, 0);
             if (key == InputConstants.KEY_UP) return this.nudge(0, -step);
@@ -147,7 +141,7 @@ public final class HudEditScreen extends Screen {
                 return true;
             }
         }
-        return super.keyPressed(event);
+        return super.keyPressed(keyCode, scanCode, modifiers);
     }
 
     @Override
@@ -161,38 +155,38 @@ public final class HudEditScreen extends Screen {
         super.removed();
     }
 
-    private void renderAnchors(GuiGraphicsExtractor graphics) {
+    private void renderAnchors(GuiGraphics graphics) {
         HudAnchor bound = this.selected == null ? null : this.selected.anchor();
         for (HudAnchor anchor : HudAnchor.values()) {
             ScreenBounds marker = anchor.marker(this.width, this.height, ANCHOR_SIZE);
             boolean highlighted = anchor == bound;
             graphics.fill(marker.x(), marker.y(), marker.xEnd(), marker.yEnd(),
                     highlighted ? ANCHOR_ACTIVE_FILL : ANCHOR_FILL);
-            graphics.outline(marker.x(), marker.y(), marker.width(), marker.height(),
+            graphics.renderOutline(marker.x(), marker.y(), marker.width(), marker.height(),
                     highlighted ? ANCHOR_ACTIVE_OUTLINE : ANCHOR_OUTLINE);
         }
     }
 
-    private void renderFrame(GuiGraphicsExtractor graphics, HudEntry entry) {
+    private void renderFrame(GuiGraphics graphics, HudEntry entry) {
         ScreenBounds bounds = entry.bounds();
         boolean shown = entry.visible();
         boolean highlight = entry == this.selected;
         graphics.fill(bounds.x(), bounds.y(), bounds.xEnd(), bounds.yEnd(),
                 highlight ? SELECTED_FILL : shown ? IDLE_FILL : HIDDEN_FILL);
-        graphics.outline(bounds.x(), bounds.y(), bounds.width(), bounds.height(),
+        graphics.renderOutline(bounds.x(), bounds.y(), bounds.width(), bounds.height(),
                 highlight ? SELECTED_OUTLINE : shown ? IDLE_OUTLINE : HIDDEN_OUTLINE);
         // Named by what the entry calls itself rather than by a translation key: an entry whose name has not
         // been written yet is exactly the one worth spotting here.
-        graphics.text(this.font, entry.displayName(), bounds.x(), bounds.y() - 10,
+        graphics.drawString(this.font, entry.displayName(), bounds.x(), bounds.y() - 10,
                 shown ? LABEL_COLOR : HIDDEN_LABEL_COLOR, true);
         this.renderCheckbox(graphics, entry, shown);
     }
 
     @SuppressWarnings("DuplicateExpressions")
-    private void renderCheckbox(GuiGraphicsExtractor graphics, HudEntry entry, boolean shown) {
+    private void renderCheckbox(GuiGraphics graphics, HudEntry entry, boolean shown) {
         ScreenBounds box = checkbox(entry);
         graphics.fill(box.x(), box.y(), box.xEnd(), box.yEnd(), CHECKBOX_FILL);
-        graphics.outline(box.x(), box.y(), box.width(), box.height(), CHECKBOX_OUTLINE);
+        graphics.renderOutline(box.x(), box.y(), box.width(), box.height(), CHECKBOX_OUTLINE);
         // The mark stays opaque for a hidden element too: the box is how it comes back.
         int color = shown ? CHECKBOX_ON : CHECKBOX_OFF;
         int left = box.x();
@@ -208,7 +202,7 @@ public final class HudEditScreen extends Screen {
         }
     }
 
-    private void renderAnchorLine(GuiGraphicsExtractor graphics, HudEntry entry) {
+    private void renderAnchorLine(GuiGraphics graphics, HudEntry entry) {
         ScreenBounds marker = entry.anchor().marker(this.width, this.height, ANCHOR_SIZE);
         ScreenBounds bounds = entry.bounds();
         this.line(graphics, marker.x() + marker.width() / 2, marker.y() + marker.height() / 2,
@@ -218,7 +212,7 @@ public final class HudEditScreen extends Screen {
 
     // No line primitive exists and the line has to be a diagonal: the anchors sit along the border while the
     // element is wherever the player left it. One pixel per step, so the cost is the length of the line.
-    private void line(GuiGraphicsExtractor graphics, int fromX, int fromY, int toX, int toY, int color) {
+    private void line(GuiGraphics graphics, int fromX, int fromY, int toX, int toY, int color) {
         int steps = Math.max(Math.abs(toX - fromX), Math.abs(toY - fromY));
         if (steps <= 0) {
             graphics.fill(fromX, fromY, fromX + 1, fromY + 1, color);

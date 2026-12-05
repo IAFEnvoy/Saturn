@@ -5,7 +5,7 @@ import com.iafenvoy.saturn.data.context.action.BlockActionContext;
 import com.iafenvoy.saturn.util.formula.NumberProvider;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 public record RelativeOffsetAction(BlockAction action, NumberProvider distance) implements BlockAction {
     public static final MapCodec<RelativeOffsetAction> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
@@ -14,13 +14,13 @@ public record RelativeOffsetAction(BlockAction action, NumberProvider distance) 
     ).apply(i, RelativeOffsetAction::new));
 
     @Override
-    public void execute(@NonNull BlockActionContext ctx) {
+    public void execute(@NotNull BlockActionContext ctx) {
         int distance = (int) this.distance.evaluate(ctx.formula());
         ctx.direction().ifPresent(direction -> this.action.execute(ctx.level(), ctx.pos().relative(direction, distance), ctx.direction(), ctx));
     }
 
     @Override
-    public @NonNull MapCodec<RelativeOffsetAction> codec() {
+    public @NotNull MapCodec<RelativeOffsetAction> codec() {
         return CODEC;
     }
 }

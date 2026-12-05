@@ -12,7 +12,7 @@ import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 import java.util.EnumSet;
 import java.util.List;
@@ -32,7 +32,7 @@ public record RelativeRotationCondition(EnumSet<Axis> axis, RotationType actorRo
     ).apply(i, RelativeRotationCondition::new));
 
     @Override
-    public boolean test(@NonNull BiEntityConditionContext ctx) {
+    public boolean test(@NotNull BiEntityConditionContext ctx) {
         Vec3 actorVector = reduceAxes(this.actorRotation.getRotation(ctx.actor()), this.axis);
         Vec3 targetVector = reduceAxes(this.targetRotation.getRotation(ctx.target()), this.axis);
         double product = actorVector.length() * targetVector.length();
@@ -46,7 +46,7 @@ public record RelativeRotationCondition(EnumSet<Axis> axis, RotationType actorRo
     }
 
     @Override
-    public @NonNull MapCodec<RelativeRotationCondition> codec() {
+    public @NotNull MapCodec<RelativeRotationCondition> codec() {
         return CODEC;
     }
 
@@ -71,7 +71,7 @@ public record RelativeRotationCondition(EnumSet<Axis> axis, RotationType actorRo
         }
 
         @Override
-        public @NonNull String getSerializedName() {
+        public @NotNull String getSerializedName() {
             return this.name().toLowerCase(Locale.ROOT);
         }
     }

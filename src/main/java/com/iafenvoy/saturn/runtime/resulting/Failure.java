@@ -3,10 +3,10 @@ package com.iafenvoy.saturn.runtime.resulting;
 import com.iafenvoy.saturn.registry.SaturnResourceKeys;
 import com.iafenvoy.saturn.util.DefinitionText;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.StringRepresentable;
-import org.jspecify.annotations.NonNull;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Locale;
 import java.util.Optional;
@@ -21,7 +21,7 @@ public interface Failure extends StringRepresentable {
     String name();
 
     @Override
-    default @NonNull String getSerializedName() {
+    default @NotNull String getSerializedName() {
         return this.name().toLowerCase(Locale.ROOT);
     }
 
@@ -37,7 +37,7 @@ public interface Failure extends StringRepresentable {
      * The resource the reason was about, for the reasons that name one. A plain constant names nothing, so the whole
      * answer - why and, when it applies, which resource - travels as one value.
      */
-    default Optional<Identifier> resource() {
+    default Optional<ResourceLocation> resource() {
         return Optional.empty();
     }
 
@@ -62,14 +62,14 @@ public interface Failure extends StringRepresentable {
      * reason with a "&#95;named" variant, so every other reason answers with its own words and drops the name: a caller
      * that holds the resource never has to know which reason it is holding.
      */
-    default Component message(@Nullable Identifier missingResource) {
+    default Component message(@Nullable ResourceLocation missingResource) {
         if (missingResource == null || !Failures.INSUFFICIENT_RESOURCE.equals(this))
             return Component.translatable(this.key());
         return Component.translatable(this.key() + "_named",
                 DefinitionText.nameOrId(SaturnResourceKeys.RESOURCE, missingResource));
     }
 
-    default LocatedFailure withResource(Identifier resource) {
+    default LocatedFailure withResource(ResourceLocation resource) {
         return new LocatedFailure(this, resource);
     }
 }

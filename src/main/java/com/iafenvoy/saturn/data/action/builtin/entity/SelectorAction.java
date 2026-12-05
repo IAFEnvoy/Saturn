@@ -15,7 +15,7 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 public record SelectorAction(String selector, BiEntityAction biEntityAction,
                              BiEntityCondition biEntityCondition) implements EntityAction {
@@ -26,7 +26,7 @@ public record SelectorAction(String selector, BiEntityAction biEntityAction,
     ).apply(i, SelectorAction::new));
 
     @Override
-    public void execute(@NonNull EntityActionContext ctx) {
+    public void execute(@NotNull EntityActionContext ctx) {
         if (!(ctx.entity().level() instanceof ServerLevel level)) return;
         try {
             CommandSourceStack source = DatapackCommands.source(ctx.entity(), level, ctx.position());
@@ -39,7 +39,7 @@ public record SelectorAction(String selector, BiEntityAction biEntityAction,
     }
 
     @Override
-    public @NonNull MapCodec<SelectorAction> codec() {
+    public @NotNull MapCodec<SelectorAction> codec() {
         return CODEC;
     }
 }

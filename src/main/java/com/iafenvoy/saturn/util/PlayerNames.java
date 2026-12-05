@@ -3,7 +3,7 @@ package com.iafenvoy.saturn.util;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.players.NameAndId;
+import com.mojang.authlib.GameProfile;
 import net.minecraft.world.entity.Entity;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.loading.FMLEnvironment;
@@ -35,7 +35,7 @@ public final class PlayerNames {
         if (id == null) return Optional.empty();
         Optional<String> known = knownToServer(id);
         if (known.isPresent()) return known;
-        return FMLEnvironment.getDist() == Dist.CLIENT ? ClientPlayerNames.lookup(id) : Optional.empty();
+        return FMLEnvironment.dist == Dist.CLIENT ? ClientPlayerNames.lookup(id) : Optional.empty();
     }
 
     // The session service is deliberately not asked: it would answer for a player this server has never seen,
@@ -44,8 +44,8 @@ public final class PlayerNames {
         MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
         if (server == null) return Optional.empty();
         ServerPlayer online = server.getPlayerList().getPlayer(id);
-        if (online != null) return Optional.of(online.getGameProfile().name());
-        return server.services().nameToIdCache().get(id).map(NameAndId::name);
+        if (online != null) return Optional.of(online.getGameProfile().getName());
+        return server.getProfileCache().get(id).map(GameProfile::getName);
     }
 
     private static UUID parse(String value) {

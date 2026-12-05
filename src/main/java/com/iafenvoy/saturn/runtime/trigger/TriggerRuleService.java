@@ -11,7 +11,7 @@ import com.iafenvoy.saturn.util.HolderHelper;
 import com.iafenvoy.saturn.util.MiscUtil;
 import com.mojang.logging.LogUtils;
 import net.minecraft.core.Holder;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 
 import java.util.HashSet;
@@ -46,7 +46,7 @@ public final class TriggerRuleService {
         for (Holder<TriggerRule> holder : rules) {
             TriggerRule rule = holder.value();
             if (!rule.trigger().matches(signal)) continue;
-            Identifier ruleId = HolderHelper.id(holder);
+            ResourceLocation ruleId = HolderHelper.id(holder);
             if (cooldowns != null && cooldowns.isOnCooldown(holder, gameTime)) continue;
             if (!rolls(rule, signal)) continue;
             String key = ruleId + ":" + signal.type();

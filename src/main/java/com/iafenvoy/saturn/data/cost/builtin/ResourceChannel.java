@@ -18,7 +18,7 @@ import com.iafenvoy.saturn.util.MiscUtil;
 import com.iafenvoy.saturn.util.formula.FormulaContext;
 import com.iafenvoy.saturn.util.formula.NumberProvider;
 import net.minecraft.core.Holder;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -70,7 +70,7 @@ public final class ResourceChannel {
         public Result<Double> take(ResourceHolderAttachment account, boolean simulate) {
             FormulaContext formula = this.context.payer() == null ? this.context.formula()
                     : ResourceService.formulaContext(this.context.payer(), this.resource, this.context.formula());
-            Result<Map<Identifier, Double>> result = ResourceTransactions.tryConsume(account,
+            Result<Map<ResourceLocation, Double>> result = ResourceTransactions.tryConsume(account,
                     new Evaluation(Map.of(this.resource, this.amount())), formula, simulate);
             if (result.getFailure().isPresent())
                 return Result.failure(Failures.INSUFFICIENT_RESOURCE, result.getFailure().flatMap(Failure::resource).orElse(null));

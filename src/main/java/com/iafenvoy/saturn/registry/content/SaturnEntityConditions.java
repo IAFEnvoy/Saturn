@@ -28,7 +28,7 @@ public final class SaturnEntityConditions {
 
     static {
         REGISTRY.register("player_ability", () -> PlayerAbilityCondition.CODEC);
-        REGISTRY.register("in_snow", () -> SimpleConditions.createEntity(ctx -> ctx.entity().level().precipitationAt(ctx.entity().blockPosition()) == Biome.Precipitation.SNOW || ctx.entity().level().precipitationAt(BlockPos.containing(ctx.entity().getEyePosition())) == Biome.Precipitation.SNOW));
+        REGISTRY.register("in_snow", () -> SimpleConditions.createEntity(ctx -> ctx.entity().level().getBiome(ctx.entity().blockPosition()).value().getPrecipitationAt(ctx.entity().blockPosition()) == Biome.Precipitation.SNOW || ctx.entity().level().getBiome(BlockPos.containing(ctx.entity().getEyePosition())).value().getPrecipitationAt(BlockPos.containing(ctx.entity().getEyePosition())) == Biome.Precipitation.SNOW));
         REGISTRY.register("in_thunderstorm", () -> SimpleConditions.createEntity(ctx -> ctx.entity().level().isThundering() && (ctx.entity().level().isRainingAt(ctx.entity().blockPosition()) || ctx.entity().level().isRainingAt(BlockPos.containing(ctx.entity().getEyePosition())))));
         REGISTRY.register("command", () -> CommandCondition.CODEC);
         REGISTRY.register("advancement", () -> AdvancementCondition.CODEC);
@@ -44,7 +44,7 @@ public final class SaturnEntityConditions {
         REGISTRY.register("climbing", () -> SimpleConditions.createEntity(ctx -> ctx.entity() instanceof LivingEntity living && living.onClimbable()));
         REGISTRY.register("collided_horizontally", () -> SimpleConditions.createEntity(ctx -> ctx.entity().horizontalCollision));
         REGISTRY.register("creative_flying", () -> SimpleConditions.createEntity(ctx -> ctx.entity() instanceof Player player && player.getAbilities().flying));
-        REGISTRY.register("daytime", () -> SimpleConditions.createEntity(ctx -> Math.floorMod(ctx.entity().level().getOverworldClockTime(), 24000L) < 13000L));
+        REGISTRY.register("daytime", () -> SimpleConditions.createEntity(ctx -> Math.floorMod(ctx.entity().level().getDayTime(), 24000L) < 13000L));
         REGISTRY.register("exists", () -> SimpleConditions.createEntity(ctx -> !ctx.entity().isRemoved()));
         REGISTRY.register("fall_flying", () -> SimpleConditions.createEntity(ctx -> ctx.entity() instanceof LivingEntity living && living.isFallFlying()));
         REGISTRY.register("grounded", () -> SimpleConditions.createEntity(ctx -> ctx.entity().onGround()));
@@ -57,7 +57,7 @@ public final class SaturnEntityConditions {
         REGISTRY.register("raining", () -> SimpleConditions.createEntity(ctx -> ctx.entity().level().isRaining()));
         REGISTRY.register("sprinting", () -> SimpleConditions.createEntity(ctx -> ctx.entity().isSprinting()));
         REGISTRY.register("swimming", () -> SimpleConditions.createEntity(ctx -> ctx.entity().isSwimming()));
-        REGISTRY.register("tamed", () -> SimpleConditions.createEntity(ctx -> ctx.entity() instanceof OwnableEntity ownable && ownable.getOwnerReference() != null));
+        REGISTRY.register("tamed", () -> SimpleConditions.createEntity(ctx -> ctx.entity() instanceof OwnableEntity ownable && ownable.getOwnerUUID() != null));
         REGISTRY.register("thundering", () -> SimpleConditions.createEntity(ctx -> ctx.entity().level().isThundering()));
         REGISTRY.register("constant", () -> ConstantCondition.CODEC);
         REGISTRY.register("fluid_height", () -> FluidHeightCondition.CODEC);

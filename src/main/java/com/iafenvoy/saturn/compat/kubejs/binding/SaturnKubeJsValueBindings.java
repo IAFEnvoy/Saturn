@@ -13,7 +13,7 @@ import com.iafenvoy.saturn.util.formula.NumberProvider;
 import com.iafenvoy.saturn.util.function.QuadFunction;
 import dev.latvian.mods.kubejs.typings.Info;
 import net.minecraft.core.Holder;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 
@@ -42,8 +42,8 @@ public final class SaturnKubeJsValueBindings {
 
     @Info("Decodes and evaluates any registered resource-value provider definition.")
     public double evaluateResource(LivingEntity entity, String resource, JsonObject definition) {
-        Identifier id = Identifier.tryParse(resource);
-        if (id == null) throw new IllegalArgumentException("Invalid Saturn identifier: " + resource);
+        ResourceLocation id = ResourceLocation.tryParse(resource);
+        if (id == null) throw new IllegalArgumentException("Invalid Saturn ResourceLocation: " + resource);
         Holder<Resource> holder = SaturnDatapackRegistries.holder(entity.level().registryAccess(), SaturnResourceKeys.RESOURCE, id)
                 .orElseThrow(() -> new IllegalArgumentException("Unknown Saturn resource: " + resource));
         ResourceValueProvider provider = SaturnKubeJsDataCodec.decodeCached(ResourceValueProvider.CODEC, definition, entity.level().registryAccess());

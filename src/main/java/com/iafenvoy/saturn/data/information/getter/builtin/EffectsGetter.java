@@ -7,7 +7,7 @@ import com.mojang.serialization.MapCodec;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 
@@ -41,11 +41,11 @@ public enum EffectsGetter implements EntityValueGetter<List<PlayerViewData.Effec
     public ViewValue<List<PlayerViewData.Effect>> readSaved(SavedPlayerViewContext context) {
         return GetterSupport.saved(context.player(), "active_effects", data -> {
             List<PlayerViewData.Effect> effects = new ArrayList<>();
-            for (Tag raw : data.getList("active_effects").orElseThrow()) {
+            for (Tag raw : GetterSupport.getList(data, "active_effects")) {
                 if (!(raw instanceof CompoundTag effect)) throw new IllegalArgumentException("Invalid saved effect");
-                effects.add(new PlayerViewData.Effect(Identifier.parse(effect.getString("id").orElseThrow()),
-                        effect.getInt("amplifier").orElse(0), effect.getInt("duration").orElse(0),
-                        effect.getBoolean("ambient").orElse(false), effect.getBoolean("show_particles").orElse(true)));
+                effects.add(new PlayerViewData.Effect(ResourceLocation.parse(GetterSupport.getString(effect, "id")),
+                        GetterSupport.getInt(effect, "amplifier"), GetterSupport.getInt(effect, "duration"),
+                        GetterSupport.getBoolean(effect, "ambient"), effect.contains("show_particles") ? GetterSupport.getBoolean(effect, "show_particles") : true));
             }
             return effects;
         });

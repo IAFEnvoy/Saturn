@@ -2,8 +2,8 @@ package com.iafenvoy.saturn.data.trigger.builtin;
 
 import com.iafenvoy.saturn.data.trigger.TriggerContext;
 import com.iafenvoy.saturn.data.trigger.TriggerPayload;
-import net.minecraft.advancements.criterion.*;
-import net.minecraft.advancements.criterion.ItemDurabilityTrigger.TriggerInstance;
+import net.minecraft.advancements.critereon.*;
+import net.minecraft.advancements.critereon.ItemDurabilityTrigger.TriggerInstance;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
@@ -185,7 +185,7 @@ public final class VanillaTriggerMatchers {
         Vec3 start = context.payload(TriggerPayload.START_POSITION);
         if (player == null || start == null) return false;
         Entity cause = context.payload(TriggerPayload.CAUSE);
-        return instance.matches(player.level(), start, player.position(), cause == null ? null : VanillaTriggerSupport.forEntity(context, cause));
+        return instance.matches(player.serverLevel(), start, player.position(), cause == null ? null : VanillaTriggerSupport.forEntity(context, cause));
     }
 
     public static boolean thrownItemPickedUpByPlayer(PickedUpItemTrigger.TriggerInstance instance, TriggerContext context) {
@@ -210,7 +210,7 @@ public final class VanillaTriggerMatchers {
         ServerPlayer player = VanillaTriggerSupport.player(context);
         Vec3 start = context.payload(TriggerPayload.START_POSITION);
         if (player == null || start == null) return false;
-        return instance.matches(player.level(), start, player.position());
+        return instance.matches(player.serverLevel(), start, player.position());
     }
 
     // Vanilla fires this with the stack that came out of the bucket; the poll only sees the empty bucket being

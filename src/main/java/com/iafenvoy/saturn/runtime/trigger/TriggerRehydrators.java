@@ -24,7 +24,7 @@ public final class TriggerRehydrators {
     }
 
     public static void rehydrate(LivingEntity entity) {
-        try (ProfilerScope _ = ServerProfiling.scope(SaturnProfilerSources.TRIGGER)) {
+        try (ProfilerScope scope = ServerProfiling.scope(SaturnProfilerSources.TRIGGER)) {
             if (entity.level().isClientSide()) return;
             int before = TriggerDispatcher.subscriptionCount(entity.getUUID());
             NeoForge.EVENT_BUS.post(new TriggerRehydrateEvent(entity));

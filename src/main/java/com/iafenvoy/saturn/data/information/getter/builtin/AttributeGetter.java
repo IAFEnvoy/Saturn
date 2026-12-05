@@ -10,7 +10,7 @@ import com.iafenvoy.saturn.util.codec.MiscCodecs;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 
 import java.util.List;
@@ -19,9 +19,9 @@ import java.util.Optional;
 /**
  * Selects an attribute by its stable id, independently of list order.
  */
-public record AttributeGetter(Identifier attribute, Value value) implements EntityValueGetter<Double> {
+public record AttributeGetter(ResourceLocation attribute, Value value) implements EntityValueGetter<Double> {
     public static final MapCodec<AttributeGetter> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
-            Identifier.CODEC.fieldOf("attribute").forGetter(AttributeGetter::attribute),
+            ResourceLocation.CODEC.fieldOf("attribute").forGetter(AttributeGetter::attribute),
             Value.CODEC.optionalFieldOf("value", Value.EFFECTIVE).forGetter(AttributeGetter::value)
     ).apply(i, AttributeGetter::new));
 

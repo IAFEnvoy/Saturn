@@ -36,7 +36,7 @@ public enum GameModeGetter implements EntityValueGetter<String> {
     @Override
     public ViewValue<String> readSaved(SavedPlayerViewContext context) {
         return GetterSupport.saved(context.player(), "playerGameType", data -> {
-            int mode = data.getInt("playerGameType").orElseThrow();
+            int mode = GetterSupport.getInt(data, "playerGameType");
             if (mode < 0 || mode >= GameType.values().length)
                 throw new IllegalArgumentException("Invalid saved game mode");
             return GameType.byId(mode).getName();

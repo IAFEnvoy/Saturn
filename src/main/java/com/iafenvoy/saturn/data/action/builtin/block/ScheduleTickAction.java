@@ -6,13 +6,13 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 public record ScheduleTickAction(int delay) implements BlockAction {
     public static final MapCodec<ScheduleTickAction> CODEC = Codec.INT.fieldOf("delay").xmap(ScheduleTickAction::new, ScheduleTickAction::delay);
 
     @Override
-    public void execute(@NonNull BlockActionContext ctx) {
+    public void execute(@NotNull BlockActionContext ctx) {
         Level level = ctx.level();
         BlockPos pos = ctx.pos();
         if (!level.isClientSide() && level.isLoaded(pos))
@@ -20,7 +20,7 @@ public record ScheduleTickAction(int delay) implements BlockAction {
     }
 
     @Override
-    public @NonNull MapCodec<ScheduleTickAction> codec() {
+    public @NotNull MapCodec<ScheduleTickAction> codec() {
         return CODEC;
     }
 }

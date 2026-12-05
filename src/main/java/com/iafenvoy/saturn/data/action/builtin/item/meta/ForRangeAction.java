@@ -6,7 +6,7 @@ import com.iafenvoy.saturn.util.formula.NumberProvider;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 public record ForRangeAction(NumberProvider range, ItemAction action, int maxIterations) implements ItemAction {
     public static final MapCodec<ForRangeAction> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
@@ -16,13 +16,13 @@ public record ForRangeAction(NumberProvider range, ItemAction action, int maxIte
     ).apply(i, ForRangeAction::new));
 
     @Override
-    public void execute(@NonNull ItemActionContext ctx) {
+    public void execute(@NotNull ItemActionContext ctx) {
         int count = Math.min((int) this.range.evaluate(ctx.formula()), this.maxIterations);
         for (int index = 0; index < count; index++) this.action.execute(ctx);
     }
 
     @Override
-    public @NonNull MapCodec<ForRangeAction> codec() {
+    public @NotNull MapCodec<ForRangeAction> codec() {
         return CODEC;
     }
 }

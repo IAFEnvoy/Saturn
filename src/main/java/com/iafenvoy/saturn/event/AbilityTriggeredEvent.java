@@ -3,7 +3,7 @@ package com.iafenvoy.saturn.event;
 import com.iafenvoy.saturn.data.ability.Ability;
 import com.iafenvoy.saturn.data.trigger.TriggerContext;
 import net.minecraft.core.Holder;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.neoforged.bus.api.ICancellableEvent;
 import net.neoforged.neoforge.event.entity.EntityEvent;
@@ -13,10 +13,10 @@ import net.neoforged.neoforge.event.entity.EntityEvent;
  */
 public abstract class AbilityTriggeredEvent extends EntityEvent {
     private final Holder<Ability> ability;
-    private final Identifier signalType;
+    private final ResourceLocation signalType;
     private final TriggerContext context;
 
-    protected AbilityTriggeredEvent(Entity entity, Holder<Ability> ability, Identifier signalType, TriggerContext context) {
+    protected AbilityTriggeredEvent(Entity entity, Holder<Ability> ability, ResourceLocation signalType, TriggerContext context) {
         super(entity);
         this.ability = ability;
         this.signalType = signalType;
@@ -27,7 +27,7 @@ public abstract class AbilityTriggeredEvent extends EntityEvent {
         return this.ability;
     }
 
-    public Identifier getSignalType() {
+    public ResourceLocation getSignalType() {
         return this.signalType;
     }
 
@@ -36,13 +36,13 @@ public abstract class AbilityTriggeredEvent extends EntityEvent {
     }
 
     public static final class Pre extends AbilityTriggeredEvent implements ICancellableEvent {
-        public Pre(Entity entity, Holder<Ability> ability, Identifier signalType, TriggerContext context) {
+        public Pre(Entity entity, Holder<Ability> ability, ResourceLocation signalType, TriggerContext context) {
             super(entity, ability, signalType, context);
         }
     }
 
     public static final class Post extends AbilityTriggeredEvent {
-        public Post(Entity entity, Holder<Ability> ability, Identifier signalType, TriggerContext context) {
+        public Post(Entity entity, Holder<Ability> ability, ResourceLocation signalType, TriggerContext context) {
             super(entity, ability, signalType, context);
         }
     }

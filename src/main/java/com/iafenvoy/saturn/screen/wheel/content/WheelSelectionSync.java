@@ -12,8 +12,8 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.network.ClientPacketDistributor;
-import org.jspecify.annotations.Nullable;
+import net.neoforged.neoforge.network.PacketDistributor;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Objects;
 import java.util.Optional;
@@ -46,7 +46,7 @@ public final class WheelSelectionSync {
         Integer armed = WheelSelectionState.number() < 0 ? null : WheelSelectionState.number();
         if (Objects.equals(armed, synced)) return;
         synced = armed;
-        ClientPacketDistributor.sendToServer(new WheelSelectionC2SPayload(Optional.ofNullable(armed)));
+        PacketDistributor.sendToServer(new WheelSelectionC2SPayload(Optional.ofNullable(armed)));
     }
 
     // What was chosen does not survive a world change: the attachment is the server's, the pages may differ.

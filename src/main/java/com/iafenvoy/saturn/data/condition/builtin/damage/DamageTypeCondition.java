@@ -6,7 +6,7 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.Holder;
 import net.minecraft.world.damagesource.DamageType;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 import java.util.Objects;
 
@@ -19,12 +19,12 @@ public record DamageTypeCondition(Holder<DamageType> damageType) implements Dama
     ).apply(i, DamageTypeCondition::new));
 
     @Override
-    public boolean test(@NonNull DamageConditionContext ctx) {
+    public boolean test(@NotNull DamageConditionContext ctx) {
         return Objects.equals(ctx.source().type(), this.damageType.value());
     }
 
     @Override
-    public @NonNull MapCodec<DamageTypeCondition> codec() {
+    public @NotNull MapCodec<DamageTypeCondition> codec() {
         return CODEC;
     }
 }

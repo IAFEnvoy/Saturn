@@ -7,7 +7,7 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.neoforged.neoforge.fluids.FluidType;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 public record FluidHeightCondition(FluidType fluid, Comparison comparison) implements EntityCondition {
     public static final MapCodec<FluidHeightCondition> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
@@ -16,12 +16,12 @@ public record FluidHeightCondition(FluidType fluid, Comparison comparison) imple
     ).apply(i, FluidHeightCondition::new));
 
     @Override
-    public boolean test(@NonNull EntityConditionContext ctx) {
+    public boolean test(@NotNull EntityConditionContext ctx) {
         return this.comparison.compare(ctx.entity().getFluidTypeHeight(this.fluid));
     }
 
     @Override
-    public @NonNull MapCodec<FluidHeightCondition> codec() {
+    public @NotNull MapCodec<FluidHeightCondition> codec() {
         return CODEC;
     }
 }

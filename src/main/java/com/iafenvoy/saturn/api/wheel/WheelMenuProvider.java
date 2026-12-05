@@ -1,7 +1,7 @@
 package com.iafenvoy.saturn.api.wheel;
 
 import net.minecraft.world.entity.player.Player;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 

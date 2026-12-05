@@ -8,7 +8,7 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * Takes health from the acting entity as ordinary magic damage, so resistances and invulnerability apply.
@@ -20,17 +20,17 @@ public record ConsumeHealthItemAction(NumberProvider amount) implements ItemActi
     ).apply(i, ConsumeHealthItemAction::new));
 
     @Override
-    public void execute(@NonNull ItemActionContext ctx) {
+    public void execute(@NotNull ItemActionContext ctx) {
         // Server only, and it belongs to a living holder: a stack with no actor has nobody to charge.
         if (!(ctx.holder() instanceof LivingEntity holder)) return;
         if (!(holder.level() instanceof ServerLevel level)) return;
         double amount = MiscUtil.positive(this.amount.evaluate(ctx.formula()));
         if (amount <= 0.0D) return;
-        holder.hurtServer(level, holder.damageSources().magic(), (float) amount);
+        holder.hurt(holder.damageSources().magic(), (float) amount);
     }
 
     @Override
-    public @NonNull MapCodec<ConsumeHealthItemAction> codec() {
+    public @NotNull MapCodec<ConsumeHealthItemAction> codec() {
         return CODEC;
     }
 }

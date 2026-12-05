@@ -2,7 +2,6 @@ package com.iafenvoy.saturn.util;
 
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.permissions.LevelBasedPermissionSet;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 
@@ -16,8 +15,8 @@ public final class DatapackCommands {
     }
 
     public static CommandSourceStack source(Entity entity, ServerLevel level, Vec3 position) {
-        return entity.createCommandSourceStackForNameResolution(level).withPosition(position)
-                .withPermission(LevelBasedPermissionSet.GAMEMASTER).withSuppressedOutput();
+        return entity.createCommandSourceStack().withPosition(position)
+                .withPermission(2).withSuppressedOutput();
     }
 
     public static int execute(Entity entity, Vec3 position, String command) {

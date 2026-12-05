@@ -7,7 +7,7 @@ import com.iafenvoy.saturn.util.math.Comparison;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.world.entity.Entity;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * Counts all nested passengers that satisfy a bi-entity condition against this entity.
@@ -20,7 +20,7 @@ public record PassengerRecursiveCondition(BiEntityCondition bientityCondition,
     ).apply(i, PassengerRecursiveCondition::new));
 
     @Override
-    public boolean test(@NonNull EntityConditionContext ctx) {
+    public boolean test(@NotNull EntityConditionContext ctx) {
         long matches = ctx.entity().getPassengers().stream()
                 .flatMap(Entity::getPassengersAndSelf)
                 .filter(passenger -> this.bientityCondition.test(passenger, ctx.entity(), ctx))
@@ -29,7 +29,7 @@ public record PassengerRecursiveCondition(BiEntityCondition bientityCondition,
     }
 
     @Override
-    public @NonNull MapCodec<PassengerRecursiveCondition> codec() {
+    public @NotNull MapCodec<PassengerRecursiveCondition> codec() {
         return CODEC;
     }
 }

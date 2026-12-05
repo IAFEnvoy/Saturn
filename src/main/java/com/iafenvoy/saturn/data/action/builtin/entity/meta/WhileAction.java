@@ -7,7 +7,7 @@ import com.iafenvoy.saturn.data.context.condition.EntityConditionContext;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 public record WhileAction(EntityCondition condition, EntityAction action, int maxIterations) implements EntityAction {
     public static final MapCodec<WhileAction> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
@@ -17,7 +17,7 @@ public record WhileAction(EntityCondition condition, EntityAction action, int ma
     ).apply(i, WhileAction::new));
 
     @Override
-    public void execute(@NonNull EntityActionContext ctx) {
+    public void execute(@NotNull EntityActionContext ctx) {
         int repetitions = 0;
         while (this.condition.test(ctx.copyTo(new EntityConditionContext(ctx.entity(), ctx.formula())))) {
             if (repetitions++ >= this.maxIterations)
@@ -27,7 +27,7 @@ public record WhileAction(EntityCondition condition, EntityAction action, int ma
     }
 
     @Override
-    public @NonNull MapCodec<WhileAction> codec() {
+    public @NotNull MapCodec<WhileAction> codec() {
         return CODEC;
     }
 }

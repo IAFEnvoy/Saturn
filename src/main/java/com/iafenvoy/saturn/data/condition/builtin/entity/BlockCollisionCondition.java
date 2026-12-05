@@ -9,7 +9,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 public record BlockCollisionCondition(float offsetX, float offsetY, float offsetZ) implements EntityCondition {
     public static final MapCodec<BlockCollisionCondition> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
@@ -19,7 +19,7 @@ public record BlockCollisionCondition(float offsetX, float offsetY, float offset
     ).apply(i, BlockCollisionCondition::new));
 
     @Override
-    public boolean test(@NonNull EntityConditionContext ctx) {
+    public boolean test(@NotNull EntityConditionContext ctx) {
         Entity entity = ctx.entity();
         AABB bounds = entity.getBoundingBox().move(this.offsetX, this.offsetY, this.offsetZ).deflate(0.001D);
         for (BlockPos pos : BlockPos.betweenClosed(BlockPos.containing(bounds.minX, bounds.minY, bounds.minZ), BlockPos.containing(bounds.maxX, bounds.maxY, bounds.maxZ))) {
@@ -30,7 +30,7 @@ public record BlockCollisionCondition(float offsetX, float offsetY, float offset
     }
 
     @Override
-    public @NonNull MapCodec<BlockCollisionCondition> codec() {
+    public @NotNull MapCodec<BlockCollisionCondition> codec() {
         return CODEC;
     }
 }

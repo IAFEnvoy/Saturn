@@ -10,7 +10,7 @@ import com.iafenvoy.saturn.util.codec.OptionalCodecs;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.util.StringRepresentable;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 import java.util.Locale;
 import java.util.OptionalDouble;
@@ -40,7 +40,7 @@ public record ResourceBar(ResourceBarContext context, Anchor anchor, int order, 
         public static final Codec<Anchor> CODEC = StringRepresentable.fromValues(Anchor::values);
 
         @Override
-        public @NonNull String getSerializedName() {
+        public @NotNull String getSerializedName() {
             return this.name().toLowerCase(Locale.ROOT);
         }
     }
@@ -50,7 +50,7 @@ public record ResourceBar(ResourceBarContext context, Anchor anchor, int order, 
         public static final Codec<ValueDisplay> CODEC = StringRepresentable.fromValues(ValueDisplay::values);
 
         @Override
-        public @NonNull String getSerializedName() {
+        public @NotNull String getSerializedName() {
             return this.name().toLowerCase(Locale.ROOT);
         }
     }

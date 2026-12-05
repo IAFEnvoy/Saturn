@@ -7,7 +7,7 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 public record IfElseAction(BlockCondition condition, BlockAction ifAction,
                            BlockAction elseAction) implements BlockAction {
@@ -18,7 +18,7 @@ public record IfElseAction(BlockCondition condition, BlockAction ifAction,
     ).apply(i, IfElseAction::new));
 
     @Override
-    public void execute(@NonNull BlockActionContext ctx) {
+    public void execute(@NotNull BlockActionContext ctx) {
         Level level = ctx.level();
         BlockPos pos = ctx.pos();
         if (this.condition.test(level, pos, ctx)) this.ifAction.execute(level, pos, ctx);
@@ -26,7 +26,7 @@ public record IfElseAction(BlockCondition condition, BlockAction ifAction,
     }
 
     @Override
-    public @NonNull MapCodec<IfElseAction> codec() {
+    public @NotNull MapCodec<IfElseAction> codec() {
         return CODEC;
     }
 }

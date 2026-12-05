@@ -1,7 +1,7 @@
 package com.iafenvoy.saturn.screen.hud;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 
 import java.util.List;
@@ -13,7 +13,7 @@ import java.util.List;
  */
 @FunctionalInterface
 public interface RenderBlock {
-    void draw(GuiGraphicsExtractor graphics, Minecraft minecraft, int x, int y);
+    void draw(GuiGraphics graphics, Minecraft minecraft, int x, int y);
 
     default int width() {
         return 0;
@@ -80,7 +80,7 @@ public interface RenderBlock {
         }
 
         @Override
-        public void draw(GuiGraphicsExtractor graphics, Minecraft minecraft, int x, int y) {
+        public void draw(GuiGraphics graphics, Minecraft minecraft, int x, int y) {
             this.drawable.draw(graphics, minecraft, x, y);
         }
 
@@ -112,8 +112,8 @@ public interface RenderBlock {
         }
 
         @Override
-        public void draw(GuiGraphicsExtractor graphics, Minecraft minecraft, int x, int y) {
-            graphics.text(minecraft.font, this.text, x, y, this.color, true);
+        public void draw(GuiGraphics graphics, Minecraft minecraft, int x, int y) {
+            graphics.drawString(minecraft.font, this.text, x, y, this.color, true);
         }
 
         @Override

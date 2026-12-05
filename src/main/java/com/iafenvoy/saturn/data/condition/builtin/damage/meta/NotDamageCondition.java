@@ -4,7 +4,7 @@ import com.iafenvoy.saturn.data.condition.DamageCondition;
 import com.iafenvoy.saturn.data.context.condition.DamageConditionContext;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * Negates a nested damage condition.
@@ -15,12 +15,12 @@ public record NotDamageCondition(DamageCondition condition) implements DamageCon
     ).apply(i, NotDamageCondition::new));
 
     @Override
-    public boolean test(@NonNull DamageConditionContext ctx) {
+    public boolean test(@NotNull DamageConditionContext ctx) {
         return !this.condition.test(ctx.source(), ctx.amount(), ctx);
     }
 
     @Override
-    public @NonNull MapCodec<NotDamageCondition> codec() {
+    public @NotNull MapCodec<NotDamageCondition> codec() {
         return CODEC;
     }
 }

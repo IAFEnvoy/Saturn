@@ -9,9 +9,10 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.Holder;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import org.jetbrains.annotations.Nullable;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 import java.util.Optional;
 import java.util.UUID;
@@ -29,7 +30,7 @@ public record AbilityStorageTargetCondition(Holder<Ability> ability, boolean loc
     ).apply(i, AbilityStorageTargetCondition::new));
 
     @Override
-    public boolean test(@NonNull EntityConditionContext ctx) {
+    public boolean test(@NotNull EntityConditionContext ctx) {
         AbilityStorageReading reading = AbilityStorageReading.of(ctx.entity(), this.ability);
         if (reading.declared(TargetLockDataStorage.class).isEmpty()) return false;
         Optional<String> target = reading.stored(TargetLockDataStorage.class).flatMap(TargetLockDataStorage::target);
@@ -38,7 +39,8 @@ public record AbilityStorageTargetCondition(Holder<Ability> ability, boolean loc
         // A distance can only be asked of a target that is stored and still in the level.
         UUID targetId = parse(target.orElse(null));
         if (targetId == null) return false;
-        Entity lockedEntity = ctx.entity().level().getEntity(targetId);
+        if (!(ctx.entity().level() instanceof ServerLevel level)) return false;
+        Entity lockedEntity = level.getEntity(targetId);
         if (lockedEntity == null) return false;
         double distance = this.maxDistance.get().evaluate(ctx.formula());
         return Double.isFinite(distance) && distance >= 0.0D && ctx.entity().distanceTo(lockedEntity) <= distance;
@@ -55,7 +57,7 @@ public record AbilityStorageTargetCondition(Holder<Ability> ability, boolean loc
     }
 
     @Override
-    public @NonNull MapCodec<AbilityStorageTargetCondition> codec() {
+    public @NotNull MapCodec<AbilityStorageTargetCondition> codec() {
         return CODEC;
     }
 }

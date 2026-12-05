@@ -5,18 +5,18 @@ import com.iafenvoy.saturn.data.context.condition.EntityConditionContext;
 import com.iafenvoy.saturn.util.math.Comparison;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.world.entity.player.Player;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 public record ExperiencePointsCondition(Comparison comparison) implements EntityCondition {
     public static final MapCodec<ExperiencePointsCondition> CODEC = Comparison.CODEC.xmap(ExperiencePointsCondition::new, ExperiencePointsCondition::comparison);
 
     @Override
-    public boolean test(@NonNull EntityConditionContext ctx) {
+    public boolean test(@NotNull EntityConditionContext ctx) {
         return ctx.entity() instanceof Player player && this.comparison.compare(player.totalExperience);
     }
 
     @Override
-    public @NonNull MapCodec<ExperiencePointsCondition> codec() {
+    public @NotNull MapCodec<ExperiencePointsCondition> codec() {
         return CODEC;
     }
 }

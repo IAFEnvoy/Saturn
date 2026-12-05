@@ -12,9 +12,9 @@ import com.iafenvoy.saturn.runtime.resulting.failures.AbilityFailure;
 import com.iafenvoy.saturn.util.OptionalBoolean;
 import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -39,12 +39,12 @@ public final class WheelService {
         return submitted == null || submitted < 0 || submitted > MAX_ARMED ? OptionalInt.empty() : OptionalInt.of(submitted);
     }
 
-    public static boolean trigger(ServerPlayer player, @Nullable WheelSource source, @Nullable WheelEntryKind kind, @Nullable Identifier id) {
+    public static boolean trigger(ServerPlayer player, @Nullable WheelSource source, @Nullable WheelEntryKind kind, @Nullable ResourceLocation id) {
         return trigger(player, source, kind, id, Optional.empty());
     }
 
     public static boolean trigger(ServerPlayer player, @Nullable WheelSource source, @Nullable WheelEntryKind kind,
-                                  @Nullable Identifier id, Optional<Boolean> enabled) {
+                                  @Nullable ResourceLocation id, Optional<Boolean> enabled) {
         if (source == null || kind == null || id == null) return false;
         if (!kind.exists(player.level().registryAccess(), id) || !WheelSources.offers(player, source, kind, id)) {
             player.sendSystemMessage(Component.translatable("actionbar.saturn.wheel.stale_entry"), true);
@@ -53,13 +53,13 @@ public final class WheelService {
         return enabled.map(aBoolean -> kind.directed(player, source, id, aBoolean)).orElseGet(() -> kind.trigger(player, source, id));
     }
 
-    public static boolean press(ServerPlayer player, WheelSource source, Identifier id) {
+    public static boolean press(ServerPlayer player, WheelSource source, ResourceLocation id) {
         Holder<Ability> ability = SaturnDatapackRegistries.holder(player.registryAccess(), SaturnResourceKeys.ABILITY, id).orElse(null);
         if (!AbilityActivationService.togglable(ability)) return refuse(player, AbilityFailure.UNAVAILABLE.message());
         return activate(player, source, ability);
     }
 
-    public static boolean directed(ServerPlayer player, WheelSource source, Identifier id, boolean wanted) {
+    public static boolean directed(ServerPlayer player, WheelSource source, ResourceLocation id, boolean wanted) {
         Holder<Ability> ability = SaturnDatapackRegistries.holder(player.registryAccess(), SaturnResourceKeys.ABILITY, id).orElse(null);
         if (!AbilityActivationService.togglable(ability) || !player.getData(SaturnAttachments.ABILITY_HOLDER).has(ability))
             return refuse(player, AbilityFailure.NOT_GRANTED.message());

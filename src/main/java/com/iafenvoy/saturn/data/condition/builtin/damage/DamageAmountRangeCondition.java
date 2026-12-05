@@ -6,7 +6,7 @@ import com.iafenvoy.saturn.util.formula.FormulaContext;
 import com.iafenvoy.saturn.util.formula.NumberProvider;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 public record DamageAmountRangeCondition(NumberProvider min, NumberProvider max) implements DamageCondition {
     public static final MapCodec<DamageAmountRangeCondition> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
@@ -15,7 +15,7 @@ public record DamageAmountRangeCondition(NumberProvider min, NumberProvider max)
     ).apply(i, DamageAmountRangeCondition::new));
 
     @Override
-    public boolean test(@NonNull DamageConditionContext ctx) {
+    public boolean test(@NotNull DamageConditionContext ctx) {
         FormulaContext context = ctx.formula();
         double min = this.min.evaluate(context);
         double max = this.max.evaluate(context);
@@ -23,7 +23,7 @@ public record DamageAmountRangeCondition(NumberProvider min, NumberProvider max)
     }
 
     @Override
-    public @NonNull MapCodec<DamageAmountRangeCondition> codec() {
+    public @NotNull MapCodec<DamageAmountRangeCondition> codec() {
         return CODEC;
     }
 }

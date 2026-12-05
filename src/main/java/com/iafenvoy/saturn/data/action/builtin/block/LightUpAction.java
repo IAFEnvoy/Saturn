@@ -6,7 +6,7 @@ import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * Sets a block's vanilla {@code lit} property when it has one.
@@ -16,7 +16,7 @@ public enum LightUpAction implements BlockAction {
     public static final MapCodec<LightUpAction> CODEC = MapCodec.unit(INSTANCE);
 
     @Override
-    public void execute(@NonNull BlockActionContext ctx) {
+    public void execute(@NotNull BlockActionContext ctx) {
         BlockPos pos = ctx.pos();
         BlockState state = ctx.level().getBlockState(pos);
         if (state.hasProperty(BlockStateProperties.LIT) && !state.getValue(BlockStateProperties.LIT))
@@ -24,7 +24,7 @@ public enum LightUpAction implements BlockAction {
     }
 
     @Override
-    public @NonNull MapCodec<LightUpAction> codec() {
+    public @NotNull MapCodec<LightUpAction> codec() {
         return CODEC;
     }
 }

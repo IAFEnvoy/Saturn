@@ -7,7 +7,7 @@ import com.iafenvoy.saturn.util.codec.MiscCodecs;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.server.level.ServerPlayer;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
 
@@ -21,13 +21,13 @@ public record ResetStatAction(List<StatReference> stats) implements EntityAction
     }
 
     @Override
-    public void execute(@NonNull EntityActionContext ctx) {
+    public void execute(@NotNull EntityActionContext ctx) {
         if (ctx.entity() instanceof ServerPlayer player)
             for (StatReference stat : this.stats) stat.resolve().ifPresent(player::resetStat);
     }
 
     @Override
-    public @NonNull MapCodec<ResetStatAction> codec() {
+    public @NotNull MapCodec<ResetStatAction> codec() {
         return CODEC;
     }
 }

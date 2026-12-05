@@ -31,6 +31,6 @@ public enum ExperienceGetter implements EntityValueGetter<PlayerViewData.Experie
     @Override
     public ViewValue<PlayerViewData.Experience> readSaved(SavedPlayerViewContext context) {
         return GetterSupport.saved(context.player(), "XpLevel", data -> new PlayerViewData.Experience(
-                data.getInt("XpLevel").orElseThrow(), data.getInt("XpTotal").orElseThrow(), data.getDouble("XpP").orElseThrow()));
+                GetterSupport.getInt(data, "XpLevel"), GetterSupport.getInt(data, "XpTotal"), GetterSupport.getDouble(data, "XpP")));
     }
 }

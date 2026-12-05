@@ -3,7 +3,7 @@ package com.iafenvoy.saturn.runtime.wheel;
 import com.mojang.serialization.Codec;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -41,7 +41,7 @@ public record WheelLayout(List<WheelSlot> slots) {
     }
 
     @Override
-    public @NonNull String toString() {
+    public @NotNull String toString() {
         return "WheelLayout[configured=" + (SLOTS - this.slots.stream().filter(WheelSlot::isEmpty).count()) + "/" + SLOTS + "]";
     }
 }

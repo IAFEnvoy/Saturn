@@ -1,6 +1,6 @@
 package com.iafenvoy.saturn.runtime.resulting;
 
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 import java.util.Optional;
 
@@ -8,7 +8,7 @@ import java.util.Optional;
  * A refusal that also names the resource it was about. The reason stays the same constant, so a caller that only
  * wants to know why reads it exactly like a plain constant.
  */
-public record LocatedFailure(Failure reason, Identifier id) implements Failure {
+public record LocatedFailure(Failure reason, ResourceLocation id) implements Failure {
     @Override
     public String name() {
         return this.reason.name();
@@ -20,7 +20,7 @@ public record LocatedFailure(Failure reason, Identifier id) implements Failure {
     }
 
     @Override
-    public Optional<Identifier> resource() {
+    public Optional<ResourceLocation> resource() {
         return Optional.of(this.id);
     }
 }

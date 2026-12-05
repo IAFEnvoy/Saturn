@@ -7,7 +7,7 @@ import com.iafenvoy.saturn.util.math.Comparison;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.world.entity.Entity;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 public record RidingRecursiveCondition(BiEntityCondition biEntityCondition,
                                        Comparison comparison) implements EntityCondition {
@@ -17,7 +17,7 @@ public record RidingRecursiveCondition(BiEntityCondition biEntityCondition,
     ).apply(i, RidingRecursiveCondition::new));
 
     @Override
-    public boolean test(@NonNull EntityConditionContext ctx) {
+    public boolean test(@NotNull EntityConditionContext ctx) {
         Entity entity = ctx.entity();
         int matches = 0;
         for (Entity vehicle = entity.getVehicle(); vehicle != null; vehicle = vehicle.getVehicle()) {
@@ -28,7 +28,7 @@ public record RidingRecursiveCondition(BiEntityCondition biEntityCondition,
     }
 
     @Override
-    public @NonNull MapCodec<RidingRecursiveCondition> codec() {
+    public @NotNull MapCodec<RidingRecursiveCondition> codec() {
         return CODEC;
     }
 }

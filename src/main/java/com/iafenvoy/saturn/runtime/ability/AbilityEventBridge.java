@@ -34,7 +34,7 @@ import com.iafenvoy.saturn.util.formula.FormulaContext;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Holder.Reference;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -51,7 +51,7 @@ import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerChangedDimensionEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock;
-import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
+import net.neoforged.neoforge.event.level.BlockEvent.BreakEvent;
 
 import java.util.*;
 import java.util.function.Consumer;
@@ -94,21 +94,21 @@ public final class AbilityEventBridge {
     public static void onLivingDamage(LivingDamageEvent.Post event) {
         LivingEntity entity = event.getEntity();
         if (entity.level().isClientSide()) return;
-        FormulaContext context = FormulaContext.of(entity, Map.of("damage", (double) event.getInflictedDamage())).withTarget(event.getSource().getEntity());
+        FormulaContext context = FormulaContext.of(entity, Map.of("damage", (double) event.getNewDamage())).withTarget(event.getSource().getEntity());
         dispatch(TriggerSignals.HURT, entity, context, triggerContext -> triggerContext.damageSource(event.getSource()).target(event.getSource().getEntity())
-                .set("damage", (double) event.getInflictedDamage()));
+                .set("damage", (double) event.getNewDamage()));
     }
 
     // HUD resources are part of the player's visible baseline state, so they are created on the first tick rather
     // than the first time something spends one.
     private static void tickResources(LivingEntity entity) {
-        try (ProfilerScope _ = ServerProfiling.scope(SaturnProfilerSources.RESOURCE)) {
+        try (ProfilerScope scope = ServerProfiling.scope(SaturnProfilerSources.RESOURCE)) {
             initializeHudResources(entity, entity.getData(SaturnAttachments.RESOURCE_HOLDER));
         }
     }
 
     private static void tickSignals(LivingEntity entity) {
-        try (ProfilerScope _ = ServerProfiling.scope(SaturnProfilerSources.TRIGGER)) {
+        try (ProfilerScope scope = ServerProfiling.scope(SaturnProfilerSources.TRIGGER)) {
             dispatch(TriggerSignals.TICK, entity, FormulaContext.of(entity));
         }
     }
@@ -116,7 +116,7 @@ public final class AbilityEventBridge {
     // Additional equipment is reconciled on a slow cadence, so the index follows it here rather than as a side
     // effect of the next publication.
     private static void tickEquipment(LivingEntity entity) {
-        try (ProfilerScope _ = ServerProfiling.scope(SaturnProfilerSources.ABILITY_RECONCILE)) {
+        try (ProfilerScope scope = ServerProfiling.scope(SaturnProfilerSources.ABILITY_RECONCILE)) {
             if (entity.level().getGameTime() % 20L != 0L) return;
             if (syncEquippedAbilities(entity, entity.getData(SaturnAttachments.ABILITY_HOLDER)))
                 rebuildTriggerSubscriptions(entity);
@@ -124,7 +124,7 @@ public final class AbilityEventBridge {
     }
 
     private static void tickLifecycle(LivingEntity entity) {
-        try (ProfilerScope _ = ServerProfiling.scope(SaturnProfilerSources.ABILITY)) {
+        try (ProfilerScope scope = ServerProfiling.scope(SaturnProfilerSources.ABILITY)) {
             tickAbilities(entity, entity.getData(SaturnAttachments.ABILITY_HOLDER),
                     entity.getData(SaturnAttachments.RESOURCE_HOLDER), entity.level().getGameTime());
         }
@@ -132,7 +132,7 @@ public final class AbilityEventBridge {
 
     private static void tickCasts(LivingEntity entity) {
         if (!entity.isAlive()) return;
-        try (ProfilerScope _ = ServerProfiling.scope(SaturnProfilerSources.ABILITY_CAST)) {
+        try (ProfilerScope scope = ServerProfiling.scope(SaturnProfilerSources.ABILITY_CAST)) {
             finishDueCasts(entity, entity.getData(SaturnAttachments.ABILITY_HOLDER),
                     entity.getData(SaturnAttachments.RESOURCE_HOLDER), entity.level().getGameTime());
         }
@@ -140,7 +140,7 @@ public final class AbilityEventBridge {
 
     private static void tickChannel(LivingEntity entity) {
         if (!entity.isAlive()) return;
-        try (ProfilerScope _ = ServerProfiling.scope(SaturnProfilerSources.ABILITY_CHANNEL)) {
+        try (ProfilerScope scope = ServerProfiling.scope(SaturnProfilerSources.ABILITY_CHANNEL)) {
             AbilityAttachment abilities = entity.getData(SaturnAttachments.ABILITY_HOLDER);
             abilities.channelledAbility().ifPresent(ability -> AbilityService.tickChannel(ability, entity, abilities,
                     entity.getData(SaturnAttachments.RESOURCE_HOLDER), entity.level().getGameTime(), FormulaContext.of(entity)));
@@ -224,7 +224,7 @@ public final class AbilityEventBridge {
     }
 
     @SubscribeEvent
-    public static void onBlockBreak(BreakBlockEvent event) {
+    public static void onBlockBreak(BreakEvent event) {
         if (event.getLevel().isClientSide()) return;
         dispatch(TriggerSignals.BLOCK_BREAK, event.getPlayer(), blockContext(event.getPlayer(), event.getPos()),
                 triggerContext -> triggerContext.position(event.getPos())
@@ -238,8 +238,8 @@ public final class AbilityEventBridge {
         AbilityAttachment holder = entity.getData(SaturnAttachments.ABILITY_HOLDER);
         // Each stack is named by its own source: revoking under the incoming item's id would leave everything the
         // outgoing item granted in the ledger.
-        Identifier from = Sources.equipment(event.getSlot(), event.getFrom());
-        Identifier to = Sources.equipment(event.getSlot(), event.getTo());
+        ResourceLocation from = Sources.equipment(event.getSlot(), event.getFrom());
+        ResourceLocation to = Sources.equipment(event.getSlot(), event.getTo());
         boolean changed = holder.reconcileSource(to, itemAbilities(entity, event.getTo()));
         if (!from.equals(to)) changed |= holder.reconcileSource(from, List.of());
         if (changed) rebuildTriggerSubscriptions(entity);
@@ -320,19 +320,19 @@ public final class AbilityEventBridge {
         return changed;
     }
 
-    private static void dispatch(Identifier signalType, LivingEntity entity, FormulaContext context) {
+    private static void dispatch(ResourceLocation signalType, LivingEntity entity, FormulaContext context) {
         dispatch(signalType, entity, context, ignored -> {
         });
     }
 
-    private static void dispatch(Identifier signalType, LivingEntity entity, FormulaContext context,
+    private static void dispatch(ResourceLocation signalType, LivingEntity entity, FormulaContext context,
                                  Consumer<TriggerContext> enrich) {
         TriggerPublishing.publish(signalType, entity, context, enrich);
     }
 
     // Intentionally idempotent, and can be called after datapack reloads or source reconciliation.
     public static void rebuildTriggerSubscriptions(LivingEntity entity) {
-        try (ProfilerScope _ = ServerProfiling.scope(SaturnProfilerSources.ABILITY_RECONCILE)) {
+        try (ProfilerScope scope = ServerProfiling.scope(SaturnProfilerSources.ABILITY_RECONCILE)) {
             if (entity.level().isClientSide()) return;
             syncAbilitySubscriptions(entity);
         }
@@ -346,7 +346,7 @@ public final class AbilityEventBridge {
             Ability definition = ability.value();
             if (!(definition.type() instanceof TriggerSource source)) continue;
             // The subscription identity is this module's own index key, so it stays the ability's id.
-            Identifier abilityId = HolderHelper.id(ability);
+            ResourceLocation abilityId = HolderHelper.id(ability);
             int triggerIndex = 0;
             for (Trigger trigger : source.triggers()) {
                 String identity = abilityId + "/" + triggerIndex++;
@@ -378,6 +378,6 @@ public final class AbilityEventBridge {
         }
     }
 
-    private record DispatchKey(UUID entity, Identifier ability) {
+    private record DispatchKey(UUID entity, ResourceLocation ability) {
     }
 }

@@ -5,7 +5,7 @@ import com.iafenvoy.saturn.data.action.EntityAction;
 import com.iafenvoy.saturn.data.context.action.EntityActionContext;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * Runs a block action at the block the activation happens in - the acting entity's own, or the place an item
@@ -15,12 +15,12 @@ public record BlockActionAction(BlockAction action) implements EntityAction {
     public static final MapCodec<BlockActionAction> CODEC = BlockAction.CODEC.fieldOf("action").xmap(BlockActionAction::new, BlockActionAction::action);
 
     @Override
-    public void execute(@NonNull EntityActionContext ctx) {
+    public void execute(@NotNull EntityActionContext ctx) {
         this.action.execute(ctx.entity().level(), BlockPos.containing(ctx.position()), ctx);
     }
 
     @Override
-    public @NonNull MapCodec<BlockActionAction> codec() {
+    public @NotNull MapCodec<BlockActionAction> codec() {
         return CODEC;
     }
 }

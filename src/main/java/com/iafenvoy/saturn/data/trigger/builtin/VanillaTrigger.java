@@ -6,8 +6,8 @@ import com.iafenvoy.saturn.data.trigger.TriggerSignal;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.advancements.CriterionTriggerInstance;
-import net.minecraft.advancements.criterion.SimpleCriterionTrigger.SimpleInstance;
-import net.minecraft.resources.Identifier;
+import net.minecraft.advancements.critereon.SimpleCriterionTrigger.SimpleInstance;
+import net.minecraft.resources.ResourceLocation;
 
 /**
  * A trigger that hands its decision to one of vanilla's own criterion instances, reconstructing the arguments
@@ -16,12 +16,12 @@ import net.minecraft.resources.Identifier;
  * @param <T> the vanilla instance type this trigger decodes
  */
 public final class VanillaTrigger<T extends CriterionTriggerInstance> implements Trigger {
-    private final Identifier signalType;
+    private final ResourceLocation signalType;
     private final Codec<T> vanilla;
     private final T instance;
     private final Matcher<T> matcher;
 
-    private VanillaTrigger(Identifier signalType, Codec<T> vanilla, T instance, Matcher<T> matcher) {
+    private VanillaTrigger(ResourceLocation signalType, Codec<T> vanilla, T instance, Matcher<T> matcher) {
         this.signalType = signalType;
         this.vanilla = vanilla;
         this.instance = instance;
@@ -29,7 +29,7 @@ public final class VanillaTrigger<T extends CriterionTriggerInstance> implements
     }
 
     // A dispatched trigger decodes its fields from the same object that names its type, hence a map codec.
-    public static <T extends CriterionTriggerInstance> MapCodec<VanillaTrigger<T>> mapCodec(Identifier signalType, Codec<T> vanilla, Matcher<T> matcher) {
+    public static <T extends CriterionTriggerInstance> MapCodec<VanillaTrigger<T>> mapCodec(ResourceLocation signalType, Codec<T> vanilla, Matcher<T> matcher) {
         return MapCodec.assumeMapUnsafe(vanilla.xmap(
                 instance -> new VanillaTrigger<>(signalType, vanilla, instance, matcher),
                 VanillaTrigger::instance));
@@ -41,7 +41,7 @@ public final class VanillaTrigger<T extends CriterionTriggerInstance> implements
     }
 
     @Override
-    public Identifier signalType() {
+    public ResourceLocation signalType() {
         return this.signalType;
     }
 

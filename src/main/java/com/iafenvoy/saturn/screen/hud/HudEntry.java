@@ -1,7 +1,7 @@
 package com.iafenvoy.saturn.screen.hud;
 
 import net.minecraft.client.DeltaTracker;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 
 import java.util.List;
 
@@ -30,7 +30,7 @@ public interface HudEntry {
     }
 
     // Every frame outside the edit screen; while editing, only for the entry the placeholders draw over.
-    void render(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker);
+    void render(GuiGraphics graphics, DeltaTracker deltaTracker);
 
     // The window anchor this element is bound to right now, and the point of its own rectangle the stored offset
     // is measured to. The editor rebinds it while the element is dragged across an anchor.

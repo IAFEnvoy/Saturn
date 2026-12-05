@@ -66,7 +66,7 @@ public abstract class RegistryCache<T> implements Supplier<T> {
     @SubscribeEvent
     public static void onTagsUpdated(TagsUpdatedEvent event) {
         if (!event.shouldUpdateStaticData()) return;
-        RegistryAccess access = event.getRegistries();
+        RegistryAccess access = event.getRegistryAccess();
         CACHES.forEach(x -> x.rebuild(access));
     }
 

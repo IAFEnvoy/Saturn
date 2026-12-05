@@ -6,6 +6,7 @@ import com.iafenvoy.saturn.util.codec.CollectionCodecs;
 import com.iafenvoy.saturn.util.codec.MiscStreamCodecs;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import io.netty.buffer.ByteBuf;
 import it.unimi.dsi.fastutil.booleans.BooleanList;
 import it.unimi.dsi.fastutil.longs.LongList;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -57,15 +58,29 @@ public record ProfilerWindowSnapshot(long generation, long version, List<Profile
                 CollectionCodecs.booleans(Profiler.WINDOW_TICKS).fieldOf("complete").forGetter(Producer::complete),
                 Codec.LONG.fieldOf("discarded_spans").forGetter(Producer::discardedSpans)
         ).apply(instance, Producer::new));
-        public static final StreamCodec<RegistryFriendlyByteBuf, Producer> STREAM_CODEC = StreamCodec.composite(
-                ByteBufCodecs.VAR_LONG, Producer::id,
-                ByteBufCodecs.STRING_UTF8, Producer::name,
-                ByteBufCodecs.VAR_LONG, Producer::firstTick,
-                ByteBufCodecs.registry(SaturnResourceKeys.PROFILER_SOURCE).apply(ByteBufCodecs.list(ProfilerSource.MAX_SOURCES)), Producer::sources,
-                MiscStreamCodecs.longMatrix(Profiler.WINDOW_TICKS, MAX_COLUMNS), Producer::samples,
-                MiscStreamCodecs.booleans(Profiler.WINDOW_TICKS), Producer::complete,
-                ByteBufCodecs.VAR_LONG, Producer::discardedSpans,
-                Producer::new);
+        private static final StreamCodec<RegistryFriendlyByteBuf, List<ProfilerSource>> SOURCE_LIST =
+                ByteBufCodecs.registry(SaturnResourceKeys.PROFILER_SOURCE).apply(ByteBufCodecs.list(ProfilerSource.MAX_SOURCES));
+        private static final StreamCodec<ByteBuf, List<LongList>> SAMPLE_COLUMNS = MiscStreamCodecs.longMatrix(Profiler.WINDOW_TICKS, MAX_COLUMNS);
+        private static final StreamCodec<ByteBuf, BooleanList> COMPLETE_COLUMNS = MiscStreamCodecs.booleans(Profiler.WINDOW_TICKS);
+        // Vanilla's composite stops at six components; this row has seven, so it is written field by field.
+        public static final StreamCodec<RegistryFriendlyByteBuf, Producer> STREAM_CODEC = StreamCodec.of(
+                (buf, producer) -> {
+                    ByteBufCodecs.VAR_LONG.encode(buf, producer.id());
+                    ByteBufCodecs.STRING_UTF8.encode(buf, producer.name());
+                    ByteBufCodecs.VAR_LONG.encode(buf, producer.firstTick());
+                    SOURCE_LIST.encode(buf, producer.sources());
+                    SAMPLE_COLUMNS.encode(buf, producer.samples());
+                    COMPLETE_COLUMNS.encode(buf, producer.complete());
+                    ByteBufCodecs.VAR_LONG.encode(buf, producer.discardedSpans());
+                },
+                buf -> new Producer(
+                        ByteBufCodecs.VAR_LONG.decode(buf),
+                        ByteBufCodecs.STRING_UTF8.decode(buf),
+                        ByteBufCodecs.VAR_LONG.decode(buf),
+                        SOURCE_LIST.decode(buf),
+                        SAMPLE_COLUMNS.decode(buf),
+                        COMPLETE_COLUMNS.decode(buf),
+                        ByteBufCodecs.VAR_LONG.decode(buf)));
 
         // The rows arrive from a decoder as well as from the aggregator, so the shape a reader relies on is checked
         // once here instead of at every access.

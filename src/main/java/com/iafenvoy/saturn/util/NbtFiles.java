@@ -2,6 +2,7 @@ package com.iafenvoy.saturn.util;
 
 import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
+import net.minecraft.nbt.TagTypes;
 import net.minecraft.nbt.Tag;
 
 import java.io.*;
@@ -43,10 +44,17 @@ final class NbtFiles {
 
     private static Tag readTag(DataInputStream input, boolean legacy) throws IOException {
         Tag tag = legacy ? NbtIo.readAnyTag(input, NbtAccounter.unlimitedHeap())
-                : NbtIo.readUnnamedTag(input, NbtAccounter.unlimitedHeap());
+                : readUnnamedTag(input);
         // A wrong header can appear to parse successfully while leaving most of the document unread.
         if (input.read() != -1) throw new IOException("Trailing data after NBT root");
         return tag;
+    }
+
+    // 1.21.1 exposes no public unnamed-root reader, so the root type byte is read and let through the type table.
+    private static Tag readUnnamedTag(DataInputStream input) throws IOException {
+        int type = input.readUnsignedByte();
+        if (type == Tag.TAG_END) throw new IOException("Empty NBT root");
+        return TagTypes.getType(type).load(input, NbtAccounter.unlimitedHeap());
     }
 
     static void write(Tag tag, OutputStream stream, boolean compressed) throws IOException {

@@ -4,7 +4,7 @@ import com.google.common.collect.LinkedHashMultimap;
 import com.google.common.collect.SetMultimap;
 import com.iafenvoy.saturn.util.codec.CollectionCodecs;
 import com.mojang.serialization.Codec;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 import java.util.*;
 import java.util.Map.Entry;
@@ -15,24 +15,24 @@ import java.util.Map.Entry;
  * means the same thing in both. Iteration order is first-held order, which keeps snapshots stable.
  */
 public final class SourceLedger<K> {
-    private final SetMultimap<K, Identifier> sources = LinkedHashMultimap.create();
+    private final SetMultimap<K, ResourceLocation> sources = LinkedHashMultimap.create();
 
     public SourceLedger() {
     }
 
-    public SourceLedger(Map<K, List<Identifier>> snapshot) {
+    public SourceLedger(Map<K, List<ResourceLocation>> snapshot) {
         snapshot.forEach(this.sources::putAll);
     }
 
     public static <K> Codec<SourceLedger<K>> codec(Codec<K> keyCodec) {
-        return CollectionCodecs.map(keyCodec, Identifier.CODEC.listOf()).xmap(SourceLedger::new, SourceLedger::snapshot);
+        return CollectionCodecs.map(keyCodec, ResourceLocation.CODEC.listOf()).xmap(SourceLedger::new, SourceLedger::snapshot);
     }
 
     public Set<K> keys() {
         return Set.copyOf(this.sources.keySet());
     }
 
-    public Set<Identifier> of(K key) {
+    public Set<ResourceLocation> of(K key) {
         return Set.copyOf(this.sources.get(key));
     }
 
@@ -40,15 +40,15 @@ public final class SourceLedger<K> {
         return this.sources.containsKey(key);
     }
 
-    public boolean holds(K key, Identifier source) {
+    public boolean holds(K key, ResourceLocation source) {
         return this.sources.containsEntry(key, source);
     }
 
-    public boolean heldBy(Identifier source) {
+    public boolean heldBy(ResourceLocation source) {
         return this.sources.containsValue(source);
     }
 
-    public Set<K> keysHeldBy(Identifier source) {
+    public Set<K> keysHeldBy(ResourceLocation source) {
         Set<K> keys = new LinkedHashSet<>();
         this.sources.asMap().forEach((key, values) -> {
             if (values.contains(source)) keys.add(key);
@@ -56,11 +56,11 @@ public final class SourceLedger<K> {
         return keys;
     }
 
-    public Set<Identifier> allSources() {
+    public Set<ResourceLocation> allSources() {
         return new LinkedHashSet<>(this.sources.values());
     }
 
-    public Set<Entry<K, Identifier>> entries() {
+    public Set<Entry<K, ResourceLocation>> entries() {
         return new LinkedHashSet<>(this.sources.entries());
     }
 
@@ -69,12 +69,12 @@ public final class SourceLedger<K> {
     }
 
     // Returns whether the source was added, i.e. it was not already holding that key.
-    public boolean grant(K key, Identifier source) {
+    public boolean grant(K key, ResourceLocation source) {
         return this.sources.put(key, source);
     }
 
     // Returns whether it was holding the key; the caller asks {@link #holds} whether that was the last source.
-    public boolean revoke(K key, Identifier source) {
+    public boolean revoke(K key, ResourceLocation source) {
         return this.sources.remove(key, source);
     }
 
@@ -83,13 +83,13 @@ public final class SourceLedger<K> {
     }
 
     // Replaces one source's whole contribution: release what it no longer wants, grant what it wants and lacks.
-    public boolean reconcile(Identifier source, Collection<K> desired) {
+    public boolean reconcile(ResourceLocation source, Collection<K> desired) {
         return this.reconcile(source, desired, new ArrayList<>());
     }
 
     // The same, reporting the keys this source released into {@code released}: a caller holding state per key has
     // to know which ones lost a source, since only it can tell whether that was the last one.
-    public boolean reconcile(Identifier source, Collection<K> desired, Collection<K> released) {
+    public boolean reconcile(ResourceLocation source, Collection<K> desired, Collection<K> released) {
         Set<K> wanted = new LinkedHashSet<>(desired);
         List<K> previous = new ArrayList<>();
         this.sources.asMap().forEach((key, values) -> {
@@ -110,8 +110,8 @@ public final class SourceLedger<K> {
         return new SourceLedger<>(this.snapshot());
     }
 
-    public Map<K, List<Identifier>> snapshot() {
-        Map<K, List<Identifier>> snapshot = new LinkedHashMap<>();
+    public Map<K, List<ResourceLocation>> snapshot() {
+        Map<K, List<ResourceLocation>> snapshot = new LinkedHashMap<>();
         this.sources.asMap().forEach((key, values) -> snapshot.put(key, List.copyOf(values)));
         return snapshot;
     }

@@ -34,6 +34,6 @@ public enum AbsorptionGetter implements EntityValueGetter<Double> {
 
     @Override
     public ViewValue<Double> readSaved(SavedPlayerViewContext context) {
-        return GetterSupport.saved(context.player(), "AbsorptionAmount", data -> data.getDouble("AbsorptionAmount").orElseThrow());
+        return GetterSupport.saved(context.player(), "AbsorptionAmount", data -> GetterSupport.getDouble(data, "AbsorptionAmount"));
     }
 }

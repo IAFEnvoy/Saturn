@@ -8,21 +8,21 @@ import com.iafenvoy.saturn.data.trigger.TriggerSignal;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 /**
  * A trigger matcher whose decision is a server script callback, published by a pack with
  * {@code SaturnTriggers.publish}. The signal field is required because the dispatcher indexes subscriptions by it.
  */
-public record JsTrigger(Identifier signal, String id, JsonObject params) implements Trigger {
+public record JsTrigger(ResourceLocation signal, String id, JsonObject params) implements Trigger {
     public static final MapCodec<JsTrigger> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
-            Identifier.CODEC.fieldOf("signal").forGetter(JsTrigger::signal),
+            ResourceLocation.CODEC.fieldOf("signal").forGetter(JsTrigger::signal),
             Codec.STRING.fieldOf("id").forGetter(JsTrigger::id),
             SaturnJsCodecs.PARAMS.optionalFieldOf("params", new JsonObject()).forGetter(JsTrigger::params)
     ).apply(i, JsTrigger::new));
 
     @Override
-    public Identifier signalType() {
+    public ResourceLocation signalType() {
         return this.signal;
     }
 

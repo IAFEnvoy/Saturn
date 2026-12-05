@@ -23,7 +23,7 @@ import net.minecraft.commands.arguments.ResourceArgument;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Holder.Reference;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -44,7 +44,7 @@ import static net.minecraft.commands.Commands.literal;
  */
 public final class AbilityCommand {
     // Recorded as the source of what the command grants, in the same shape the other modules use.
-    private static final Identifier SOURCE = Identifier.fromNamespaceAndPath(Saturn.MOD_ID, "command");
+    private static final ResourceLocation SOURCE = ResourceLocation.fromNamespaceAndPath(Saturn.MOD_ID, "command");
 
     private AbilityCommand() {
     }
@@ -93,7 +93,7 @@ public final class AbilityCommand {
         for (Holder<Ability> ability : abilities.sources().keys()) {
             Component name = DefinitionText.nameOrId(ability);
             Component from = Component.literal(abilities.sources().of(ability).stream()
-                    .map(Identifier::toString).sorted().reduce((a, b) -> a + ", " + b).orElse("-"));
+                    .map(ResourceLocation::toString).sorted().reduce((a, b) -> a + ", " + b).orElse("-"));
             source.sendSuccess(() -> Component.translatable("command.saturn.ability.list.line", name, from), false);
         }
         return 1;

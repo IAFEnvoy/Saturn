@@ -1,7 +1,7 @@
 package com.iafenvoy.saturn.runtime.resulting;
 
 import com.mojang.datafixers.util.Either;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -29,7 +29,7 @@ public sealed interface Result<T> permits Result.SuccessResult, Result.FailureRe
         return new FailureResult<>(failure);
     }
 
-    static <T> Result<T> failure(@NotNull Failure failure, @Nullable Identifier resource) {
+    static <T> Result<T> failure(@NotNull Failure failure, @Nullable ResourceLocation resource) {
         return new FailureResult<>(resource == null ? failure : failure.withResource(resource));
     }
 

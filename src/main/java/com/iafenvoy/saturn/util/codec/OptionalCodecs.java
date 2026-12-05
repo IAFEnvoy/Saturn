@@ -4,7 +4,6 @@ import com.iafenvoy.saturn.util.OptionalBoolean;
 import com.iafenvoy.saturn.util.OptionalFloat;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
-import net.minecraft.util.ExtraCodecs;
 
 import java.util.Optional;
 import java.util.OptionalDouble;
@@ -41,11 +40,11 @@ public final class OptionalCodecs {
     }
 
     public static MapCodec<OptionalInt> rgbColorCodec(String name) {
-        return packInt(ExtraCodecs.STRING_RGB_COLOR.optionalFieldOf(name));
+        return packInt(MiscCodecs.RGB_COLOR.optionalFieldOf(name));
     }
 
     public static MapCodec<OptionalInt> argbColorCodec(String name) {
-        return packInt(ExtraCodecs.STRING_ARGB_COLOR.optionalFieldOf(name));
+        return packInt(MiscCodecs.ARGB_COLOR.optionalFieldOf(name));
     }
 
     private static MapCodec<OptionalInt> packInt(MapCodec<Optional<Integer>> codec) {

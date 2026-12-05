@@ -11,7 +11,7 @@ import com.iafenvoy.saturn.util.math.Shape;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 public record AreaOfEffectAction(NumberProvider radius, BiEntityAction biEntityAction,
                                  BiEntityCondition biEntityCondition, boolean includeTarget) implements EntityAction {
@@ -23,12 +23,12 @@ public record AreaOfEffectAction(NumberProvider radius, BiEntityAction biEntityA
     ).apply(i, AreaOfEffectAction::new));
 
     @Override
-    public void execute(@NonNull EntityActionContext ctx) {
+    public void execute(@NotNull EntityActionContext ctx) {
         new RegionApplyAction(this.radius, Shape.SPHERE, this.biEntityAction, this.biEntityCondition, this.includeTarget).execute(ctx);
     }
 
     @Override
-    public @NonNull MapCodec<AreaOfEffectAction> codec() {
+    public @NotNull MapCodec<AreaOfEffectAction> codec() {
         return CODEC;
     }
 }

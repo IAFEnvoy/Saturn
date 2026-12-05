@@ -2,8 +2,9 @@ package com.iafenvoy.saturn.screen.information;
 
 import com.iafenvoy.saturn.data.information.InformationGroup;
 import com.iafenvoy.saturn.data.information.model.InformationDocument;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.Holder;
 import net.minecraft.network.chat.CommonComponents;
@@ -60,20 +61,21 @@ public final class PlayerInformationScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void render(@NotNull GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        this.renderBackground(graphics, mouseX, mouseY, partialTick);
         graphics.fill(12, 28, this.width - 12, this.height - 36, 0xCC10151D);
-        graphics.centeredText(this.font, this.title, this.width / 2, 12, 0xFFFFFFFF);
+        graphics.drawCenteredString(this.font, this.title, this.width / 2, 12, 0xFFFFFFFF);
         graphics.enableScissor(16, 32, this.width - 16, this.height - 40);
         for (int index = 0; index < this.lines.size(); index++) {
             int y = 34 + index * 13 - this.scroll;
             if (y + 13 < 32 || y > this.height - 40) continue;
             Line line = this.lines.get(index);
-            graphics.text(this.font, line.text, 24, y, line.color);
+            graphics.drawString(this.font, line.text, 24, y, line.color);
             if (mouseX >= 16 && mouseX < this.width - 16 && mouseY >= Math.max(32, y) && mouseY < Math.min(this.height - 40, y + 13))
-                line.tooltip.ifPresent(tooltip -> graphics.setTooltipForNextFrame(this.font, tooltip, mouseX, mouseY));
+                line.tooltip.ifPresent(tooltip -> graphics.renderTooltip(this.font, tooltip, mouseX, mouseY));
         }
         graphics.disableScissor();
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        for (Renderable renderable : this.renderables) renderable.render(graphics, mouseX, mouseY, partialTick);
     }
 
     @Override

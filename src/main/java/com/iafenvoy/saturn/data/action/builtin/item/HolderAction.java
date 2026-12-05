@@ -5,7 +5,7 @@ import com.iafenvoy.saturn.data.action.ItemAction;
 import com.iafenvoy.saturn.data.context.action.ItemActionContext;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 public record HolderAction(EntityAction action) implements ItemAction {
     public static final MapCodec<HolderAction> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
@@ -13,12 +13,12 @@ public record HolderAction(EntityAction action) implements ItemAction {
     ).apply(i, HolderAction::new));
 
     @Override
-    public void execute(@NonNull ItemActionContext ctx) {
+    public void execute(@NotNull ItemActionContext ctx) {
         this.action.execute(ctx.holder(), ctx);
     }
 
     @Override
-    public @NonNull MapCodec<HolderAction> codec() {
+    public @NotNull MapCodec<HolderAction> codec() {
         return CODEC;
     }
 }

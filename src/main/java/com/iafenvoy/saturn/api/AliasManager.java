@@ -1,6 +1,6 @@
 package com.iafenvoy.saturn.api;
 
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 import java.util.Optional;
 
@@ -24,10 +24,10 @@ public interface AliasManager {
      *                  {@link com.iafenvoy.saturn.registry.SaturnAliases#add(String)}
      * @param id        the id the entry is registered under, always in {@code saturn}
      */
-    Optional<Identifier> alias(String namespace, Identifier id);
+    Optional<ResourceLocation> alias(String namespace, ResourceLocation id);
 
     /**
      * The shape of the split itself: the same path, in the content mod's namespace.
      */
-    AliasManager SAME_PATH = (namespace, id) -> Optional.of(Identifier.fromNamespaceAndPath(namespace, id.getPath()));
+    AliasManager SAME_PATH = (namespace, id) -> Optional.of(ResourceLocation.fromNamespaceAndPath(namespace, id.getPath()));
 }

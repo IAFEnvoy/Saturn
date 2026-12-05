@@ -9,7 +9,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 import java.util.Locale;
 import java.util.Optional;
@@ -28,13 +28,13 @@ public record PlaySoundAction(SoundEvent sound, Optional<SoundSource> category, 
     ).apply(i, PlaySoundAction::new));
 
     @Override
-    public void execute(@NonNull EntityActionContext ctx) {
+    public void execute(@NotNull EntityActionContext ctx) {
         Entity entity = ctx.entity();
         entity.level().playSound(null, ctx.position().x, ctx.position().y, ctx.position().z, this.sound, this.category.orElse(entity.getSoundSource()), this.volume, this.pitch);
     }
 
     @Override
-    public @NonNull MapCodec<PlaySoundAction> codec() {
+    public @NotNull MapCodec<PlaySoundAction> codec() {
         return CODEC;
     }
 }

@@ -5,8 +5,8 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.Identifier;
-import org.jspecify.annotations.NonNull;
+import net.minecraft.resources.ResourceLocation;
+import org.jetbrains.annotations.NotNull;
 
 import java.util.Optional;
 
@@ -17,13 +17,13 @@ import java.util.Optional;
  * cell holds is not this channel's business; a trigger names the source and the entry.
  */
 public record WheelSelectionC2SPayload(Optional<Integer> armed) implements CustomPacketPayload {
-    public static final Type<WheelSelectionC2SPayload> TYPE = new Type<>(Identifier.fromNamespaceAndPath(Saturn.MOD_ID, "wheel_selection_c2s"));
+    public static final Type<WheelSelectionC2SPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Saturn.MOD_ID, "wheel_selection_c2s"));
     public static final StreamCodec<RegistryFriendlyByteBuf, WheelSelectionC2SPayload> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.optional(ByteBufCodecs.VAR_INT), WheelSelectionC2SPayload::armed,
             WheelSelectionC2SPayload::new);
 
     @Override
-    public @NonNull Type<WheelSelectionC2SPayload> type() {
+    public @NotNull Type<WheelSelectionC2SPayload> type() {
         return TYPE;
     }
 }

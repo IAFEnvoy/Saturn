@@ -7,7 +7,7 @@ import com.iafenvoy.saturn.data.information.model.ViewValue;
 import com.iafenvoy.saturn.registry.SaturnRegistries;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 
 import java.util.List;
@@ -27,8 +27,8 @@ public interface EntityValueGetter<T> {
         return 1;
     }
 
-    default Identifier type() {
-        Identifier id = SaturnRegistries.ENTITY_VALUE_GETTER.getKey(this.codec());
+    default ResourceLocation type() {
+        ResourceLocation id = SaturnRegistries.ENTITY_VALUE_GETTER.getKey(this.codec());
         if (id == null) throw new IllegalArgumentException("Unregistered entity value getter codec");
         return id;
     }

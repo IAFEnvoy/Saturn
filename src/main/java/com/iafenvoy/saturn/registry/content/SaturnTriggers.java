@@ -9,8 +9,8 @@ import com.iafenvoy.saturn.registry.SaturnRegistries;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.advancements.CriterionTriggerInstance;
-import net.minecraft.advancements.criterion.*;
-import net.minecraft.resources.Identifier;
+import net.minecraft.advancements.critereon.*;
+import net.minecraft.resources.ResourceLocation;
 import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -73,7 +73,7 @@ public final class SaturnTriggers {
 
     // The type name is derived from the signal and the payload codec is vanilla's own instance codec, so the
     // arguments a definition writes can never disagree with the trigger they mirror.
-    private static <T extends CriterionTriggerInstance> void port(Identifier signal, Codec<T> codec, Matcher<T> matcher) {
+    private static <T extends CriterionTriggerInstance> void port(ResourceLocation signal, Codec<T> codec, Matcher<T> matcher) {
         REGISTRY.register(signal.getPath(), () -> VanillaTrigger.mapCodec(signal, codec, matcher));
     }
 

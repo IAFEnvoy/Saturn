@@ -11,16 +11,16 @@ import com.iafenvoy.saturn.registry.SaturnAttachments;
 import com.iafenvoy.saturn.runtime.ability.AbilityActivationService;
 import com.iafenvoy.saturn.runtime.wheel.*;
 import net.minecraft.core.Holder;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.client.network.ClientPacketDistributor;
-import org.jspecify.annotations.Nullable;
+import net.neoforged.neoforge.network.PacketDistributor;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
 
 public final class WheelContent {
-    private static final Map<Identifier, WheelEntryProvider> PROVIDERS = new LinkedHashMap<>();
+    private static final Map<ResourceLocation, WheelEntryProvider> PROVIDERS = new LinkedHashMap<>();
 
     static {
         register(WheelEntryKinds.ABILITY, new WheelEntryProvider() {
@@ -43,7 +43,7 @@ public final class WheelContent {
         PROVIDERS.putIfAbsent(kind.id(), provider);
     }
 
-    private static synchronized Map<Identifier, WheelEntryProvider> providers() {
+    private static synchronized Map<ResourceLocation, WheelEntryProvider> providers() {
         return new LinkedHashMap<>(PROVIDERS);
     }
 
@@ -93,7 +93,7 @@ public final class WheelContent {
     }
 
     public static void save(WheelLayout layout) {
-        ClientPacketDistributor.sendToServer(new WheelLayoutC2SPayload(layout));
+        PacketDistributor.sendToServer(new WheelLayoutC2SPayload(layout));
         WheelSelectionSync.republish();
     }
 }

@@ -10,8 +10,6 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.network.chat.Component;
-import net.minecraft.server.permissions.Permissions;
-import net.neoforged.fml.common.EventBusSubscriber;
 
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -27,7 +25,6 @@ import static net.minecraft.commands.Commands.literal;
  * read where they are produced. A dependent mod that wants a graphical view of them reads
  * {@link ServerProfiling#snapshot} itself and sends whatever it likes over its own network.
  */
-@EventBusSubscriber
 public final class ProfilerCommand {
     private ProfilerCommand() {
     }
@@ -36,7 +33,7 @@ public final class ProfilerCommand {
         LiteralArgumentBuilder<CommandSourceStack> statusNode = literal("status")
                 .executes(ctx -> status(ctx.getSource(), ""))
                 .then(argument("sources", StringArgumentType.greedyString())
-                        .suggests((_, builder) -> {
+                        .suggests((context, builder) -> {
                             String remaining = builder.getRemaining();
                             int offset = remaining.lastIndexOf(' ') + 1;
                             return SharedSuggestionProvider.suggest(ProfilerSource.all().stream().map(ProfilerSource::path),
@@ -50,7 +47,7 @@ public final class ProfilerCommand {
     }
 
     private static boolean mayView(CommandSourceStack source) {
-        return source.permissions().hasPermission(Permissions.COMMANDS_ADMIN);
+        return source.hasPermission(3);
     }
 
     private static int toggle(CommandSourceStack source, boolean enabled) {

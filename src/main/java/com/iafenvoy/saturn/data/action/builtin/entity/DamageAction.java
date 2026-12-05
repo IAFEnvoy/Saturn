@@ -10,7 +10,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 public record DamageAction(Holder<DamageType> damageType, NumberProvider amount) implements EntityAction {
     public static final MapCodec<DamageAction> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
@@ -19,14 +19,14 @@ public record DamageAction(Holder<DamageType> damageType, NumberProvider amount)
     ).apply(i, DamageAction::new));
 
     @Override
-    public void execute(@NonNull EntityActionContext ctx) {
+    public void execute(@NotNull EntityActionContext ctx) {
         double amount = MiscUtil.positive(this.amount.evaluate(ctx.formula()));
         if (amount > 0 && ctx.entity().level() instanceof ServerLevel level)
-            ctx.entity().hurtServer(level, new DamageSource(this.damageType), (float) amount);
+            ctx.entity().hurt(new DamageSource(this.damageType), (float) amount);
     }
 
     @Override
-    public @NonNull MapCodec<DamageAction> codec() {
+    public @NotNull MapCodec<DamageAction> codec() {
         return CODEC;
     }
 }

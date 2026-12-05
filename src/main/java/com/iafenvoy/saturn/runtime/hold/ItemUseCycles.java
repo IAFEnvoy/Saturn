@@ -5,11 +5,12 @@ import com.iafenvoy.saturn.event.ResolveItemUseCycleEvent;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Equipable;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.ItemUseAnimation;
-import net.minecraft.world.item.equipment.Equippable;
+import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.level.Level;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -78,10 +79,9 @@ public final class ItemUseCycles {
     }
 
     private static boolean hasNativeUseComponent(ItemStack stack) {
-        if (stack.has(DataComponents.CONSUMABLE) || stack.has(DataComponents.BLOCKS_ATTACKS)
-                || stack.has(DataComponents.KINETIC_WEAPON)) return true;
-        Equippable equippable = stack.get(DataComponents.EQUIPPABLE);
-        return equippable != null && equippable.swappable();
+        // 1.21.1 has no consumable or equippable data component: a food component is the component-driven edible,
+        // and an Equipable item swaps itself into its slot when used.
+        return stack.has(DataComponents.FOOD) || stack.getItem() instanceof Equipable;
     }
 
     @Nullable
@@ -97,18 +97,22 @@ public final class ItemUseCycles {
         return session == null ? null : session.cycle;
     }
 
-    public static InteractionResult use(Player holder, InteractionHand hand, Supplier<InteractionResult> nativeUse) {
+    public static InteractionResultHolder<ItemStack> use(Player holder, InteractionHand hand, Supplier<InteractionResultHolder<ItemStack>> nativeUse) {
         Session session = sessions(holder).get(holder);
         if (session == null || session.started) return nativeUse.get();
         ItemStack before = holder.getItemInHand(hand).copy();
         try {
-            InteractionResult result = nativeUse.get();
-            if (result != InteractionResult.PASS || holder.isUsingItem() || sessions(holder).get(holder) != session
+            InteractionResultHolder<ItemStack> result = nativeUse.get();
+            if (result.getResult() != InteractionResult.PASS || holder.isUsingItem() || sessions(holder).get(holder) != session
                     || !ItemStack.matches(before, holder.getItemInHand(hand))) {
                 close(holder, session);
                 return result;
             }
-            return Objects.requireNonNullElse(start(holder, hand), result);
+            InteractionResult started = start(holder, hand);
+            if (started == null) return result;
+            return started == InteractionResult.FAIL
+                    ? InteractionResultHolder.fail(holder.getItemInHand(hand))
+                    : InteractionResultHolder.consume(holder.getItemInHand(hand));
         } catch (RuntimeException | Error failure) {
             close(holder, session);
             throw failure;
@@ -163,8 +167,8 @@ public final class ItemUseCycles {
         return session;
     }
 
-    public static ItemUseAnimation animation(ItemStack stack, ItemUseAnimation nativeAnimation) {
-        if (nativeAnimation != ItemUseAnimation.NONE) return nativeAnimation;
+    public static UseAnim animation(ItemStack stack, UseAnim nativeAnimation) {
+        if (nativeAnimation != UseAnim.NONE) return nativeAnimation;
         Session session = STACKS.get(stack);
         LivingEntity holder = session == null ? null : session.holder.get();
         return holder != null && matching(holder, stack) == session ? session.cycle.animation() : nativeAnimation;
@@ -203,7 +207,7 @@ public final class ItemUseCycles {
         if (session != null && session.started)
             return session.completed && session.cycle.isConsumption()
                     && ItemStack.isSameItemSameComponents(original, session.finishedStack);
-        return original.has(DataComponents.CONSUMABLE);
+        return original.has(DataComponents.FOOD);
     }
 
     @Nullable

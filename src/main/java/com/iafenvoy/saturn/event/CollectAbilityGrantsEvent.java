@@ -8,7 +8,7 @@ import com.iafenvoy.saturn.registry.SaturnResourceKeys;
 import com.iafenvoy.saturn.util.codec.RegistryCodecs;
 import com.mojang.datafixers.util.Either;
 import net.minecraft.core.Holder;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.LivingEntity;
 import net.neoforged.neoforge.event.entity.living.LivingEvent;
@@ -21,28 +21,28 @@ import java.util.List;
  * grant set to this collector until it is withdrawn. Independent grants must use different source ids.
  */
 public final class CollectAbilityGrantsEvent extends LivingEvent {
-    private final SetMultimap<Identifier, Holder<Ability>> desired = LinkedHashMultimap.create();
+    private final SetMultimap<ResourceLocation, Holder<Ability>> desired = LinkedHashMultimap.create();
 
     public CollectAbilityGrantsEvent(LivingEntity entity) {
         super(entity);
     }
 
-    public SetMultimap<Identifier, Holder<Ability>> getDesired() {
+    public SetMultimap<ResourceLocation, Holder<Ability>> getDesired() {
         return Multimaps.unmodifiableSetMultimap(this.desired);
     }
 
-    public void want(Identifier source, Holder<Ability> ability) {
+    public void want(ResourceLocation source, Holder<Ability> ability) {
         this.desired.put(source, ability);
     }
 
     // A definition's own list, which may name ids or tags. The access is the caller's because the caller is the
     // one that holds it: a grant is rebuilt from inside the listener, which already has the body being asked about.
-    public void want(Identifier source, List<Either<Holder<Ability>, TagKey<Ability>>> values) {
+    public void want(ResourceLocation source, List<Either<Holder<Ability>, TagKey<Ability>>> values) {
         RegistryCodecs.resolve(values, this.getEntity().registryAccess(), SaturnResourceKeys.ABILITY).forEach(ability -> this.want(source, ability));
     }
 
     // A list already resolved by the owner, such as the cumulative unlocks of a reached level.
-    public void wantResolved(Identifier source, List<Holder<Ability>> abilities) {
+    public void wantResolved(ResourceLocation source, List<Holder<Ability>> abilities) {
         abilities.forEach(ability -> this.want(source, ability));
     }
 }

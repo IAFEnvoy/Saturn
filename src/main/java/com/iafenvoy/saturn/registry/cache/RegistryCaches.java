@@ -4,7 +4,7 @@ import com.iafenvoy.saturn.data.resource.Resource;
 import com.iafenvoy.saturn.data.trigger.TriggerRule;
 import com.iafenvoy.saturn.registry.SaturnResourceKeys;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 
 import java.util.List;
@@ -22,7 +22,7 @@ public final class RegistryCaches {
     public static final FormulaNameCache<Attribute> ATTRIBUTE_NAMES = new FormulaNameCache<>(Registries.ATTRIBUTE, "attribute");
     public static final FormulaNameCache<Resource> RESOURCE_NAMES = new FormulaNameCache<>(SaturnResourceKeys.RESOURCE, "resource");
     // The rules one signal reaches, indexed once per rebuild: publishing a signal is one map lookup.
-    public static final ReverseMappingListCache<Identifier, TriggerRule> TRIGGER_RULES_BY_SIGNAL = new ReverseMappingListCache<>(SaturnResourceKeys.TRIGGER, rule -> List.of(rule.value().trigger().signalType()));
+    public static final ReverseMappingListCache<ResourceLocation, TriggerRule> TRIGGER_RULES_BY_SIGNAL = new ReverseMappingListCache<>(SaturnResourceKeys.TRIGGER, rule -> List.of(rule.value().trigger().signalType()));
 
     public static void init() {
     }

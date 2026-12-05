@@ -9,7 +9,7 @@ import net.minecraft.world.item.BoneMealItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.LevelEvent;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * Applies bone meal to the selected block.
@@ -18,7 +18,7 @@ public record BonemealAction(boolean effect) implements BlockAction {
     public static final MapCodec<BonemealAction> CODEC = Codec.BOOL.optionalFieldOf("effect", true).xmap(BonemealAction::new, BonemealAction::effect);
 
     @Override
-    public void execute(@NonNull BlockActionContext ctx) {
+    public void execute(@NotNull BlockActionContext ctx) {
         Level level = ctx.level();
         BlockPos pos = ctx.pos();
         if (BoneMealItem.applyBonemeal(ItemStack.EMPTY, level, pos, null) && this.effect && !level.isClientSide())
@@ -26,7 +26,7 @@ public record BonemealAction(boolean effect) implements BlockAction {
     }
 
     @Override
-    public @NonNull MapCodec<BonemealAction> codec() {
+    public @NotNull MapCodec<BonemealAction> codec() {
         return CODEC;
     }
 }

@@ -22,12 +22,15 @@ import com.mojang.serialization.JsonOps;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.Registry;
+import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerPlayer;
@@ -48,7 +51,9 @@ import java.util.UUID;
 /**
  * Query registration, parameter identity, live/saved capture and detached evaluation in the real game.
  */
-final class EntityValueGetterTests {
+@GameTestHolder("saturn")
+@PrefixGameTestTemplate(false)
+public final class EntityValueGetterTests {
     private static final TestGetter CUSTOM = new TestGetter(42, Mode.NORMAL);
     private static final TestGetter OTHER = new TestGetter(13, Mode.NORMAL);
     private static final TestGetter BROKEN = new TestGetter(0, Mode.FAIL);
@@ -62,21 +67,22 @@ final class EntityValueGetterTests {
         getters.register(bus);
     }
 
-    static void registry(GameTestHelper helper) {
+    @GameTest(template = "gametest/empty", timeoutTicks = 200)
+    public static void registry(GameTestHelper helper) {
         helper.assertValueEqual(SaturnEntityValueGetters.REGISTRY.getEntries().size(), 26, "22 unit getters and 4 parameterized getters registered");
         RegistryOps<JsonElement> ops = helper.getLevel().registryAccess().createSerializationContext(JsonOps.INSTANCE);
-        AttributeGetter query = new AttributeGetter(Identifier.parse("minecraft:max_health"), AttributeGetter.Value.BASE);
+        AttributeGetter query = new AttributeGetter(ResourceLocation.parse("minecraft:generic.max_health"), AttributeGetter.Value.BASE);
         helper.assertValueEqual(EntityValueGetter.CODEC.parse(ops, EntityValueGetter.CODEC.encodeStart(ops, query).getOrThrow()).getOrThrow(), query,
                 "getter parameters survive dispatch codec");
         helper.assertTrue(EntityValueGetter.CODEC.parse(ops, JsonParser.parseString("{\"type\":\"absent:getter\"}")).isError(), "unknown getter type is a codec error");
-        helper.assertTrue(EntityValueGetter.CODEC.parse(ops, JsonParser.parseString("{\"type\":\"saturn:attribute\",\"attribute\":\"minecraft:max_health\",\"value\":\"wrong\"}")).isError(),
+        helper.assertTrue(EntityValueGetter.CODEC.parse(ops, JsonParser.parseString("{\"type\":\"saturn:attribute\",\"attribute\":\"minecraft:generic.max_health\",\"value\":\"wrong\"}")).isError(),
                 "invalid enum value is a codec error");
         helper.assertTrue(EntityValueGetter.CODEC.parse(ops, JsonParser.parseString("{\"type\":\"saturn:attribute\"}")).isError(), "required getter argument enforced");
         helper.assertTrue(EntityValueGetters.defaults(ops).stream().noneMatch(getter -> getter instanceof AttributeGetter || getter instanceof TestGetter),
                 "parameterized getters are captured when configured");
         boolean frozen = false;
         try {
-            Registry.register(SaturnRegistries.ENTITY_VALUE_GETTER, Identifier.parse("saturn:gametest/late"), TestGetter.CODEC);
+            Registry.register(SaturnRegistries.ENTITY_VALUE_GETTER, ResourceLocation.parse("saturn:gametest/late"), TestGetter.CODEC);
         } catch (IllegalStateException expected) {
             frozen = true;
         }
@@ -84,7 +90,8 @@ final class EntityValueGetterTests {
         helper.succeed();
     }
 
-    static void live(GameTestHelper helper) {
+    @GameTest(template = "gametest/empty", timeoutTicks = 200)
+    public static void live(GameTestHelper helper) {
         ServerPlayer player = new ServerPlayer(helper.getLevel().getServer(), helper.getLevel(),
                 new GameProfile(UUID.randomUUID(), "SaturnGetterTest"), ClientInformation.createDefault());
         player.setHealth(7);
@@ -93,7 +100,7 @@ final class EntityValueGetterTests {
         Optional<AbilityAttachment> abilities = player.getExistingData(SaturnAttachments.ABILITY_HOLDER);
         AttributeInstance attribute = Objects.requireNonNull(player.getAttribute(Attributes.MAX_HEALTH));
         attribute.setBaseValue(20);
-        attribute.addPermanentModifier(new AttributeModifier(Identifier.parse("saturn:gametest/bonus"), 4, AttributeModifier.Operation.ADD_VALUE));
+        attribute.addPermanentModifier(new AttributeModifier(ResourceLocation.parse("saturn:gametest/bonus"), 4, AttributeModifier.Operation.ADD_VALUE));
         PlayerViewMeta meta = meta(player.getUUID());
         PlayerViewSnapshot view = PlayerViews.parse(player, meta, List.of(CUSTOM, OTHER, BROKEN));
         helper.assertValueEqual(view.read(EntityValueGetters.HEALTH).value().orElseThrow(), 7.0, "live health getter");
@@ -102,8 +109,8 @@ final class EntityValueGetterTests {
         helper.assertValueEqual(view.read(CUSTOM).value().orElseThrow(), 42, "requested parameter query captured");
         helper.assertValueEqual(view.read(OTHER).value().orElseThrow(), 13, "different parameters do not share snapshot entry");
         helper.assertValueEqual(view.read(BROKEN).missingReason().orElseThrow(), MissingReason.INVALID, "getter failure isolated");
-        AttributeGetter base = new AttributeGetter(Identifier.parse("minecraft:max_health"), AttributeGetter.Value.BASE);
-        AttributeGetter effective = new AttributeGetter(Identifier.parse("minecraft:max_health"), AttributeGetter.Value.EFFECTIVE);
+        AttributeGetter base = new AttributeGetter(ResourceLocation.parse("minecraft:generic.max_health"), AttributeGetter.Value.BASE);
+        AttributeGetter effective = new AttributeGetter(ResourceLocation.parse("minecraft:generic.max_health"), AttributeGetter.Value.EFFECTIVE);
         helper.assertValueEqual(view.read(base).value().orElseThrow(), 20.0, "attribute query projects base from saved complete attributes");
         helper.assertValueEqual(view.read(effective).value().orElseThrow(), 24.0, "attribute query projects effective value by id");
         helper.assertValueEqual(player.getExistingData(SaturnAttachments.RESOURCE_HOLDER), resources, "reading resources does not create attachment");
@@ -120,14 +127,15 @@ final class EntityValueGetterTests {
         helper.succeed();
     }
 
-    static void saved(GameTestHelper helper) {
+    @GameTest(template = "gametest/empty", timeoutTicks = 200)
+    public static void saved(GameTestHelper helper) {
         CompoundTag data = new CompoundTag();
         data.putFloat("Health", 6);
         data.putString("foodLevel", "broken");
         data.putInt("custom", 9);
         data.put("Inventory", new ListTag());
         CompoundTag attribute = new CompoundTag();
-        attribute.putString("id", "minecraft:max_health");
+        attribute.putString("id", "minecraft:generic.max_health");
         attribute.putDouble("base", 30);
         ListTag attributes = new ListTag();
         attributes.add(attribute);
@@ -140,8 +148,8 @@ final class EntityValueGetterTests {
         helper.assertValueEqual(view.read(BROKEN).missingReason().orElseThrow(), MissingReason.INVALID, "saved callback failure isolated");
         helper.assertValueEqual(view.read(EntityValueGetters.FOOD).missingReason().orElseThrow(), MissingReason.INVALID, "bad saved payload isolated");
         helper.assertTrue(!view.getterIds().contains(EntityValueGetters.PROFILE.type()), "host may supplement absent saved values");
-        AttributeGetter base = new AttributeGetter(Identifier.parse("minecraft:max_health"), AttributeGetter.Value.BASE);
-        AttributeGetter effective = new AttributeGetter(Identifier.parse("minecraft:max_health"), AttributeGetter.Value.EFFECTIVE);
+        AttributeGetter base = new AttributeGetter(ResourceLocation.parse("minecraft:generic.max_health"), AttributeGetter.Value.BASE);
+        AttributeGetter effective = new AttributeGetter(ResourceLocation.parse("minecraft:generic.max_health"), AttributeGetter.Value.EFFECTIVE);
         helper.assertValueEqual(view.read(base).value().orElseThrow(), 30.0, "attribute id query works on supplied NBT");
         helper.assertValueEqual(view.read(effective).missingReason().orElseThrow(), MissingReason.NOT_CAPTURED, "historical effective value not invented");
         RegistryOps<Tag> ops = context.registries().createSerializationContext(NbtOps.INSTANCE);
@@ -184,8 +192,8 @@ final class EntityValueGetterTests {
         @Override
         public ViewValue<Integer> readSaved(SavedPlayerViewContext context) {
             if (this.mode == Mode.FAIL) throw new IllegalStateException("Expected saved getter failure");
-            return context.player().getInt("custom").map(value -> ViewValue.known(value + this.amount, ValueOrigin.SAVED))
-                    .orElseGet(() -> ViewValue.missing(MissingReason.NOT_CAPTURED));
+            if (!context.player().contains("custom")) return ViewValue.missing(MissingReason.NOT_CAPTURED);
+            return ViewValue.known(context.player().getInt("custom") + this.amount, ValueOrigin.SAVED);
         }
     }
 

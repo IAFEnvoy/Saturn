@@ -11,7 +11,7 @@ import net.minecraft.world.level.ClipContext.Block;
 import net.minecraft.world.level.ClipContext.Fluid;
 import net.minecraft.world.phys.HitResult.Type;
 import net.minecraft.world.phys.Vec3;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 public record CanSeeCondition(Block shapeType, Fluid fluidHandling) implements BiEntityCondition {
     public static final MapCodec<CanSeeCondition> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
@@ -20,7 +20,7 @@ public record CanSeeCondition(Block shapeType, Fluid fluidHandling) implements B
     ).apply(i, CanSeeCondition::new));
 
     @Override
-    public boolean test(@NonNull BiEntityConditionContext ctx) {
+    public boolean test(@NotNull BiEntityConditionContext ctx) {
         Entity actor = ctx.actor();
         Entity target = ctx.target();
         if (actor.level() != target.level()) return false;
@@ -30,7 +30,7 @@ public record CanSeeCondition(Block shapeType, Fluid fluidHandling) implements B
     }
 
     @Override
-    public @NonNull MapCodec<CanSeeCondition> codec() {
+    public @NotNull MapCodec<CanSeeCondition> codec() {
         return CODEC;
     }
 }

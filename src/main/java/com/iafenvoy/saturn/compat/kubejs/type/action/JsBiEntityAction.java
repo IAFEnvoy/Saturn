@@ -8,7 +8,7 @@ import com.iafenvoy.saturn.data.context.action.BiEntityActionContext;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 public record JsBiEntityAction(String id, JsonObject params) implements BiEntityAction {
     public static final MapCodec<JsBiEntityAction> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
@@ -17,12 +17,12 @@ public record JsBiEntityAction(String id, JsonObject params) implements BiEntity
     ).apply(i, JsBiEntityAction::new));
 
     @Override
-    public void execute(@NonNull BiEntityActionContext context) {
+    public void execute(@NotNull BiEntityActionContext context) {
         SaturnJsActionCallbacks.executeBiEntity(this.id, context.actor(), context.target(), this.params, context.formula());
     }
 
     @Override
-    public @NonNull MapCodec<JsBiEntityAction> codec() {
+    public @NotNull MapCodec<JsBiEntityAction> codec() {
         return CODEC;
     }
 }

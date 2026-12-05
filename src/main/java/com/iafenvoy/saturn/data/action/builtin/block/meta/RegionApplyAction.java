@@ -8,7 +8,7 @@ import com.iafenvoy.saturn.util.formula.number.Constant;
 import com.iafenvoy.saturn.util.math.Shape;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 public record RegionApplyAction(NumberProvider radius, Shape shape, BlockAction blockAction,
                                 BlockCondition blockCondition) implements BlockAction {
@@ -20,14 +20,14 @@ public record RegionApplyAction(NumberProvider radius, Shape shape, BlockAction 
     ).apply(i, RegionApplyAction::new));
 
     @Override
-    public void execute(@NonNull BlockActionContext ctx) {
+    public void execute(@NotNull BlockActionContext ctx) {
         this.shape.blocks(ctx.pos(), this.radius.evaluate(ctx.formula()))
                 .filter(pos -> this.blockCondition.test(ctx.level(), pos, ctx))
                 .forEach(pos -> this.blockAction.execute(ctx.level(), pos, ctx.direction(), ctx));
     }
 
     @Override
-    public @NonNull MapCodec<RegionApplyAction> codec() {
+    public @NotNull MapCodec<RegionApplyAction> codec() {
         return CODEC;
     }
 }

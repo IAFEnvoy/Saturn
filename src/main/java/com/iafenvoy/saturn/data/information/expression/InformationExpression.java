@@ -9,7 +9,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.JsonOps;
 import com.mojang.serialization.MapCodec;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -36,8 +36,8 @@ public interface InformationExpression {
      */
     Set<EntityValueGetter<?>> getters();
 
-    default Set<Identifier> sourceFields() {
-        Set<Identifier> result = new HashSet<>();
+    default Set<ResourceLocation> sourceFields() {
+        Set<ResourceLocation> result = new HashSet<>();
         this.getters().forEach(getter -> result.addAll(EntityValueGetters.sources(getter)));
         return Set.copyOf(result);
     }

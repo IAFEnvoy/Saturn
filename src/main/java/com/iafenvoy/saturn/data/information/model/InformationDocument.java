@@ -4,7 +4,7 @@ import com.iafenvoy.saturn.data.information.InformationGroup;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.Holder;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 import java.util.List;
 import java.util.function.Predicate;
@@ -38,7 +38,7 @@ public record InformationDocument(List<InformationEntry> rows) {
         return new InformationDocument(this.rows.stream().filter(row -> row.importance() >= minimum).toList());
     }
 
-    public InformationDocument filter(Predicate<Identifier> allowedField) {
+    public InformationDocument filter(Predicate<ResourceLocation> allowedField) {
         return new InformationDocument(this.rows.stream()
                 .filter(row -> row.sourceFields().stream().allMatch(allowedField)).toList());
     }

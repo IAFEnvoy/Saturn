@@ -28,7 +28,7 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.contents.TranslatableContents;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.TagKey;
 
@@ -42,7 +42,7 @@ import java.util.stream.Stream;
 public final class PlayerViewVerification {
     private static int checks;
 
-    static void main(String[] args) {
+    public static void main(String[] args) {
         // Standalone fixtures populate native codec registries without bootstrapping the game.
         for (var entry : List.of(
                 Map.entry("abilities", EntityValueGetters.ABILITIES.codec()),
@@ -67,11 +67,11 @@ public final class PlayerViewVerification {
                 Map.entry("selected_slot", EntityValueGetters.SELECTED_SLOT.codec()),
                 Map.entry("statistics", EntityValueGetters.STATISTICS.codec()),
                 Map.entry("team", EntityValueGetters.TEAM.codec())))
-            Registry.register(SaturnRegistries.ENTITY_VALUE_GETTER, Identifier.fromNamespaceAndPath("saturn", entry.getKey()), entry.getValue());
-        Registry.register(SaturnRegistries.ENTITY_VALUE_GETTER, Identifier.parse("saturn:attribute"), AttributeGetter.CODEC);
-        Registry.register(SaturnRegistries.ENTITY_VALUE_GETTER, Identifier.parse("saturn:resource"), ResourceGetter.CODEC);
-        Registry.register(SaturnRegistries.ENTITY_VALUE_GETTER, Identifier.parse("saturn:effect"), EffectGetter.CODEC);
-        Registry.register(SaturnRegistries.ENTITY_VALUE_GETTER, Identifier.parse("saturn:score"), ScoreGetter.CODEC);
+            Registry.register(SaturnRegistries.ENTITY_VALUE_GETTER, ResourceLocation.fromNamespaceAndPath("saturn", entry.getKey()), entry.getValue());
+        Registry.register(SaturnRegistries.ENTITY_VALUE_GETTER, ResourceLocation.parse("saturn:attribute"), AttributeGetter.CODEC);
+        Registry.register(SaturnRegistries.ENTITY_VALUE_GETTER, ResourceLocation.parse("saturn:resource"), ResourceGetter.CODEC);
+        Registry.register(SaturnRegistries.ENTITY_VALUE_GETTER, ResourceLocation.parse("saturn:effect"), EffectGetter.CODEC);
+        Registry.register(SaturnRegistries.ENTITY_VALUE_GETTER, ResourceLocation.parse("saturn:score"), ScoreGetter.CODEC);
         snapshots();
         groups();
         importance();
@@ -90,9 +90,9 @@ public final class PlayerViewVerification {
         builder.put(EntityValueGetters.HEALTH, 0.0);
         original.putInt("n", 9);
         PlayerViewSnapshot view = builder.build();
-        check(view.read(mutable).value().orElseThrow().getInt("n").orElseThrow() == 7, "input data detached");
+        check(view.read(mutable).value().orElseThrow().getInt("n") == 7, "input data detached");
         view.read(mutable).value().orElseThrow().putInt("n", 99);
-        check(view.read(mutable).value().orElseThrow().getInt("n").orElseThrow() == 7, "read data detached");
+        check(view.read(mutable).value().orElseThrow().getInt("n") == 7, "read data detached");
         check(view.read(EntityValueGetters.HEALTH).isKnown() && view.read(EntityValueGetters.HEALTH).value().orElseThrow() == 0, "zero is known");
         check(view.read(EntityValueGetters.MAX_HEALTH).missingReason().orElseThrow() == MissingReason.NOT_CAPTURED, "missing is not zero");
         builder.put(EntityValueGetters.HEALTH, 20.0);
@@ -105,7 +105,7 @@ public final class PlayerViewVerification {
         PlayerViewSnapshot decoded = PlayerViewSnapshot.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow();
         JsonElement encoded = PlayerViewSnapshot.CODEC.encodeStart(JsonOps.INSTANCE, decoded).getOrThrow();
         check(encoded.getAsJsonObject().getAsJsonObject("fields").get("absent:field").equals(unknown), "unknown field preserved");
-        check(decoded.read(mutable).value().orElseThrow().getInt("n").orElseThrow() == 7, "JSON round trip");
+        check(decoded.read(mutable).value().orElseThrow().getInt("n") == 7, "JSON round trip");
         check(PlayerViewSnapshot.CODEC.parse(NbtOps.INSTANCE, PlayerViewSnapshot.CODEC.encodeStart(NbtOps.INSTANCE, decoded).getOrThrow())
                 .getOrThrow().read(EntityValueGetters.HEALTH).value().orElseThrow() == 0, "NBT round trip");
         json.getAsJsonObject("fields").getAsJsonObject("saturn:health").addProperty("schema", 2);
@@ -123,7 +123,7 @@ public final class PlayerViewVerification {
         PlayerViewItem item = PlayerViewItem.saved(itemData, RegistryAccess.EMPTY).orElseThrow();
         check(item.count() == 2 && item.id().toString().equals("absent:item"), "removed item keeps id and count");
         item.data().putInt("count", 99);
-        check(item.data().getInt("count").orElseThrow() == 2, "item data detached");
+        check(item.data().getInt("count") == 2, "item data detached");
         check(!meta("one").ref().equals(meta("two").ref()), "historical records have distinct identity");
     }
 
@@ -141,7 +141,7 @@ public final class PlayerViewVerification {
         Holder<InformationGroup> basic = registerGroup(groups, rows, "basic", 0, "health", "food", "hidden", "shared", "shared");
         Holder<InformationGroup> empty = registerGroup(groups, rows, "empty", 20);
         groups.freeze();
-        InformationContext context = new InformationContext("en_us", HolderLookup.Provider.create(Stream.of(rows, groups)));
+        InformationContext context = new InformationContext("en_us", HolderLookup.Provider.create(Stream.of(rows.asLookup(), groups.asLookup())));
         PlayerViewSnapshot view = PlayerViewSnapshot.builder(meta("one"), NbtOps.INSTANCE).build();
         InformationDocument all = PlayerInformation.collectAll(view, context);
         check(all.rows().stream().map(InformationEntry::id).toList().equals(List.of(id("health"), id("food"), id("shared"), id("realm"), id("no_groups"))), "registry groups and ungrouped rows ordered");
@@ -150,7 +150,7 @@ public final class PlayerViewVerification {
         check(all.groups().equals(List.of(basic, cultivation)), "document groups include only groups with visible rows");
         check(PlayerInformation.groups(view, context).equals(List.of(basic, cultivation, empty)), "registry group query includes empty groups");
         check(all.groups().getFirst() == basic, "collection reuses the registry group holder");
-        check(all.rows().getFirst().row() == rows.get(ResourceKey.create(SaturnResourceKeys.INFORMATION_ROW, id("health"))).orElseThrow(),
+        check(all.rows().getFirst().row() == rows.getHolder(ResourceKey.create(SaturnResourceKeys.INFORMATION_ROW, id("health"))).orElseThrow(),
                 "collection reuses the registry row holder");
         InformationValue number = new InformationValue.Number(7);
         check(InformationValue.CODEC.parse(JsonOps.INSTANCE, InformationValue.CODEC.encodeStart(JsonOps.INSTANCE, number)
@@ -199,7 +199,7 @@ public final class PlayerViewVerification {
         MappedRegistry<InformationGroup> groups = new MappedRegistry<>(SaturnResourceKeys.INFORMATION_GROUP, Lifecycle.stable());
         Holder<InformationGroup> group = registerGroup(groups, rows, "importance", 0, names);
         groups.freeze();
-        InformationContext context = new InformationContext("en_us", HolderLookup.Provider.create(Stream.of(rows, groups)));
+        InformationContext context = new InformationContext("en_us", HolderLookup.Provider.create(Stream.of(rows.asLookup(), groups.asLookup())));
         PlayerViewSnapshot.Builder builder = PlayerViewSnapshot.builder(meta("importance"), NbtOps.INSTANCE);
         builder.put(EntityValueGetters.HEALTH, 1.0);
         PlayerViewSnapshot view = builder.build();
@@ -228,10 +228,10 @@ public final class PlayerViewVerification {
     private static Holder<InformationGroup> registerGroup(MappedRegistry<InformationGroup> groups, MappedRegistry<InformationRow> rows,
                                                           String name, int order, String... members) {
         List<Either<Holder<InformationRow>, TagKey<InformationRow>>> references = Arrays.stream(members)
-                .map(member -> Either.<Holder<InformationRow>, TagKey<InformationRow>>left(rows.get(ResourceKey.create(SaturnResourceKeys.INFORMATION_ROW, id(member))).orElseThrow())).toList();
+                .map(member -> Either.<Holder<InformationRow>, TagKey<InformationRow>>left(rows.getHolder(ResourceKey.create(SaturnResourceKeys.INFORMATION_ROW, id(member))).orElseThrow())).toList();
         InformationGroup definition = new InformationGroup(Component.literal(name), order, references);
         Registry.register(groups, id(name), definition);
-        return groups.get(ResourceKey.create(SaturnResourceKeys.INFORMATION_GROUP, id(name))).orElseThrow();
+        return groups.getHolder(ResourceKey.create(SaturnResourceKeys.INFORMATION_GROUP, id(name))).orElseThrow();
     }
 
     private static void suppliedData() {
@@ -282,7 +282,7 @@ public final class PlayerViewVerification {
     }
 
     private static void queries() {
-        Identifier health = Identifier.parse("minecraft:max_health"), speed = Identifier.parse("minecraft:movement_speed");
+        ResourceLocation health = ResourceLocation.parse("minecraft:generic.max_health"), speed = ResourceLocation.parse("minecraft:generic.movement_speed");
         AttributeGetter baseHealth = new AttributeGetter(health, AttributeGetter.Value.BASE);
         AttributeGetter effectiveHealth = new AttributeGetter(health, AttributeGetter.Value.EFFECTIVE);
         AttributeGetter baseSpeed = new AttributeGetter(speed, AttributeGetter.Value.BASE);
@@ -313,9 +313,9 @@ public final class PlayerViewVerification {
                 "evaluation cache includes every getter argument");
         builder.missing(effectiveHealth, MissingReason.REDACTED);
         check(builder.build().read(effectiveHealth).missingReason().orElseThrow() == MissingReason.REDACTED, "explicit missing query blocks broader fallback");
-        PlayerViewSnapshot filtered = explicit.filter(id -> !id.equals(Identifier.parse("saturn:attributes")) && !id.equals(Identifier.parse("saturn:attribute")));
-        check(!filtered.read(baseHealth).isKnown() && !filtered.getterIds().contains(Identifier.parse("saturn:attribute")), "wire filtering removes parameterized queries and dependencies");
-        check(EntityValueGetters.sources(baseHealth).containsAll(Set.of(Identifier.parse("saturn:attribute"), Identifier.parse("saturn:attributes"))),
+        PlayerViewSnapshot filtered = explicit.filter(id -> !id.equals(ResourceLocation.parse("saturn:attributes")) && !id.equals(ResourceLocation.parse("saturn:attribute")));
+        check(!filtered.read(baseHealth).isKnown() && !filtered.getterIds().contains(ResourceLocation.parse("saturn:attribute")), "wire filtering removes parameterized queries and dependencies");
+        check(EntityValueGetters.sources(baseHealth).containsAll(Set.of(ResourceLocation.parse("saturn:attribute"), ResourceLocation.parse("saturn:attributes"))),
                 "query provenance includes broader source facts");
         JsonObject json = PlayerViewSnapshot.CODEC.encodeStart(JsonOps.INSTANCE, explicit).getOrThrow().getAsJsonObject();
         JsonElement unknown = JsonParser.parseString("""
@@ -338,7 +338,7 @@ public final class PlayerViewVerification {
     private static void contracts() {
         check(EntityValueGetter.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("{\"type\":\"absent:getter\"}")).isError(), "unknown getter type has no default fallback");
         EntityValueGetter<Integer> custom = register("owned", Codec.INT, context -> ViewValue.known(7, ValueOrigin.SAVED));
-        check(SaturnRegistries.ENTITY_VALUE_GETTER.getValue(custom.type()) == custom.codec() && EntityValueGetters.defaults(JsonOps.INSTANCE).contains(custom),
+        check(SaturnRegistries.ENTITY_VALUE_GETTER.get(custom.type()) == custom.codec() && EntityValueGetters.defaults(JsonOps.INSTANCE).contains(custom),
                 "native field registration is used by lookups and enumeration");
         EntityValueGetter<Integer> broken = register("broken_reader", Codec.INT, context -> {
             throw new IllegalStateException("Expected field failure");
@@ -428,8 +428,8 @@ public final class PlayerViewVerification {
                 PlayerViewMeta.SourceKind.ARCHIVE, Optional.of(100L), Optional.of(20L), 200L);
     }
 
-    private static Identifier id(String path) {
-        return Identifier.fromNamespaceAndPath("verification", path);
+    private static ResourceLocation id(String path) {
+        return ResourceLocation.fromNamespaceAndPath("verification", path);
     }
 
     private static void check(boolean condition, String name) {

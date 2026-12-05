@@ -10,7 +10,7 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.world.entity.SlotAccess;
 import net.minecraft.world.item.ItemStack;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
 
@@ -29,7 +29,7 @@ public record ModifyInventoryAction(ItemCondition itemCondition, ItemAction item
     }
 
     @Override
-    public void execute(@NonNull EntityActionContext ctx) {
+    public void execute(@NotNull EntityActionContext ctx) {
         if (ctx.entity().level().isClientSide()) return;
         int changed = 0;
         for (SlotAccess access : EntitySlots.select(ctx.entity(), this.slot)) {
@@ -43,7 +43,7 @@ public record ModifyInventoryAction(ItemCondition itemCondition, ItemAction item
     }
 
     @Override
-    public @NonNull MapCodec<ModifyInventoryAction> codec() {
+    public @NotNull MapCodec<ModifyInventoryAction> codec() {
         return CODEC;
     }
 }

@@ -9,8 +9,8 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
-import net.neoforged.neoforge.client.network.ClientPacketDistributor;
-import org.jspecify.annotations.Nullable;
+import net.neoforged.neoforge.network.PacketDistributor;
+import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
@@ -27,14 +27,8 @@ public final class KeyMappingHolder {
     private @Nullable ServerKey serverKey;
     private boolean pressed;
 
-    public KeyMappingHolder(String name, InputConstants.Type type, int value, KeyMapping.Category category) {
+    public KeyMappingHolder(String name, InputConstants.Type type, int value, String category) {
         this(new KeyMapping(name, type, value, category));
-    }
-
-    // The order is what a category sorts by: without it KeyMapping#compareTo uses the translated name, which
-    // puts "Slot 10" before "Slot 2".
-    public KeyMappingHolder(String name, InputConstants.Type type, int value, KeyMapping.Category category, int order) {
-        this(new KeyMapping(name, type, value, category, order));
     }
 
     public KeyMappingHolder(KeyMapping keyBinding) {
@@ -66,8 +60,8 @@ public final class KeyMappingHolder {
         if (value == InputConstants.UNKNOWN.getValue()) return false;
         Minecraft minecraft = Minecraft.getInstance();
         if (bound.getType() == InputConstants.Type.MOUSE)
-            return GLFW.glfwGetMouseButton(minecraft.getWindow().handle(), value) == GLFW.GLFW_PRESS;
-        return InputConstants.isKeyDown(minecraft.getWindow(), value);
+            return GLFW.glfwGetMouseButton(minecraft.getWindow().getWindow(), value) == GLFW.GLFW_PRESS;
+        return InputConstants.isKeyDown(minecraft.getWindow().getWindow(), value);
     }
 
     public boolean consumeClick() {
@@ -93,7 +87,7 @@ public final class KeyMappingHolder {
             this.callbacks.forEach(callback -> callback.accept(current));
             this.pressed = current;
             if (this.serverKey != null && Minecraft.getInstance().getConnection() != null)
-                ClientPacketDistributor.sendToServer(new KeybindChangeC2SPayload(this.serverKey, current));
+                PacketDistributor.sendToServer(new KeybindChangeC2SPayload(this.serverKey, current));
         }
     }
 

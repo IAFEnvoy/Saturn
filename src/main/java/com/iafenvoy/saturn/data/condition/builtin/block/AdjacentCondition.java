@@ -9,7 +9,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
 import net.minecraft.world.level.Level;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 public record AdjacentCondition(BlockCondition adjacentCondition, Comparison comparison) implements BlockCondition {
     public static final MapCodec<AdjacentCondition> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
@@ -18,7 +18,7 @@ public record AdjacentCondition(BlockCondition adjacentCondition, Comparison com
     ).apply(i, AdjacentCondition::new));
 
     @Override
-    public boolean test(@NonNull BlockConditionContext ctx) {
+    public boolean test(@NotNull BlockConditionContext ctx) {
         Level level = ctx.level();
         int matches = 0;
         for (Direction direction : Direction.values()) {
@@ -30,7 +30,7 @@ public record AdjacentCondition(BlockCondition adjacentCondition, Comparison com
     }
 
     @Override
-    public @NonNull MapCodec<AdjacentCondition> codec() {
+    public @NotNull MapCodec<AdjacentCondition> codec() {
         return CODEC;
     }
 }

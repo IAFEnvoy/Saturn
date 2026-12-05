@@ -7,7 +7,7 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 public record ChanceAction(ItemAction action, float chance, ItemAction failAction) implements ItemAction {
     public static final MapCodec<ChanceAction> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
@@ -17,7 +17,7 @@ public record ChanceAction(ItemAction action, float chance, ItemAction failActio
     ).apply(i, ChanceAction::new));
 
     @Override
-    public void execute(@NonNull ItemActionContext ctx) {
+    public void execute(@NotNull ItemActionContext ctx) {
         Entity holder = ctx.holder();
         ItemStack stack = ctx.stack();
         if (holder.getRandom().nextFloat() < this.chance) this.action.execute(holder, stack, ctx);
@@ -25,7 +25,7 @@ public record ChanceAction(ItemAction action, float chance, ItemAction failActio
     }
 
     @Override
-    public @NonNull MapCodec<ChanceAction> codec() {
+    public @NotNull MapCodec<ChanceAction> codec() {
         return CODEC;
     }
 }

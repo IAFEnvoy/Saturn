@@ -8,7 +8,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.Holder;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 public record AttributeCondition(Holder<Attribute> attribute, Comparison comparison) implements EntityCondition {
     public static final MapCodec<AttributeCondition> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
@@ -17,12 +17,12 @@ public record AttributeCondition(Holder<Attribute> attribute, Comparison compari
     ).apply(i, AttributeCondition::new));
 
     @Override
-    public boolean test(@NonNull EntityConditionContext ctx) {
+    public boolean test(@NotNull EntityConditionContext ctx) {
         return ctx.entity() instanceof LivingEntity living && this.comparison.compare(living.getAttributeValue(this.attribute));
     }
 
     @Override
-    public @NonNull MapCodec<AttributeCondition> codec() {
+    public @NotNull MapCodec<AttributeCondition> codec() {
         return CODEC;
     }
 }

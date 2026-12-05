@@ -30,6 +30,6 @@ public enum AirGetter implements EntityValueGetter<Integer> {
 
     @Override
     public ViewValue<Integer> readSaved(SavedPlayerViewContext context) {
-        return GetterSupport.saved(context.player(), "Air", data -> data.getInt("Air").orElseThrow());
+        return GetterSupport.saved(context.player(), "Air", data -> GetterSupport.getInt(data, "Air"));
     }
 }

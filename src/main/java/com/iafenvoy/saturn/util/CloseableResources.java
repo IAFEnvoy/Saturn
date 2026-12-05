@@ -1,6 +1,6 @@
 package com.iafenvoy.saturn.util;
 
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import java.util.Objects;

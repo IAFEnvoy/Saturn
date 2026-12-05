@@ -25,7 +25,7 @@ public final class SaturnItemConditions {
     public static final DeferredRegister<MapCodec<? extends ItemCondition>> REGISTRY = DeferredRegister.create(SaturnRegistries.ITEM_CONDITION_TYPE, Saturn.MOD_ID);
 
     static {
-        REGISTRY.register("smeltable", () -> SimpleConditions.createItem(ctx -> ctx.holder().level() instanceof ServerLevel level && level.recipeAccess().getRecipeFor(RecipeType.SMELTING, new SingleRecipeInput(ctx.stack()), level).isPresent()));
+        REGISTRY.register("smeltable", () -> SimpleConditions.createItem(ctx -> ctx.holder().level() instanceof ServerLevel level && level.getRecipeManager().getRecipeFor(RecipeType.SMELTING, new SingleRecipeInput(ctx.stack()), level).isPresent()));
         REGISTRY.register("block_item", () -> SimpleConditions.createItem(ctx -> ctx.stack().getItem() instanceof BlockItem));
         REGISTRY.register("empty", () -> SimpleConditions.createItem(ctx -> ctx.stack().isEmpty()));
         REGISTRY.register("enchantable", () -> SimpleConditions.createItem(ctx -> ctx.stack().isEnchantable()));

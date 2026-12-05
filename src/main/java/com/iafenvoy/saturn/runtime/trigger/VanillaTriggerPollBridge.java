@@ -51,7 +51,7 @@ public final class VanillaTriggerPollBridge {
 
     @SubscribeEvent
     public static void onPlayerTick(Post event) {
-        try (ProfilerScope _ = ServerProfiling.scope(SaturnProfilerSources.TRIGGER)) {
+        try (ProfilerScope scope = ServerProfiling.scope(SaturnProfilerSources.TRIGGER)) {
             if (!(event.getEntity() instanceof ServerPlayer player)) return;
             boolean enterBlock = TriggerDispatcher.hasListener(player.getUUID(), TriggerSignals.ENTER_BLOCK);
             boolean location = TriggerDispatcher.hasListener(player.getUUID(), TriggerSignals.LOCATION);
@@ -151,7 +151,7 @@ public final class VanillaTriggerPollBridge {
     // Vanilla tests the blocks its movement passed through; this reports the blocks the player's box started
     // overlapping since the previous tick, which is the same "walked into something" moment.
     private static void pollEnterBlock(ServerPlayer player, PollState state) {
-        ServerLevel level = player.level();
+        ServerLevel level = player.serverLevel();
         AABB box = player.getBoundingBox();
         Map<Long, BlockState> inside = new HashMap<>();
         BlockPos min = BlockPos.containing(box.minX + 1.0E-4, box.minY + 1.0E-4, box.minZ + 1.0E-4);

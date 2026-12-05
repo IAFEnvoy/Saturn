@@ -5,7 +5,7 @@ import com.iafenvoy.saturn.data.condition.EntityCondition;
 import com.iafenvoy.saturn.data.context.condition.DamageConditionContext;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 public record AttackerCondition(EntityCondition entityCondition) implements DamageCondition {
     public static final MapCodec<AttackerCondition> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
@@ -13,12 +13,12 @@ public record AttackerCondition(EntityCondition entityCondition) implements Dama
     ).apply(i, AttackerCondition::new));
 
     @Override
-    public boolean test(@NonNull DamageConditionContext ctx) {
+    public boolean test(@NotNull DamageConditionContext ctx) {
         return ctx.source().getEntity() != null && this.entityCondition.test(ctx.source().getEntity(), ctx);
     }
 
     @Override
-    public @NonNull MapCodec<AttackerCondition> codec() {
+    public @NotNull MapCodec<AttackerCondition> codec() {
         return CODEC;
     }
 }

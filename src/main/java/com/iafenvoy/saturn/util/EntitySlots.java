@@ -10,7 +10,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.SlotRange;
 import net.minecraft.world.inventory.SlotRanges;
 import net.minecraft.world.item.ItemStack;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -37,7 +37,7 @@ public final class EntitySlots {
                 SlotRange range = SlotRanges.nameToIds(name);
                 if (range != null) slots.addAll(range.slots());
             }
-        if (entity instanceof Player player && slots.contains(player.getInventory().getSelectedSlot())) {
+        if (entity instanceof Player player && slots.contains(player.getInventory().selected)) {
             SlotRange mainHand = SlotRanges.nameToIds("weapon.mainhand");
             if (mainHand != null) mainHand.slots().forEach(slots::remove);
         }
@@ -60,7 +60,7 @@ public final class EntitySlots {
         }
 
         @Override
-        public @NonNull String getSerializedName() {
+        public @NotNull String getSerializedName() {
             return this.name().toLowerCase(Locale.ROOT);
         }
     }

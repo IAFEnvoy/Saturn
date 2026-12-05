@@ -4,7 +4,7 @@ import com.iafenvoy.saturn.data.action.BiEntityAction;
 import com.iafenvoy.saturn.data.context.action.BiEntityActionContext;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 public record InvertAction(BiEntityAction action) implements BiEntityAction {
     public static final MapCodec<InvertAction> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
@@ -12,12 +12,12 @@ public record InvertAction(BiEntityAction action) implements BiEntityAction {
     ).apply(i, InvertAction::new));
 
     @Override
-    public void execute(@NonNull BiEntityActionContext ctx) {
+    public void execute(@NotNull BiEntityActionContext ctx) {
         this.action.execute(ctx.target(), ctx.actor(), ctx);
     }
 
     @Override
-    public @NonNull MapCodec<InvertAction> codec() {
+    public @NotNull MapCodec<InvertAction> codec() {
         return CODEC;
     }
 }

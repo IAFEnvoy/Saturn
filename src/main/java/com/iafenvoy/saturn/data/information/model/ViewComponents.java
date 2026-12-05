@@ -31,7 +31,7 @@ public final class ViewComponents {
                 detached = new TranslatableContents(translation.getKey(), translation.getFallback(), args);
             }
             case KeybindContents keybind -> detached = new KeybindContents(keybind.getName());
-            case PlainTextContents _ -> detached = contents;
+            case PlainTextContents plain -> detached = contents;
             default -> {
                 return serializedCopy(source);
             }

@@ -5,7 +5,7 @@ import com.sighs.apricityui.init.Document;
 import com.sighs.apricityui.init.Element;
 import com.sighs.apricityui.screen.ApricityScreen;
 import net.minecraft.network.chat.Component;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 import java.util.NoSuchElementException;
 
@@ -22,7 +22,7 @@ public abstract class WheelAuiScreen extends ApricityScreen {
     }
 
     @Override
-    public @NonNull Component getTitle() {
+    public @NotNull Component getTitle() {
         return this.title;
     }
 
@@ -85,10 +85,6 @@ public abstract class WheelAuiScreen extends ApricityScreen {
         return false;
     }
 
-    @Override
-    public final boolean isInGameUi() {
-        return true;
-    }
 
     @Override
     public void removed() {

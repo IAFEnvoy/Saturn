@@ -8,7 +8,7 @@ import com.iafenvoy.saturn.data.context.condition.EntityConditionContext;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 public record JsEntityCondition(String id, JsonObject params) implements EntityCondition {
     public static final MapCodec<JsEntityCondition> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
@@ -17,12 +17,12 @@ public record JsEntityCondition(String id, JsonObject params) implements EntityC
     ).apply(i, JsEntityCondition::new));
 
     @Override
-    public boolean test(@NonNull EntityConditionContext context) {
+    public boolean test(@NotNull EntityConditionContext context) {
         return SaturnJsConditionCallbacks.testEntity(this.id, context.entity(), this.params, context.formula());
     }
 
     @Override
-    public @NonNull MapCodec<JsEntityCondition> codec() {
+    public @NotNull MapCodec<JsEntityCondition> codec() {
         return CODEC;
     }
 }

@@ -26,7 +26,7 @@ public final class SaturnBlockConditions {
 
     static {
         REGISTRY.register("block_state", () -> BlockStateCondition.CODEC);
-        REGISTRY.register("in_snow", () -> SimpleConditions.createBlock(ctx -> ctx.level().precipitationAt(ctx.pos()) == Biome.Precipitation.SNOW));
+        REGISTRY.register("in_snow", () -> SimpleConditions.createBlock(ctx -> ctx.level().getBiome(ctx.pos()).value().getPrecipitationAt(ctx.pos()) == Biome.Precipitation.SNOW));
         REGISTRY.register("in_thunderstorm", () -> SimpleConditions.createBlock(ctx -> ctx.level().isThundering() && ctx.level().isRainingAt(ctx.pos())));
         REGISTRY.register("nbt", () -> NbtCondition.CODEC);
         REGISTRY.register("air", () -> SimpleConditions.createBlock(ctx -> ctx.level().getBlockState(ctx.pos()).isAir()));

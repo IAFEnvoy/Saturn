@@ -10,7 +10,7 @@ import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 import java.util.Optional;
 
@@ -25,7 +25,7 @@ public record ProjectileDamageCondition(Optional<EntityType<?>> projectile,
     ).apply(i, ProjectileDamageCondition::new));
 
     @Override
-    public boolean test(@NonNull DamageConditionContext ctx) {
+    public boolean test(@NotNull DamageConditionContext ctx) {
         DamageSource source = ctx.source();
         Entity entity = source.getDirectEntity();
         return source.is(DamageTypeTags.IS_PROJECTILE)
@@ -35,7 +35,7 @@ public record ProjectileDamageCondition(Optional<EntityType<?>> projectile,
     }
 
     @Override
-    public @NonNull MapCodec<ProjectileDamageCondition> codec() {
+    public @NotNull MapCodec<ProjectileDamageCondition> codec() {
         return CODEC;
     }
 }

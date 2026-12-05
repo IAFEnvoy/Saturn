@@ -14,7 +14,7 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.Container;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStackTemplate;
+import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -63,7 +63,7 @@ public interface CostTarget {
         public CostDisplay display(double amount) {
             double count = Math.ceil(amount);
             if (this.entries.size() == 1 && this.entries.getFirst() instanceof ItemEntry(Item item))
-                return CostDisplay.item(new ItemStackTemplate(item), count);
+                return CostDisplay.item(new ItemStack(item), count);
             MutableComponent alternatives = Component.empty();
             for (ItemMatcher.Entry entry : this.entries) {
                 if (!alternatives.getSiblings().isEmpty()) alternatives.append(" / ");
@@ -75,7 +75,7 @@ public interface CostTarget {
 
         private static Component describe(ItemMatcher.Entry entry) {
             return switch (entry) {
-                case ItemEntry(Item item) -> new ItemStackTemplate(item).create().getHoverName();
+                case ItemEntry(Item item) -> new ItemStack(item).getHoverName();
                 case TagEntry(TagKey<Item> tag) -> Component.literal("#" + tag.location());
                 default -> Component.translatable("saturn.cost.custom_item",
                         String.valueOf(SaturnRegistries.ITEM_MATCHER_ENTRY_TYPE.getKey(entry.codec())));

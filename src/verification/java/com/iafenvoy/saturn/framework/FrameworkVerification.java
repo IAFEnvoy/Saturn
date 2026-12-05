@@ -18,7 +18,7 @@ import com.mojang.serialization.MapCodec;
 import net.minecraft.core.DefaultedRegistry;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -30,7 +30,7 @@ import java.util.List;
 public final class FrameworkVerification {
     private static int checks;
 
-    static void main(String[] args) {
+    public static void main(String[] args) {
         timelines();
         defaults();
         hooks();
@@ -113,20 +113,20 @@ public final class FrameworkVerification {
         long count = 0;
         for (Registry<?> registry : SaturnRegistries.all()) {
             if (!(registry instanceof DefaultedRegistry<?> defaulted)) continue;
-            check(defaulted.getDefaultKey().getNamespace().equals("saturn"), "default namespace for " + registry.key().identifier());
+            check(defaulted.getDefaultKey().getNamespace().equals("saturn"), "default namespace for " + registry.key().location());
             count++;
         }
         check(count == 24, "all defaulted registries checked");
-        Registry.register(SaturnRegistries.ENTITY_ACTION_TYPE, Identifier.parse("saturn:no_op"), NoOpAction.CODEC);
-        check(SaturnRegistries.ENTITY_ACTION_TYPE.getValue(Identifier.parse("verification:missing")) == NoOpAction.CODEC,
+        Registry.register(SaturnRegistries.ENTITY_ACTION_TYPE, ResourceLocation.parse("saturn:no_op"), NoOpAction.CODEC);
+        check(SaturnRegistries.ENTITY_ACTION_TYPE.get(ResourceLocation.parse("verification:missing")) == NoOpAction.CODEC,
                 "missing action has a real fallback");
         check(SaturnRegistries.ENTITY_ACTION_TYPE.byId(Integer.MAX_VALUE) == NoOpAction.CODEC, "unknown numeric id falls back");
-        check(SaturnRegistries.TRIGGER_TYPE.getDefaultKey().equals(Identifier.parse("saturn:tick")), "trigger default names a built-in type");
+        check(SaturnRegistries.TRIGGER_TYPE.getDefaultKey().equals(ResourceLocation.parse("saturn:tick")), "trigger default names a built-in type");
     }
 
     private static void hooks() {
-        Identifier first = Identifier.parse("verification:first");
-        Identifier second = Identifier.parse("verification:second");
+        ResourceLocation first = ResourceLocation.parse("verification:first");
+        ResourceLocation second = ResourceLocation.parse("verification:second");
         List<Integer> callbacks = new ArrayList<>();
         AbilityHooks a = new FixtureHooks(2, true, 1, callbacks);
         AbilityHooks b = new FixtureHooks(3, false, 2, callbacks);

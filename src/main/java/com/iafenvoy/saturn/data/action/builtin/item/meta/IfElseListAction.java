@@ -7,7 +7,7 @@ import com.iafenvoy.saturn.data.context.condition.ItemConditionContext;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
 
@@ -21,7 +21,7 @@ public record IfElseListAction(List<Entry> actions) implements ItemAction {
     }
 
     @Override
-    public void execute(@NonNull ItemActionContext ctx) {
+    public void execute(@NotNull ItemActionContext ctx) {
         for (Entry entry : this.actions) {
             if (entry.condition.test(ctx.copyTo(new ItemConditionContext(ctx.holder(), ctx.stack(), ctx.formula())))) {
                 entry.action.execute(ctx);
@@ -31,7 +31,7 @@ public record IfElseListAction(List<Entry> actions) implements ItemAction {
     }
 
     @Override
-    public @NonNull MapCodec<IfElseListAction> codec() {
+    public @NotNull MapCodec<IfElseListAction> codec() {
         return CODEC;
     }
 

@@ -5,7 +5,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.entity.LivingEntity;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.TagsUpdatedEvent.ServerDataLoad;
+import net.neoforged.neoforge.event.TagsUpdatedEvent;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
@@ -30,7 +30,8 @@ public final class TriggerLifecycleEvents {
     }
 
     @SubscribeEvent
-    public static void onDatapackReload(ServerDataLoad event) {
+    public static void onDatapackReload(TagsUpdatedEvent event) {
+        if (event.getUpdateCause() != TagsUpdatedEvent.UpdateCause.SERVER_DATA_LOAD) return;
         // Null while a world loads: the server object does not exist yet, and onServerStarted rehydrates right after.
         MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
         if (server != null) rehydrateServer(server, "datapack reload");

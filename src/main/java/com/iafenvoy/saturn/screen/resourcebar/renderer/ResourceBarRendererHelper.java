@@ -28,7 +28,7 @@ final class ResourceBarRendererHelper {
         String value = valueFormat.replace("%current%", format(state.current()))
                 .replace("%maximum%", format(state.maximum()));
         if (showMaximum && !valueFormat.contains("%maximum%")) value += " / " + format(state.maximum());
-        context.graphics().text(context.minecraft().font, value,
+        context.graphics().drawString(context.minecraft().font, value,
                 context.x() + (state.renderData().width() - context.minecraft().font.width(value)) / 2,
                 contentY(context), color, true);
     }
@@ -52,7 +52,7 @@ final class ResourceBarRendererHelper {
         int x = left ? context.x() - 3 - context.minecraft().font.width(text)
                 : context.x() + state.renderData().width() + 3;
         if (hasSideIcon) x += left ? -11 : 11;
-        context.graphics().text(context.minecraft().font, name, x, contentY(context), 0xFFFFFFFF, true);
+        context.graphics().drawString(context.minecraft().font, name, x, contentY(context), 0xFFFFFFFF, true);
     }
 
     private static void renderValueDisplay(Context context) {
@@ -63,7 +63,7 @@ final class ResourceBarRendererHelper {
             case CURRENT_AND_MAXIMUM -> format(state.current()) + " / " + format(state.maximum());
             case PERCENTAGE -> format(state.percentage() * 100.0D) + "%";
         };
-        if (!value.isBlank()) context.graphics().text(context.minecraft().font, value,
+        if (!value.isBlank()) context.graphics().drawString(context.minecraft().font, value,
                 context.x() + (state.renderData().width() - context.minecraft().font.width(value)) / 2,
                 contentY(context), 0xFFFFFFFF, true);
     }

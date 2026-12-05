@@ -13,7 +13,7 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.Holder;
 import net.minecraft.world.entity.Entity;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 public record ModifyAbilityStorageAction(Holder<Ability> ability, DataStorage value) implements EntityAction {
     // Runs wherever the definition that names it runs, which for a pulse type is every pulse.
@@ -25,7 +25,7 @@ public record ModifyAbilityStorageAction(Holder<Ability> ability, DataStorage va
     ).apply(i, ModifyAbilityStorageAction::new));
 
     @Override
-    public void execute(@NonNull EntityActionContext ctx) {
+    public void execute(@NotNull EntityActionContext ctx) {
         Entity entity = ctx.entity();
         if (entity.level().isClientSide()) return;
         Ability definition = this.ability.value();
@@ -37,7 +37,7 @@ public record ModifyAbilityStorageAction(Holder<Ability> ability, DataStorage va
     }
 
     @Override
-    public @NonNull MapCodec<ModifyAbilityStorageAction> codec() {
+    public @NotNull MapCodec<ModifyAbilityStorageAction> codec() {
         return CODEC;
     }
 }

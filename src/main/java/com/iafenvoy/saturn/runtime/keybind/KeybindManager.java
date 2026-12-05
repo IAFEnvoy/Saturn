@@ -16,7 +16,7 @@ public final class KeybindManager {
 
     @ApiStatus.Internal
     public static void onReceiveKey(ServerKey key, Player player, boolean pressed) {
-        CALLBACKS.getOrDefault(key, (_, _) -> {
+        CALLBACKS.getOrDefault(key, (first, second) -> {
         }).accept(player, pressed);
     }
 }

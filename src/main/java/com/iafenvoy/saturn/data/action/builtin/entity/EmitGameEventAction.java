@@ -5,18 +5,18 @@ import com.iafenvoy.saturn.data.context.action.EntityActionContext;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.Holder;
 import net.minecraft.world.level.gameevent.GameEvent;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 public record EmitGameEventAction(Holder<GameEvent> event) implements EntityAction {
     public static final MapCodec<EmitGameEventAction> CODEC = GameEvent.CODEC.fieldOf("event").xmap(EmitGameEventAction::new, EmitGameEventAction::event);
 
     @Override
-    public void execute(@NonNull EntityActionContext ctx) {
+    public void execute(@NotNull EntityActionContext ctx) {
         ctx.entity().gameEvent(this.event);
     }
 
     @Override
-    public @NonNull MapCodec<EmitGameEventAction> codec() {
+    public @NotNull MapCodec<EmitGameEventAction> codec() {
         return CODEC;
     }
 }

@@ -8,7 +8,7 @@ import com.iafenvoy.saturn.data.context.condition.DamageConditionContext;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 public record JsDamageCondition(String id, JsonObject params) implements DamageCondition {
     public static final MapCodec<JsDamageCondition> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
@@ -17,12 +17,12 @@ public record JsDamageCondition(String id, JsonObject params) implements DamageC
     ).apply(i, JsDamageCondition::new));
 
     @Override
-    public boolean test(@NonNull DamageConditionContext context) {
+    public boolean test(@NotNull DamageConditionContext context) {
         return SaturnJsConditionCallbacks.testDamage(this.id, context.source(), context.amount(), this.params, context.formula());
     }
 
     @Override
-    public @NonNull MapCodec<JsDamageCondition> codec() {
+    public @NotNull MapCodec<JsDamageCondition> codec() {
         return CODEC;
     }
 }

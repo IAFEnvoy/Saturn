@@ -18,7 +18,6 @@ import net.minecraft.core.Registry;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.permissions.Permissions;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.ModConfigSpec;
@@ -42,7 +41,7 @@ public final class ServerCommandManager {
 
     // The one answer to "may this source change somebody else's state", so no node spells its own check.
     public static boolean mayChange(CommandSourceStack source) {
-        return source.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER);
+        return source.hasPermission(2);
     }
 
     @SubscribeEvent
@@ -79,7 +78,7 @@ public final class ServerCommandManager {
     // Datapack registries are counted through the access; code registries include a default id when they have one.
     private static int listRegistries(CommandSourceStack source) {
         String datapack = SaturnDatapackRegistries.registries().stream()
-                .map(key -> key.identifier() + "=" + source.registryAccess().lookupOrThrow(key).size())
+                .map(key -> key.location() + "=" + source.registryAccess().registryOrThrow(key).size())
                 .collect(Collectors.joining(", "));
         String code = SaturnRegistries.all().stream()
                 .map(ServerCommandManager::describe)
@@ -91,7 +90,7 @@ public final class ServerCommandManager {
 
     private static String describe(Registry<?> registry) {
         ResourceKey<? extends Registry<?>> key = registry.key();
-        return key.identifier() + "=" + registry.size()
+        return key.location() + "=" + registry.size()
                 + (registry instanceof DefaultedRegistry<?> defaults ? "/" + defaults.getDefaultKey() : "");
     }
 

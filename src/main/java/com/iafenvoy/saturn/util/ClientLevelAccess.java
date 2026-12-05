@@ -2,7 +2,7 @@ package com.iafenvoy.saturn.util;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.HolderLookup.Provider;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * The client half of a registry access a shared path needs. A class of its own, because the client types it reads

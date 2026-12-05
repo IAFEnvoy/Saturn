@@ -5,7 +5,7 @@ import com.iafenvoy.saturn.data.action.ItemAction;
 import com.iafenvoy.saturn.data.context.action.ItemActionContext;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.world.entity.Entity;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
 
@@ -13,14 +13,14 @@ public record ChoiceAction(List<Weighted<ItemAction>> actions) implements ItemAc
     public static final MapCodec<ChoiceAction> CODEC = Weighted.codec(ItemAction.CODEC).listOf().fieldOf("actions").xmap(ChoiceAction::new, ChoiceAction::actions);
 
     @Override
-    public void execute(@NonNull ItemActionContext ctx) {
+    public void execute(@NotNull ItemActionContext ctx) {
         Entity holder = ctx.holder();
         Weighted<ItemAction> entry = Weighted.select(this.actions, holder.getRandom());
         if (entry != null) entry.value().execute(holder, ctx.stack(), ctx);
     }
 
     @Override
-    public @NonNull MapCodec<ChoiceAction> codec() {
+    public @NotNull MapCodec<ChoiceAction> codec() {
         return CODEC;
     }
 }

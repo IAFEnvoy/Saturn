@@ -8,8 +8,8 @@ import com.iafenvoy.saturn.util.SourceLedger;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.Holder;
-import net.minecraft.resources.Identifier;
-import org.jspecify.annotations.Nullable;
+import net.minecraft.resources.ResourceLocation;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
 
@@ -32,18 +32,18 @@ public final class AbilityAttachment extends AbstractChangeTrackable {
             SourceLedger.codec(Ability.CODEC).lenientOptionalFieldOf("sources", new SourceLedger<>()).forGetter(AbilityAttachment::sources),
             Ability.CODEC.lenientOptionalFieldOf("channelled_ability").forGetter(AbilityAttachment::channelledAbility),
             DataStorageHolder.codec(Ability.CODEC).lenientOptionalFieldOf("storage").forGetter(attachment -> Optional.of(attachment.storage)),
-            Identifier.CODEC.listOf().lenientOptionalFieldOf("managed_sources", List.of()).forGetter(attachment -> List.copyOf(attachment.managedSources))
+            ResourceLocation.CODEC.listOf().lenientOptionalFieldOf("managed_sources", List.of()).forGetter(attachment -> List.copyOf(attachment.managedSources))
     ).apply(i, AbilityAttachment::new));
     private final SourceLedger<Holder<Ability>> sources;
     private final DataStorageHolder<Holder<Ability>> storage;
-    private final Set<Identifier> managedSources;
+    private final Set<ResourceLocation> managedSources;
     private Optional<Holder<Ability>> channelledAbility;
 
     public AbilityAttachment() {
         this(new SourceLedger<>(), Optional.empty(), Optional.empty(), List.of());
     }
 
-    private AbilityAttachment(SourceLedger<Holder<Ability>> sources, Optional<Holder<Ability>> channelledAbility, Optional<DataStorageHolder<Holder<Ability>>> storage, List<Identifier> managedSources) {
+    private AbilityAttachment(SourceLedger<Holder<Ability>> sources, Optional<Holder<Ability>> channelledAbility, Optional<DataStorageHolder<Holder<Ability>>> storage, List<ResourceLocation> managedSources) {
         this.sources = sources.copy();
         this.channelledAbility = channelledAbility;
         this.storage = storage.orElseGet(DataStorageHolder::new);
@@ -54,12 +54,12 @@ public final class AbilityAttachment extends AbstractChangeTrackable {
         return this.sources;
     }
 
-    public Set<Identifier> managedSources() {
+    public Set<ResourceLocation> managedSources() {
         return Collections.unmodifiableSet(this.managedSources);
     }
 
-    public void setManagedSources(Collection<Identifier> sources) {
-        Set<Identifier> desired = new LinkedHashSet<>(sources);
+    public void setManagedSources(Collection<ResourceLocation> sources) {
+        Set<ResourceLocation> desired = new LinkedHashSet<>(sources);
         if (this.managedSources.equals(desired)) return;
         this.managedSources.clear();
         this.managedSources.addAll(desired);
@@ -78,13 +78,13 @@ public final class AbilityAttachment extends AbstractChangeTrackable {
         return this.sources.holds(ability);
     }
 
-    public void setSources(Holder<Ability> ability, List<Identifier> values) {
+    public void setSources(Holder<Ability> ability, List<ResourceLocation> values) {
         this.sources.drop(ability);
-        for (Identifier value : values) this.sources.grant(ability, value);
+        for (ResourceLocation value : values) this.sources.grant(ability, value);
         this.markDirty();
     }
 
-    public boolean grant(Holder<Ability> ability, Identifier source) {
+    public boolean grant(Holder<Ability> ability, ResourceLocation source) {
         if (!this.sources.grant(ability, source)) return false;
         this.markDirty();
         return true;
@@ -92,7 +92,7 @@ public final class AbilityAttachment extends AbstractChangeTrackable {
 
     // When the revoked source was the last one, the state the ability owned goes with it, except the cooldown: a
     // weapon that leaves the hand must not hand its skill back ready.
-    public boolean revoke(Holder<Ability> ability, Identifier source) {
+    public boolean revoke(Holder<Ability> ability, ResourceLocation source) {
         if (!this.sources.revoke(ability, source)) return false;
         if (!this.sources.holds(ability)) this.storage.clearExcept(ability, CooldownDataStorage.class);
         this.markDirty();
@@ -101,7 +101,7 @@ public final class AbilityAttachment extends AbstractChangeTrackable {
 
     // What the source no longer declares is released and what it declares and does not hold yet is granted; an
     // ability that lost its last source drops its state here too, so this path cleans up exactly like revoke.
-    public boolean reconcileSource(Identifier source, Collection<Holder<Ability>> desiredAbilities) {
+    public boolean reconcileSource(ResourceLocation source, Collection<Holder<Ability>> desiredAbilities) {
         Set<Holder<Ability>> released = new LinkedHashSet<>();
         if (!this.sources.reconcile(source, desiredAbilities, released)) return false;
         for (Holder<Ability> ability : released)

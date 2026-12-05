@@ -7,7 +7,7 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * Asks an item condition about the item in the entity's main hand; an empty hand is false.
@@ -18,14 +18,14 @@ public record MainHandItemCondition(ItemCondition itemCondition) implements Enti
     ).apply(i, MainHandItemCondition::new));
 
     @Override
-    public boolean test(@NonNull EntityConditionContext ctx) {
+    public boolean test(@NotNull EntityConditionContext ctx) {
         if (!(ctx.entity() instanceof LivingEntity living)) return false;
         ItemStack stack = living.getMainHandItem();
         return !stack.isEmpty() && this.itemCondition.test(living, stack, ctx);
     }
 
     @Override
-    public @NonNull MapCodec<MainHandItemCondition> codec() {
+    public @NotNull MapCodec<MainHandItemCondition> codec() {
         return CODEC;
     }
 }

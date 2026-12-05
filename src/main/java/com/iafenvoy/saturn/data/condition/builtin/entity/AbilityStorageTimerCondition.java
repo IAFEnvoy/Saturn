@@ -10,7 +10,7 @@ import com.iafenvoy.saturn.util.formula.NumberRange;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.Holder;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 import java.util.Optional;
 import java.util.OptionalDouble;
@@ -28,7 +28,7 @@ public record AbilityStorageTimerCondition(Holder<Ability> ability, Optional<Num
     ).apply(i, AbilityStorageTimerCondition::new));
 
     @Override
-    public boolean test(@NonNull EntityConditionContext ctx) {
+    public boolean test(@NotNull EntityConditionContext ctx) {
         AbilityStorageReading reading = AbilityStorageReading.of(ctx.entity(), this.ability);
         if (reading.declared(TimerDataStorage.class).isEmpty()) return false;
         OptionalDouble endsAt = reading.stored(TimerDataStorage.class).map(TimerDataStorage::endsAt).orElseGet(OptionalDouble::empty);
@@ -41,7 +41,7 @@ public record AbilityStorageTimerCondition(Holder<Ability> ability, Optional<Num
     }
 
     @Override
-    public @NonNull MapCodec<AbilityStorageTimerCondition> codec() {
+    public @NotNull MapCodec<AbilityStorageTimerCondition> codec() {
         return CODEC;
     }
 }

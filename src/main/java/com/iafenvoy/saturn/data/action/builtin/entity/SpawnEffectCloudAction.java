@@ -8,9 +8,8 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.AreaEffectCloud;
-import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
 
@@ -27,9 +26,9 @@ public record SpawnEffectCloudAction(float radius, float radiusOnUse, int waitTi
     ).apply(i, SpawnEffectCloudAction::new));
 
     @Override
-    public void execute(@NonNull EntityActionContext ctx) {
+    public void execute(@NotNull EntityActionContext ctx) {
         if (!(ctx.entity().level() instanceof ServerLevel level)) return;
-        AreaEffectCloud cloud = EntityType.AREA_EFFECT_CLOUD.create(level, EntitySpawnReason.TRIGGERED);
+        AreaEffectCloud cloud = EntityType.AREA_EFFECT_CLOUD.create(level);
         if (cloud == null) return;
         cloud.setPos(ctx.position());
         cloud.setRadius(this.radius);
@@ -40,7 +39,7 @@ public record SpawnEffectCloudAction(float radius, float radiusOnUse, int waitTi
     }
 
     @Override
-    public @NonNull MapCodec<SpawnEffectCloudAction> codec() {
+    public @NotNull MapCodec<SpawnEffectCloudAction> codec() {
         return CODEC;
     }
 }

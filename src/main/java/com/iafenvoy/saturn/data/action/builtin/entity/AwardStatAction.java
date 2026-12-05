@@ -9,7 +9,7 @@ import com.iafenvoy.saturn.util.formula.number.Constant;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.server.level.ServerPlayer;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
 
@@ -24,14 +24,14 @@ public record AwardStatAction(List<StatReference> stats, NumberProvider amount) 
     }
 
     @Override
-    public void execute(@NonNull EntityActionContext ctx) {
+    public void execute(@NotNull EntityActionContext ctx) {
         if (!(ctx.entity() instanceof ServerPlayer player)) return;
         int amount = (int) this.amount.evaluate(ctx.formula());
         for (StatReference stat : this.stats) stat.resolve().ifPresent(value -> player.awardStat(value, amount));
     }
 
     @Override
-    public @NonNull MapCodec<AwardStatAction> codec() {
+    public @NotNull MapCodec<AwardStatAction> codec() {
         return CODEC;
     }
 }

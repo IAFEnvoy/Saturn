@@ -3,7 +3,7 @@ package com.iafenvoy.saturn.event;
 import com.iafenvoy.saturn.data.AttributeEntry;
 import com.iafenvoy.saturn.runtime.Sources;
 import com.iafenvoy.saturn.runtime.ability.PassiveAttributeService;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
 import net.neoforged.neoforge.event.entity.living.LivingEvent;
 
@@ -21,7 +21,7 @@ public final class CollectPassiveAttributesEvent extends LivingEvent {
         super(entity);
     }
 
-    public void add(Sources.Declaration kind, Identifier source, List<AttributeEntry> values) {
+    public void add(Sources.Declaration kind, ResourceLocation source, List<AttributeEntry> values) {
         for (int index = 0; index < values.size(); index++)
             this.entries.add(new PassiveAttributeService.Entry(kind, source, index, values.get(index)));
     }

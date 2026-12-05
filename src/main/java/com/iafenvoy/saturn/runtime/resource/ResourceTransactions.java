@@ -12,7 +12,7 @@ import com.iafenvoy.saturn.util.HolderHelper;
 import com.iafenvoy.saturn.util.formula.FormulaContext;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup.Provider;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
 import org.jetbrains.annotations.Nullable;
 
@@ -30,16 +30,16 @@ public final class ResourceTransactions {
     private ResourceTransactions() {
     }
 
-    public static Result<Map<Identifier, Double>> tryConsume(ResourceHolderAttachment holder, Evaluation evaluation) {
+    public static Result<Map<ResourceLocation, Double>> tryConsume(ResourceHolderAttachment holder, Evaluation evaluation) {
         return tryConsume(null, holder, evaluation);
     }
 
-    public static Result<Map<Identifier, Double>> tryConsume(@Nullable LivingEntity entity, ResourceHolderAttachment holder,
+    public static Result<Map<ResourceLocation, Double>> tryConsume(@Nullable LivingEntity entity, ResourceHolderAttachment holder,
                                                              Evaluation evaluation) {
         return tryConsume(holder, evaluation, entity == null ? null : FormulaContext.of(entity), false);
     }
 
-    public static Result<Map<Identifier, Double>> tryConsume(ResourceHolderAttachment holder, Evaluation evaluation,
+    public static Result<Map<ResourceLocation, Double>> tryConsume(ResourceHolderAttachment holder, Evaluation evaluation,
                                                              @Nullable FormulaContext context, boolean simulate) {
         Map<Holder<Resource>, Deduction> prepared = new LinkedHashMap<>();
         for (Entry<Holder<Resource>, Double> entry : evaluation.amounts.entrySet()) {
@@ -92,7 +92,7 @@ public final class ResourceTransactions {
 
         // The id-keyed shape a definition writes, resolved once here: an id the access does not provide is dropped,
         // which is the same answer an unresolved id gets everywhere else.
-        public static Evaluation of(Provider access, Map<Identifier, Double> amounts) {
+        public static Evaluation of(Provider access, Map<ResourceLocation, Double> amounts) {
             Map<Holder<Resource>, Double> resolved = new LinkedHashMap<>();
             amounts.forEach((id, amount) -> SaturnDatapackRegistries.holder(access, SaturnResourceKeys.RESOURCE, id)
                     .ifPresent(resource -> resolved.merge(resource, amount, Double::sum)));
@@ -101,13 +101,13 @@ public final class ResourceTransactions {
     }
 
     // What left a store, reported by id: this is the table a caller names back to a player.
-    private static Result<Map<Identifier, Double>> committed(Map<Holder<Resource>, Double> amounts) {
-        Map<Identifier, Double> reported = new LinkedHashMap<>();
+    private static Result<Map<ResourceLocation, Double>> committed(Map<Holder<Resource>, Double> amounts) {
+        Map<ResourceLocation, Double> reported = new LinkedHashMap<>();
         amounts.forEach((resource, amount) -> reported.merge(HolderHelper.id(resource), amount, Double::sum));
         return Result.success(reported);
     }
 
-    private static Result<Map<Identifier, Double>> rejected(Holder<Resource> resource) {
+    private static Result<Map<ResourceLocation, Double>> rejected(Holder<Resource> resource) {
         return Result.failure(Failures.UNKNOWN, HolderHelper.id(resource));
     }
 }

@@ -8,7 +8,7 @@ import com.mojang.serialization.MapCodec;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
 
@@ -19,7 +19,7 @@ public record ItemTagCondition(TagKey<Item> tag) implements ItemCondition, ItemM
     public static final MapCodec<ItemTagCondition> CODEC = TagKey.hashedCodec(Registries.ITEM).fieldOf("tag").xmap(ItemTagCondition::new, ItemTagCondition::tag);
 
     @Override
-    public boolean test(@NonNull ItemConditionContext ctx) {
+    public boolean test(@NotNull ItemConditionContext ctx) {
         return this.entries().stream().anyMatch(entry -> entry.matches(ctx.stack()));
     }
 
@@ -34,7 +34,7 @@ public record ItemTagCondition(TagKey<Item> tag) implements ItemCondition, ItemM
     }
 
     @Override
-    public @NonNull MapCodec<ItemTagCondition> codec() {
+    public @NotNull MapCodec<ItemTagCondition> codec() {
         return CODEC;
     }
 }

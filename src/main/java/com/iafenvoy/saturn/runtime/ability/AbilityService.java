@@ -28,11 +28,10 @@ import com.iafenvoy.saturn.util.formula.FormulaContext;
 import com.iafenvoy.saturn.util.formula.FormulaContexts;
 import com.mojang.logging.LogUtils;
 import net.minecraft.core.Holder;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityReference;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
@@ -103,7 +102,7 @@ public final class AbilityService {
         return Result.success(new PreparedUse(ability, cost, Math.round(castTime), Math.round(cooldown), channelInterval, charges.isPresent(), chargeBefore));
     }
 
-    private static Result<Map<Identifier, Double>> commit(PreparedUse use, AbilityAttachment abilities, long gameTime) {
+    private static Result<Map<ResourceLocation, Double>> commit(PreparedUse use, AbilityAttachment abilities, long gameTime) {
         if (AbilityStorage.onCooldown(abilities, use.ability(), gameTime))
             return Result.failure(Failures.COOLDOWN);
         Result<List<Debit>> payment = use.payment().pay();
@@ -125,7 +124,7 @@ public final class AbilityService {
     public static Result<UseData> useCarried(Holder<Ability> ability, Entity actor,
                                              AbilityAttachment abilities, ResourceHolderAttachment resources, long gameTime,
                                              FormulaContext context, @Nullable Vec3 origin) {
-        try (ProfilerScope _ = ServerProfiling.scope(SaturnProfilerSources.ABILITY_CAST)) {
+        try (ProfilerScope scope = ServerProfiling.scope(SaturnProfilerSources.ABILITY_CAST)) {
             return use(ability, actor, abilities, resources, gameTime, context, false, origin);
         }
     }
@@ -182,8 +181,8 @@ public final class AbilityService {
                 return Result.failure(Failures.INVALID_FORMULA);
             AbilityStorage.value(abilities, ability, CastDeadline.class, new CastDeadline(CastDeadline.NO_CAST), gameTime)
                     .start(gameTime + preparedUse.castTimeTicks(), gameTime, context.variables(),
-                            Optional.ofNullable(context.target()).map(target -> EntityReference.of(target.getUUID())),
-                            actor.level().dimension().identifier(), Optional.ofNullable(origin));
+                            Optional.ofNullable(context.target()).map(target -> target.getUUID()),
+                            actor.level().dimension().location(), Optional.ofNullable(origin));
             return Result.success(UseData.CASTING);
         }
         return finishPreparedUse(preparedUse, definition, actor, abilities, resources, gameTime, context, origin);
@@ -192,7 +191,7 @@ public final class AbilityService {
     public static Result<UseData> finishCast(Holder<Ability> ability, Entity actor,
                                              AbilityAttachment abilities, ResourceHolderAttachment resources, long gameTime,
                                              FormulaContext context) {
-        try (ProfilerScope _ = ServerProfiling.scope(SaturnProfilerSources.ABILITY_CAST)) {
+        try (ProfilerScope scope = ServerProfiling.scope(SaturnProfilerSources.ABILITY_CAST)) {
             if (actor.level().isClientSide()) return Result.failure(Failures.SERVER_ONLY);
             Ability definition = ability.value();
             if (!AbilityStorage.castDue(abilities, ability, gameTime)) {
@@ -202,12 +201,12 @@ public final class AbilityService {
             AbilityStorage.clearCast(abilities, ability, gameTime);
             if (!actor.isAlive() || !abilities.has(ability)) return Result.failure(Failures.CANCELLED);
             if (definition.interruption().dimensionChange()
-                    && cast.dimension().filter(id -> !id.equals(actor.level().dimension().identifier())).isPresent())
+                    && cast.dimension().filter(id -> !id.equals(actor.level().dimension().location())).isPresent())
                 return Result.failure(Failures.CANCELLED);
             if (cast.startedAt() >= 0L) {
                 context = FormulaContext.of(actor, cast.variables());
                 if (cast.target().isPresent()) {
-                    Entity target = actor.level() instanceof ServerLevel level ? level.getEntity(cast.target().get().getUUID()) : null;
+                    Entity target = actor.level() instanceof ServerLevel level ? level.getEntity(cast.target().get()) : null;
                     if (target == null || target.isRemoved()) return Result.failure(Failures.NO_TARGET);
                     context = context.withTarget(target);
                 }
@@ -252,7 +251,7 @@ public final class AbilityService {
         // The event owns the amounts from here on: the payment being made is the one it handed back.
         Optional<Failure> edited = preparedUse.payment().replaceResourceAmounts(resourceEvent.getAmounts());
         if (edited.isPresent()) return Result.failure(edited.get());
-        Result<Map<Identifier, Double>> committed = commit(preparedUse, abilities, gameTime);
+        Result<Map<ResourceLocation, Double>> committed = commit(preparedUse, abilities, gameTime);
         if (committed instanceof Result.FailureResult<?>) return Result.failure(committed.getFailure().orElseThrow());
         if (definition.type() instanceof ChannelSource) {
             abilities.setChannelledAbility(preparedUse.ability());
@@ -264,7 +263,7 @@ public final class AbilityService {
             if (target.isAlive() && target.level() == actor.level())
                 payload.executeOnSelected(actor, target, context, origin);
         }
-        Map<Identifier, Double> amounts = committed.getData().orElse(Map.of());
+        Map<ResourceLocation, Double> amounts = committed.getData().orElse(Map.of());
         NeoForge.EVENT_BUS.post(new Post(actor, resources, amounts));
         NeoForge.EVENT_BUS.post(new AbilityUseEvent.Post(actor, preparedUse.ability(), context, amounts));
         if (actor instanceof ServerPlayer player)
@@ -309,7 +308,7 @@ public final class AbilityService {
     public static Result<ChannelData> tickChannel(Holder<Ability> ability, Entity actor,
                                                   AbilityAttachment abilities, ResourceHolderAttachment resources, long gameTime,
                                                   FormulaContext context) {
-        try (ProfilerScope _ = ServerProfiling.scope(SaturnProfilerSources.ABILITY_CHANNEL)) {
+        try (ProfilerScope scope = ServerProfiling.scope(SaturnProfilerSources.ABILITY_CHANNEL)) {
             Ability definition = ability.value();
             if (actor instanceof LivingEntity living) {
                 context = withAbilityScaling(living, ability, FormulaContexts.forEntity(living, context));
@@ -358,7 +357,7 @@ public final class AbilityService {
             }
             // A channel is never carried by an item (see useCarried), so its pulses happen where the actor is.
             executeEffects(definition, actor, context, null);
-            Map<Identifier, Double> amounts = CostPayment.resources(payment.getData().orElse(List.of()));
+            Map<ResourceLocation, Double> amounts = CostPayment.resources(payment.getData().orElse(List.of()));
             NeoForge.EVENT_BUS.post(new Post(actor, resources, amounts));
             long intervalTicks = Math.max(1L, Math.round(interval));
             long followingTick = Math.addExact(gameTime, intervalTicks);
@@ -408,11 +407,11 @@ public final class AbilityService {
                               boolean consumeCharge, double chargeBefore) {
     }
 
-    public record UseData(boolean casting, Map<Identifier, Double> amounts) {
+    public record UseData(boolean casting, Map<ResourceLocation, Double> amounts) {
         public static final UseData CASTING = new UseData(true, Map.of());
     }
 
-    public record ChannelData(State state, long nextTick, Map<Identifier, Double> amounts) {
+    public record ChannelData(State state, long nextTick, Map<ResourceLocation, Double> amounts) {
         public static final ChannelData INACTIVE = new ChannelData(State.INACTIVE, -1L, Map.of());
 
         public enum State {INACTIVE, WAITING, PULSED, STOPPED}

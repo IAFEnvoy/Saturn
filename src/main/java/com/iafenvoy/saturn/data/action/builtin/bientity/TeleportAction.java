@@ -8,7 +8,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 import java.util.Set;
 
@@ -23,7 +23,7 @@ public record TeleportAction(boolean teleportActor, boolean teleportTarget, bool
     ).apply(i, TeleportAction::new));
 
     @Override
-    public void execute(@NonNull BiEntityActionContext ctx) {
+    public void execute(@NotNull BiEntityActionContext ctx) {
         Entity actor = ctx.actor();
         Entity target = ctx.target();
         if (actor.level().isClientSide() || (!this.teleportActor && !this.teleportTarget) || !(actor.level() instanceof ServerLevel actorLevel) || !(target.level() instanceof ServerLevel targetLevel))
@@ -37,7 +37,7 @@ public record TeleportAction(boolean teleportActor, boolean teleportTarget, bool
     }
 
     @Override
-    public @NonNull MapCodec<TeleportAction> codec() {
+    public @NotNull MapCodec<TeleportAction> codec() {
         return CODEC;
     }
 
@@ -51,7 +51,7 @@ public record TeleportAction(boolean teleportActor, boolean teleportTarget, bool
         }
 
         private void teleport(Entity entity, boolean rotate) {
-            entity.teleportTo(this.level, this.x, this.y, this.z, Set.of(), rotate ? this.yRot : entity.getYRot(), rotate ? this.xRot : entity.getXRot(), false);
+            entity.teleportTo(this.level, this.x, this.y, this.z, Set.of(), rotate ? this.yRot : entity.getYRot(), rotate ? this.xRot : entity.getXRot());
         }
     }
 }

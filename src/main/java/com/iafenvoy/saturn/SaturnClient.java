@@ -18,6 +18,7 @@ public final class SaturnClient {
         WheelSelectionEntry.register();
 
         if (ModList.get().isLoaded("jupiter"))
-            event.getContainer().registerExtensionPoint(IConfigScreenFactory.class, (_, parent) -> JupiterConfigScreen.create(parent));
+            ModList.get().getModContainerById(Saturn.MOD_ID).ifPresent(container ->
+                    container.registerExtensionPoint(IConfigScreenFactory.class, (mod, parent) -> JupiterConfigScreen.create(parent)));
     }
 }

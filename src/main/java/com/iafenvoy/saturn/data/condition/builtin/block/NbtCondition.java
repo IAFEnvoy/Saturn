@@ -7,7 +7,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 public record NbtCondition(CompoundTag nbt) implements BlockCondition {
     public static final MapCodec<NbtCondition> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
@@ -15,13 +15,13 @@ public record NbtCondition(CompoundTag nbt) implements BlockCondition {
     ).apply(i, NbtCondition::new));
 
     @Override
-    public boolean test(@NonNull BlockConditionContext ctx) {
+    public boolean test(@NotNull BlockConditionContext ctx) {
         BlockEntity entity = ctx.level().getBlockEntity(ctx.pos());
         return entity != null && NbtUtils.compareNbt(this.nbt, entity.saveWithoutMetadata(ctx.level().registryAccess()), true);
     }
 
     @Override
-    public @NonNull MapCodec<NbtCondition> codec() {
+    public @NotNull MapCodec<NbtCondition> codec() {
         return CODEC;
     }
 

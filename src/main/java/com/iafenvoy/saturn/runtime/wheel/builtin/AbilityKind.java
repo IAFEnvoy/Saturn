@@ -9,13 +9,13 @@ import com.iafenvoy.saturn.runtime.ability.AbilityActivationService;
 import com.iafenvoy.saturn.runtime.wheel.WheelService;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 
 public final class AbilityKind implements WheelEntryKind {
     @Override
-    public Identifier id() {
-        return Identifier.fromNamespaceAndPath(Saturn.MOD_ID, "ability");
+    public ResourceLocation id() {
+        return ResourceLocation.fromNamespaceAndPath(Saturn.MOD_ID, "ability");
     }
 
     @Override
@@ -29,18 +29,18 @@ public final class AbilityKind implements WheelEntryKind {
     }
 
     @Override
-    public boolean exists(RegistryAccess access, Identifier id) {
+    public boolean exists(RegistryAccess access, ResourceLocation id) {
         return SaturnDatapackRegistries.holder(access, SaturnResourceKeys.ABILITY, id)
                 .filter(AbilityActivationService::togglable).isPresent();
     }
 
     @Override
-    public boolean trigger(ServerPlayer player, WheelSource source, Identifier id) {
+    public boolean trigger(ServerPlayer player, WheelSource source, ResourceLocation id) {
         return WheelService.press(player, source, id);
     }
 
     @Override
-    public boolean directed(ServerPlayer player, WheelSource source, Identifier id, boolean wanted) {
+    public boolean directed(ServerPlayer player, WheelSource source, ResourceLocation id, boolean wanted) {
         return WheelService.directed(player, source, id, wanted);
     }
 }

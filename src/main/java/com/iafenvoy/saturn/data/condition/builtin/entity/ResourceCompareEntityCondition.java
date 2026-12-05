@@ -8,7 +8,7 @@ import com.iafenvoy.saturn.util.formula.NumberProvider;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.Holder;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 public record ResourceCompareEntityCondition(Holder<Resource> resource,
                                              NumberProvider min) implements EntityCondition {
@@ -17,12 +17,12 @@ public record ResourceCompareEntityCondition(Holder<Resource> resource,
     ).apply(i, ResourceCompareEntityCondition::new));
 
     @Override
-    public boolean test(@NonNull EntityConditionContext ctx) {
+    public boolean test(@NotNull EntityConditionContext ctx) {
         return ctx.entity().getData(SaturnAttachments.RESOURCE_HOLDER).get(this.resource) >= this.min.evaluate(ctx.formula());
     }
 
     @Override
-    public @NonNull MapCodec<ResourceCompareEntityCondition> codec() {
+    public @NotNull MapCodec<ResourceCompareEntityCondition> codec() {
         return CODEC;
     }
 }

@@ -6,11 +6,10 @@ import com.iafenvoy.saturn.runtime.wheel.WheelSlot;
 import com.iafenvoy.saturn.runtime.wheel.WheelSourceTypes;
 import com.iafenvoy.saturn.screen.wheel.WheelConfigurationLayout;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;
 import java.util.List;
@@ -88,22 +87,22 @@ final class WheelConfigurationState {
         this.scroll = Mth.clamp(this.scroll, 0, this.maximumScroll());
     }
 
-    boolean click(MouseButtonEvent event) {
+    boolean click(double mouseX, double mouseY, int button) {
         if (this.saved) return false;
         int barX = this.scrollbarX();
-        if (event.button() == 0 && this.maximumScroll() > 0 && event.x() >= barX - 1 && event.x() < barX + 4
-                && event.y() >= this.layout.top() && event.y() < this.layout.bottom()) {
+        if (button == 0 && this.maximumScroll() > 0 && mouseX >= barX - 1 && mouseX < barX + 4
+                && mouseY >= this.layout.top() && mouseY < this.layout.bottom()) {
             this.dragging = true;
-            return this.drag(event.y());
+            return this.drag(mouseY);
         }
-        int option = this.layout.optionAt(event.x(), event.y(), this.scroll, this.options.size());
-        if (option >= 0 && event.button() == 0) {
+        int option = this.layout.optionAt(mouseX, mouseY, this.scroll, this.options.size());
+        if (option >= 0 && button == 0) {
             this.selected = this.selected == option ? -1 : option;
             return true;
         }
-        int slot = this.layout.slotAt(event.x(), event.y());
-        if (slot < 0 || event.button() > 1) return false;
-        WheelMenuEntry entry = this.selected < 0 || event.button() == 1 ? null : this.options.get(this.selected);
+        int slot = this.layout.slotAt(mouseX, mouseY);
+        if (slot < 0 || button > 1) return false;
+        WheelMenuEntry entry = this.selected < 0 || button == 1 ? null : this.options.get(this.selected);
         this.draft = this.draft.with(slot, entry == null ? WheelSlot.EMPTY : WheelSlot.of(entry.kind(), entry.id()));
         return true;
     }

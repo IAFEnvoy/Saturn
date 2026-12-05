@@ -11,7 +11,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * Applies an ordinary vanilla status effect to a living entity.
@@ -25,7 +25,7 @@ public record ApplyEffectAction(Holder<MobEffect> effect, NumberProvider duratio
     ).apply(i, ApplyEffectAction::new));
 
     @Override
-    public void execute(@NonNull EntityActionContext ctx) {
+    public void execute(@NotNull EntityActionContext ctx) {
         FormulaContext context = ctx.formula();
         if (!(ctx.entity() instanceof LivingEntity living)) return;
         double duration = this.durationTicks.evaluate(context);
@@ -36,7 +36,7 @@ public record ApplyEffectAction(Holder<MobEffect> effect, NumberProvider duratio
     }
 
     @Override
-    public @NonNull MapCodec<ApplyEffectAction> codec() {
+    public @NotNull MapCodec<ApplyEffectAction> codec() {
         return CODEC;
     }
 }

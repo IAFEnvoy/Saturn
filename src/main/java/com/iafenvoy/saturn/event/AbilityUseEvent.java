@@ -3,7 +3,7 @@ package com.iafenvoy.saturn.event;
 import com.iafenvoy.saturn.data.ability.Ability;
 import com.iafenvoy.saturn.util.formula.FormulaContext;
 import net.minecraft.core.Holder;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.neoforged.bus.api.ICancellableEvent;
 import net.neoforged.neoforge.event.entity.EntityEvent;
@@ -39,14 +39,14 @@ public abstract class AbilityUseEvent extends EntityEvent {
     }
 
     public static final class Post extends AbilityUseEvent {
-        private final Map<Identifier, Double> paidCosts;
+        private final Map<ResourceLocation, Double> paidCosts;
 
-        public Post(Entity entity, Holder<Ability> ability, FormulaContext context, Map<Identifier, Double> paidCosts) {
+        public Post(Entity entity, Holder<Ability> ability, FormulaContext context, Map<ResourceLocation, Double> paidCosts) {
             super(entity, ability, context);
             this.paidCosts = Map.copyOf(paidCosts);
         }
 
-        public Map<Identifier, Double> getPaidCosts() {
+        public Map<ResourceLocation, Double> getPaidCosts() {
             return this.paidCosts;
         }
     }

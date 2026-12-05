@@ -18,7 +18,7 @@ import java.util.regex.Pattern;
  */
 public final class FormulaVariables {
     public static final LoggerDispatcher LOGGER = LoggerDispatcher.of(LogUtils.getLogger(), LoggingLevel.ERROR, LoggingLevel.WARN);
-    private static final Pattern IDENTIFIER = Pattern.compile("[A-Za-z_][A-Za-z0-9_]*");
+    private static final Pattern ResourceLocation = Pattern.compile("[A-Za-z_][A-Za-z0-9_]*");
     private static final Set<String> FUNCTIONS = Set.of("abs", "acos", "asin", "atan", "cbrt", "ceil", "cos", "cosh", "exp", "floor", "log", "log10", "sin", "sinh", "sqrt", "tan", "tanh");
     private static final Set<String> CONSTANTS = Set.of("pi", "e");
 
@@ -28,13 +28,13 @@ public final class FormulaVariables {
     }
 
     public static boolean isValidName(String name) {
-        return IDENTIFIER.matcher(name).matches();
+        return ResourceLocation.matcher(name).matches();
     }
 
     public static Set<String> find(String expression) {
         Set<String> functions = FormulaFunctions.names();
         LinkedHashSet<String> result = new LinkedHashSet<>();
-        Matcher matcher = IDENTIFIER.matcher(expression);
+        Matcher matcher = ResourceLocation.matcher(expression);
         while (matcher.find()) {
             String token = matcher.group();
             if (!FUNCTIONS.contains(token) && !functions.contains(token) && !CONSTANTS.contains(token)) {

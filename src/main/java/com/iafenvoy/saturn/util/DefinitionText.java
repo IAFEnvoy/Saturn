@@ -6,7 +6,7 @@ import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.contents.TranslatableContents;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
 
 import java.util.Optional;
@@ -26,14 +26,14 @@ public final class DefinitionText {
     }
 
     public static String key(ResourceKey<?> key) {
-        return key(key.registry(), key.identifier());
+        return key(key.registry(), key.location());
     }
 
-    public static <T> String key(ResourceKey<Registry<T>> registry, Identifier id) {
-        return key(registry.identifier(), id);
+    public static <T> String key(ResourceKey<Registry<T>> registry, ResourceLocation id) {
+        return key(registry.location(), id);
     }
 
-    public static String key(Identifier registry, Identifier id) {
+    public static String key(ResourceLocation registry, ResourceLocation id) {
         return id.toLanguageKey(registry.toLanguageKey());
     }
 
@@ -42,14 +42,14 @@ public final class DefinitionText {
     }
 
     public static String key(ResourceKey<?> key, String suffix) {
-        return key(key.registry(), key.identifier(), suffix);
+        return key(key.registry(), key.location(), suffix);
     }
 
-    public static <T> String key(ResourceKey<Registry<T>> registry, Identifier id, String suffix) {
-        return key(registry.identifier(), id, suffix);
+    public static <T> String key(ResourceKey<Registry<T>> registry, ResourceLocation id, String suffix) {
+        return key(registry.location(), id, suffix);
     }
 
-    public static String key(Identifier registry, Identifier id, String suffix) {
+    public static String key(ResourceLocation registry, ResourceLocation id, String suffix) {
         return id.toLanguageKey(registry.toLanguageKey(), suffix);
     }
 
@@ -65,11 +65,11 @@ public final class DefinitionText {
         return translatable(key(key));
     }
 
-    public static <T> MutableComponent text(ResourceKey<Registry<T>> registry, Identifier id) {
+    public static <T> MutableComponent text(ResourceKey<Registry<T>> registry, ResourceLocation id) {
         return translatable(key(registry, id));
     }
 
-    public static MutableComponent text(Identifier registry, Identifier id) {
+    public static MutableComponent text(ResourceLocation registry, ResourceLocation id) {
         return translatable(key(registry, id));
     }
 
@@ -81,11 +81,11 @@ public final class DefinitionText {
         return translatable(key(key, suffix));
     }
 
-    public static <T> MutableComponent text(ResourceKey<Registry<T>> registry, Identifier id, String suffix) {
+    public static <T> MutableComponent text(ResourceKey<Registry<T>> registry, ResourceLocation id, String suffix) {
         return translatable(key(registry, id, suffix));
     }
 
-    public static MutableComponent text(Identifier registry, Identifier id, String suffix) {
+    public static MutableComponent text(ResourceLocation registry, ResourceLocation id, String suffix) {
         return translatable(key(registry, id, suffix));
     }
 
@@ -118,14 +118,14 @@ public final class DefinitionText {
      * uses {@link #resolved(Component)} instead.
      */
     public static MutableComponent nameOrId(Holder<?> holder) {
-        return resolved(text(holder)).orElseGet(() -> Component.literal(keyOf(holder).identifier().toString()));
+        return resolved(text(holder)).orElseGet(() -> Component.literal(keyOf(holder).location().toString()));
     }
 
     public static MutableComponent nameOrId(ResourceKey<?> key) {
-        return resolved(text(key)).orElseGet(() -> Component.literal(key.identifier().toString()));
+        return resolved(text(key)).orElseGet(() -> Component.literal(key.location().toString()));
     }
 
-    public static <T> MutableComponent nameOrId(ResourceKey<Registry<T>> registry, Identifier id) {
+    public static <T> MutableComponent nameOrId(ResourceKey<Registry<T>> registry, ResourceLocation id) {
         return resolved(text(registry, id)).orElseGet(() -> Component.literal(id.toString()));
     }
 }

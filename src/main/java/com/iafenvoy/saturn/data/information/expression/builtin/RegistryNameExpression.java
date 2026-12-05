@@ -10,8 +10,9 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.effect.MobEffect;
@@ -22,10 +23,10 @@ import net.minecraft.world.level.block.Block;
 
 import java.util.Set;
 
-public record RegistryNameExpression(Identifier registry,
+public record RegistryNameExpression(ResourceLocation registry,
                                      InformationExpression value) implements InformationExpression {
     public static final MapCodec<RegistryNameExpression> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
-            Identifier.CODEC.fieldOf("registry").forGetter(RegistryNameExpression::registry),
+            ResourceLocation.CODEC.fieldOf("registry").forGetter(RegistryNameExpression::registry),
             InformationExpression.CODEC.fieldOf("value").forGetter(RegistryNameExpression::value)
     ).apply(i, RegistryNameExpression::new));
 
@@ -36,11 +37,17 @@ public record RegistryNameExpression(Identifier registry,
 
     @Override
     public ExpressionValue evaluate(InformationEvaluation context) {
-        Identifier id = context.evaluate(this.value).decode(Identifier.CODEC);
+        ResourceLocation id = context.evaluate(this.value).decode(ResourceLocation.CODEC);
         ResourceKey<Registry<Object>> key = ResourceKey.createRegistryKey(this.registry);
         Object entry = context.ops() instanceof RegistryOps<?> ops
                 ? ops.getter(key).flatMap(getter -> getter.get(ResourceKey.create(key, id))).map(Holder.Reference::value).orElse(null)
                 : null;
+        if (entry == null) {
+            // The serialization context of a world carries datapack registries; built-in registries (items,
+            // attributes, ...) are not part of it, so they are read from the built-in registry directly.
+            Registry<?> builtin = BuiltInRegistries.REGISTRY.get(this.registry);
+            if (builtin != null) entry = builtin.get(id);
+        }
         Component name;
         if (entry == null) name = Component.literal(id.toString());
         else {

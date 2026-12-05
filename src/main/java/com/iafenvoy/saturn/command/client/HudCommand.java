@@ -27,12 +27,12 @@ public final class HudCommand {
     public static LiteralArgumentBuilder<CommandSourceStack> node() {
         return literal("hud")
                 .executes(HudCommand::list)
-                .then(literal("open").executes(_ -> {
+                .then(literal("open").executes(command -> {
                     HudManager.openEditor();
                     return 1;
                 }))
                 .then(argument("element", StringArgumentType.string())
-                        .suggests((_, builder) -> SharedSuggestionProvider.suggest(
+                        .suggests((context, builder) -> SharedSuggestionProvider.suggest(
                                 HudManager.moveableEntries().stream().map(HudEntry::layoutKey), builder))
                         .then(literal("reset").executes(HudCommand::reset)));
     }

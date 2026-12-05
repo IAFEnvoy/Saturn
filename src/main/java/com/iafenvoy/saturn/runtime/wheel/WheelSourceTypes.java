@@ -6,7 +6,7 @@ import com.iafenvoy.saturn.api.wheel.WheelEntryKind;
 import com.iafenvoy.saturn.api.wheel.WheelSource;
 import com.iafenvoy.saturn.runtime.Sources;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
@@ -19,7 +19,7 @@ public final class WheelSourceTypes {
     public static final WheelSource OFF_HAND = new BuiltinSource("off_hand", EquipmentSlot.OFFHAND, false);
     public static final WheelSource EQUIPPED = new BuiltinSource("equipped", null, false);
     public static final List<WheelSource> BUILT_IN = List.of(CONFIGURED, MAIN_HAND, OFF_HAND, EQUIPPED);
-    private static final Map<Identifier, WheelSource> REGISTERED = new LinkedHashMap<>();
+    private static final Map<ResourceLocation, WheelSource> REGISTERED = new LinkedHashMap<>();
 
     static {
         BUILT_IN.forEach(WheelSourceTypes::register);
@@ -32,7 +32,7 @@ public final class WheelSourceTypes {
         REGISTERED.putIfAbsent(source.id(), source);
     }
 
-    public static synchronized Optional<WheelSource> byId(Identifier id) {
+    public static synchronized Optional<WheelSource> byId(ResourceLocation id) {
         return Optional.ofNullable(REGISTERED.get(id));
     }
 
@@ -59,8 +59,8 @@ public final class WheelSourceTypes {
 
     private record BuiltinSource(String path, EquipmentSlot slot, boolean configured) implements WheelSource {
         @Override
-        public Identifier id() {
-            return Identifier.fromNamespaceAndPath(Saturn.MOD_ID, this.path);
+        public ResourceLocation id() {
+            return ResourceLocation.fromNamespaceAndPath(Saturn.MOD_ID, this.path);
         }
 
         @Override
@@ -69,7 +69,7 @@ public final class WheelSourceTypes {
         }
 
         @Override
-        public List<Identifier> grantSources(LivingEntity entity) {
+        public List<ResourceLocation> grantSources(LivingEntity entity) {
             return this.configured ? List.of() : this.slot == null ? List.of(Sources.EQUIPPED)
                     : List.of(Sources.equipment(this.slot, entity.getItemBySlot(this.slot)));
         }
@@ -84,7 +84,7 @@ public final class WheelSourceTypes {
         }
 
         @Override
-        public boolean offers(LivingEntity entity, WheelEntryKind kind, Identifier id) {
+        public boolean offers(LivingEntity entity, WheelEntryKind kind, ResourceLocation id) {
             return this.configured ? WheelSources.inLayout(entity, kind, id) : WheelSources.granted(entity, this, kind, id);
         }
     }

@@ -10,7 +10,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 public record DamageTargetAction(Holder<DamageType> damageType, NumberProvider amount) implements BiEntityAction {
     public static final MapCodec<DamageTargetAction> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
@@ -19,14 +19,14 @@ public record DamageTargetAction(Holder<DamageType> damageType, NumberProvider a
     ).apply(i, DamageTargetAction::new));
 
     @Override
-    public void execute(@NonNull BiEntityActionContext ctx) {
+    public void execute(@NotNull BiEntityActionContext ctx) {
         double amount = MiscUtil.positive(this.amount.evaluate(ctx.formula()));
         if (amount > 0 && ctx.target().level() instanceof ServerLevel level)
-            ctx.target().hurtServer(level, new DamageSource(this.damageType, ctx.actor()), (float) amount);
+            ctx.target().hurt(new DamageSource(this.damageType, ctx.actor()), (float) amount);
     }
 
     @Override
-    public @NonNull MapCodec<DamageTargetAction> codec() {
+    public @NotNull MapCodec<DamageTargetAction> codec() {
         return CODEC;
     }
 }

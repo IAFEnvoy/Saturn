@@ -8,7 +8,7 @@ import com.iafenvoy.saturn.data.context.condition.BlockConditionContext;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 public record JsBlockCondition(String id, JsonObject params) implements BlockCondition {
     public static final MapCodec<JsBlockCondition> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
@@ -17,12 +17,12 @@ public record JsBlockCondition(String id, JsonObject params) implements BlockCon
     ).apply(i, JsBlockCondition::new));
 
     @Override
-    public boolean test(@NonNull BlockConditionContext context) {
+    public boolean test(@NotNull BlockConditionContext context) {
         return SaturnJsConditionCallbacks.testBlock(this.id, context.level(), context.pos(), this.params, context.formula());
     }
 
     @Override
-    public @NonNull MapCodec<JsBlockCondition> codec() {
+    public @NotNull MapCodec<JsBlockCondition> codec() {
         return CODEC;
     }
 }

@@ -2,7 +2,7 @@ package com.iafenvoy.saturn.screen.resourcebar;
 
 import com.iafenvoy.saturn.data.resourcebar.ResourceBarRenderData;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 
 /**
  * Stateless client renderer for one resource-bar render-data type. Every coordinate it draws at is supplied by
@@ -18,7 +18,7 @@ public abstract class ResourceBarRenderer<T extends ResourceBarRenderData> {
 
     // Both coordinates are absolute screen pixels, so a renderer never has to know where the column holding it
     // was placed.
-    public record Context(GuiGraphicsExtractor graphics, Minecraft minecraft, ResourceBarRenderState state, int x,
+    public record Context(GuiGraphics graphics, Minecraft minecraft, ResourceBarRenderState state, int x,
                           int y) {
     }
 }

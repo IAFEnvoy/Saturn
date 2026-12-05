@@ -7,7 +7,7 @@ import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.core.HolderLookup.RegistryLookup;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.Registry;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.RegistryFixedCodec;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.TagKey;
@@ -43,8 +43,8 @@ public final class RegistryCodecs {
         return MiscCodecs.combineCodec(keyOrTag(key));
     }
 
-    public static <T> boolean matches(Collection<Either<Holder<T>, TagKey<T>>> values, Registry<T> registry, Identifier candidate) {
-        return registry.get(candidate).map(holder -> matches(values, holder)).orElse(false);
+    public static <T> boolean matches(Collection<Either<Holder<T>, TagKey<T>>> values, Registry<T> registry, ResourceLocation candidate) {
+        return registry.getOptional(candidate).map(holder -> matches(values, (Holder<T>) holder)).orElse(false);
     }
 
     /**
@@ -52,10 +52,10 @@ public final class RegistryCodecs {
      * registry, which is only asked here - never while a pack loads.
      */
     public static <T> boolean matchesKeys(Collection<Either<ResourceKey<T>, TagKey<T>>> values, Registry<T> registry,
-                                          Identifier candidate) {
+                                          ResourceLocation candidate) {
         return values.stream().anyMatch(value -> value.map(
-                key -> key.identifier().equals(candidate),
-                tag -> registry.get(tag).flatMap(set -> registry.get(candidate).map(set::contains)).orElse(false)));
+                key -> key.location().equals(candidate),
+                tag -> registry.getTag(tag).flatMap(set -> registry.getOptional(candidate).map(entry -> set.contains(registry.wrapAsHolder(entry)))).orElse(false)));
     }
 
     public static <T> boolean matches(Collection<Either<Holder<T>, TagKey<T>>> values, Registry<T> registry, T candidate) {

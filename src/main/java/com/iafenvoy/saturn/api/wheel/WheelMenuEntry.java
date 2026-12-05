@@ -2,7 +2,7 @@ package com.iafenvoy.saturn.api.wheel;
 
 import com.iafenvoy.saturn.data.IconReference;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 
 import java.util.List;
@@ -22,7 +22,7 @@ public interface WheelMenuEntry {
     /**
      * Stable identity: the saved layout addresses this entry by it, and it looks the definition back up.
      */
-    Identifier id();
+    ResourceLocation id();
 
     /**
      * What the middle of the wheel shows while this sector is under the pointer.

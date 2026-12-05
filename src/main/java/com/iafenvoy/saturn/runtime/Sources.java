@@ -2,7 +2,7 @@ package com.iafenvoy.saturn.runtime;
 
 import com.iafenvoy.saturn.Saturn;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 
@@ -16,7 +16,7 @@ import net.minecraft.world.item.ItemStack;
  */
 public final class Sources {
     // Keep the persisted id while treating extension inventories as generic equipment.
-    public static final Identifier EQUIPPED = Identifier.fromNamespaceAndPath(Saturn.MOD_ID, "curios_equipment");
+    public static final ResourceLocation EQUIPPED = ResourceLocation.fromNamespaceAndPath(Saturn.MOD_ID, "curios_equipment");
     private static final String EQUIPMENT_PREFIX = "equipment/";
     private static final String GRANT_PREFIX = "grant/";
 
@@ -38,30 +38,30 @@ public final class Sources {
     }
 
     // An empty slot names air.
-    public static Identifier equipment(EquipmentSlot slot, ItemStack stack) {
-        Identifier item = stack.isEmpty() ? Identifier.fromNamespaceAndPath("minecraft", "air")
+    public static ResourceLocation equipment(EquipmentSlot slot, ItemStack stack) {
+        ResourceLocation item = stack.isEmpty() ? ResourceLocation.fromNamespaceAndPath("minecraft", "air")
                 : BuiltInRegistries.ITEM.getKey(stack.getItem());
-        return Identifier.fromNamespaceAndPath(Saturn.MOD_ID,
+        return ResourceLocation.fromNamespaceAndPath(Saturn.MOD_ID,
                 EQUIPMENT_PREFIX + slot.getName() + "/" + item.getNamespace() + "/" + item.getPath());
     }
 
-    public static Identifier granted(Grant kind, Identifier content) {
-        return Identifier.fromNamespaceAndPath(Saturn.MOD_ID,
+    public static ResourceLocation granted(Grant kind, ResourceLocation content) {
+        return ResourceLocation.fromNamespaceAndPath(Saturn.MOD_ID,
                 GRANT_PREFIX + kind.path() + "/" + content.getNamespace() + "/" + content.getPath());
     }
 
     // Held in a hand, so the grant leaves with the item; a charm in a body slot has its own source and counts as
     // part of the body instead.
-    public static boolean isEquipment(Identifier source) {
+    public static boolean isEquipment(ResourceLocation source) {
         return inMod(source) && source.getPath().startsWith(EQUIPMENT_PREFIX);
     }
 
     // Granted by a definition the body holds, as opposed to by an item it happens to carry.
-    public static boolean isGranted(Identifier source) {
+    public static boolean isGranted(ResourceLocation source) {
         return inMod(source) && source.getPath().startsWith(GRANT_PREFIX);
     }
 
-    private static boolean inMod(Identifier source) {
+    private static boolean inMod(ResourceLocation source) {
         return source.getNamespace().equals(Saturn.MOD_ID);
     }
 }
