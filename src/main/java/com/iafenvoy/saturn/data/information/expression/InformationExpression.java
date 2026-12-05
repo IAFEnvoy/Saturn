@@ -10,7 +10,6 @@ import com.mojang.serialization.DataResult;
 import com.mojang.serialization.JsonOps;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.resources.Identifier;
-import net.minecraft.resources.ResourceKey;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -25,12 +24,7 @@ public interface InformationExpression {
                     ? DataResult.success(value)
                     : DataResult.error(() -> "Structured information expressions require an explicit type"))
             .xmap(ConstantExpression::new, ConstantExpression::value);
-    Codec<InformationExpression> TYPED_CODEC = Identifier.CODEC.<MapCodec<? extends InformationExpression>>flatXmap(
-            id -> SaturnRegistries.INFORMATION_EXPRESSION_TYPE.getOptional(id).map(DataResult::success)
-                    .orElseGet(() -> DataResult.error(() -> "Unknown information expression type: " + id)),
-            codec -> SaturnRegistries.INFORMATION_EXPRESSION_TYPE.getResourceKey(codec).map(ResourceKey::identifier)
-                    .map(DataResult::success).orElseGet(() -> DataResult.error(() -> "Unregistered information expression codec"))
-    ).dispatch("type", InformationExpression::codec, Function.identity());
+    Codec<InformationExpression> TYPED_CODEC = SaturnRegistries.INFORMATION_EXPRESSION_TYPE.byNameCodec().dispatch("type", InformationExpression::codec, Function.identity());
     Codec<InformationExpression> CODEC = Codec.either(TYPED_CODEC, CONSTANT_CODEC).xmap(e -> e.map(Function.identity(), Function.identity()), Either::left);
 
     MapCodec<? extends InformationExpression> codec();
