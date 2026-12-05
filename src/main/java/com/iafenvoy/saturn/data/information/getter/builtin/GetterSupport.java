@@ -1,11 +1,7 @@
 package com.iafenvoy.saturn.data.information.getter.builtin;
 
 import com.iafenvoy.saturn.data.information.model.*;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.NumericTag;
-import net.minecraft.nbt.StringTag;
-import net.minecraft.nbt.Tag;
+import net.minecraft.nbt.*;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -87,6 +83,7 @@ final class GetterSupport {
         if (tag.get(key) instanceof NumericTag numeric) return numeric;
         throw new IllegalArgumentException("Expected a number at " + key);
     }
+
     static Map<String, PlayerViewItem> savedItems(ListTag list, SavedPlayerViewContext context) {
         Map<String, PlayerViewItem> items = new LinkedHashMap<>();
         for (Tag raw : list) {

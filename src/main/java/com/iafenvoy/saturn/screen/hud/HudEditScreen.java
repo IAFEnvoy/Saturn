@@ -131,12 +131,11 @@ public final class HudEditScreen extends Screen {
         // only way to place an entry precisely, and the only way at all without holding a mouse button down.
         if (this.selected != null) {
             int step = hasShiftDown() ? 10 : 1;
-            int key = keyCode;
-            if (key == InputConstants.KEY_LEFT) return this.nudge(-step, 0);
-            if (key == InputConstants.KEY_RIGHT) return this.nudge(step, 0);
-            if (key == InputConstants.KEY_UP) return this.nudge(0, -step);
-            if (key == InputConstants.KEY_DOWN) return this.nudge(0, step);
-            if (key == InputConstants.KEY_ESCAPE) {
+            if (keyCode == InputConstants.KEY_LEFT) return this.nudge(-step, 0);
+            if (keyCode == InputConstants.KEY_RIGHT) return this.nudge(step, 0);
+            if (keyCode == InputConstants.KEY_UP) return this.nudge(0, -step);
+            if (keyCode == InputConstants.KEY_DOWN) return this.nudge(0, step);
+            if (keyCode == InputConstants.KEY_ESCAPE) {
                 this.setSelected(null);
                 return true;
             }

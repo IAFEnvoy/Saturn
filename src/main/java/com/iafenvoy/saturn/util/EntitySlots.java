@@ -42,10 +42,8 @@ public final class EntitySlots {
             if (mainHand != null) mainHand.slots().forEach(slots::remove);
         }
         List<SlotAccess> result = new ArrayList<>();
-        for (int slot : slots) {
-            SlotAccess access = entity.getSlot(slot);
-            if (access != null) result.add(access);
-        }
+        for (int slot : slots)
+            result.add(entity.getSlot(slot));
         return List.copyOf(result);
     }
 

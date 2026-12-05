@@ -17,7 +17,8 @@ import java.util.function.Function;
  * texture for the {@code boss_bar} sheet, a GUI sprite for the {@code textured_bar} pair - and a sprite cannot
  * stand in for the sheet the boss bar cuts its cells from.
  */
-public record SpriteIcon(Optional<ResourceLocation> sprite, Optional<ResourceLocation> texture, Optional<Region> region, int width,
+public record SpriteIcon(Optional<ResourceLocation> sprite, Optional<ResourceLocation> texture, Optional<Region> region,
+                         int width,
                          int height) {
     // The middle ground every GUI texture is authored at, matching the renderers that came before this type.
     public static final int DEFAULT_TEXTURE_SIZE = 256;

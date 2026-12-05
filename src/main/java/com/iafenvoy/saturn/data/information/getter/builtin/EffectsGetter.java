@@ -45,7 +45,7 @@ public enum EffectsGetter implements EntityValueGetter<List<PlayerViewData.Effec
                 if (!(raw instanceof CompoundTag effect)) throw new IllegalArgumentException("Invalid saved effect");
                 effects.add(new PlayerViewData.Effect(ResourceLocation.parse(GetterSupport.getString(effect, "id")),
                         GetterSupport.getInt(effect, "amplifier"), GetterSupport.getInt(effect, "duration"),
-                        GetterSupport.getBoolean(effect, "ambient"), effect.contains("show_particles") ? GetterSupport.getBoolean(effect, "show_particles") : true));
+                        GetterSupport.getBoolean(effect, "ambient"), !effect.contains("show_particles") || GetterSupport.getBoolean(effect, "show_particles")));
             }
             return effects;
         });

@@ -16,8 +16,8 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.RegistryOps;
+import net.minecraft.resources.ResourceLocation;
 
 import java.util.*;
 import java.util.function.Predicate;
@@ -150,7 +150,8 @@ public final class PlayerViewSnapshot implements PlayerView {
     private record Query(EntityValueKey getter, Dynamic<?> data) {
     }
 
-    private record Envelope(int version, PlayerViewMeta meta, Map<ResourceLocation, Dynamic<?>> fields, List<Query> queries) {
+    private record Envelope(int version, PlayerViewMeta meta, Map<ResourceLocation, Dynamic<?>> fields,
+                            List<Query> queries) {
     }
 
     private enum State {

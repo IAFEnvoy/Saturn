@@ -181,7 +181,7 @@ public final class AbilityService {
                 return Result.failure(Failures.INVALID_FORMULA);
             AbilityStorage.value(abilities, ability, CastDeadline.class, new CastDeadline(CastDeadline.NO_CAST), gameTime)
                     .start(gameTime + preparedUse.castTimeTicks(), gameTime, context.variables(),
-                            Optional.ofNullable(context.target()).map(target -> target.getUUID()),
+                            Optional.ofNullable(context.target()).map(Entity::getUUID),
                             actor.level().dimension().location(), Optional.ofNullable(origin));
             return Result.success(UseData.CASTING);
         }

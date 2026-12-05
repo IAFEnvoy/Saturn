@@ -1,10 +1,10 @@
 package com.iafenvoy.saturn.data.resourcebar.builtin.renderdata;
 
 import com.iafenvoy.saturn.data.resourcebar.ResourceBarRenderData;
+import com.iafenvoy.saturn.util.codec.MiscCodecs;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import com.iafenvoy.saturn.util.codec.MiscCodecs;
 
 public record SegmentedRenderData(int segments, int gap, int fullColor,
                                   int emptyColor) implements ResourceBarRenderData {

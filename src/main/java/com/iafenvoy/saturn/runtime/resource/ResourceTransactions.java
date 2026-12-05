@@ -35,12 +35,12 @@ public final class ResourceTransactions {
     }
 
     public static Result<Map<ResourceLocation, Double>> tryConsume(@Nullable LivingEntity entity, ResourceHolderAttachment holder,
-                                                             Evaluation evaluation) {
+                                                                   Evaluation evaluation) {
         return tryConsume(holder, evaluation, entity == null ? null : FormulaContext.of(entity), false);
     }
 
     public static Result<Map<ResourceLocation, Double>> tryConsume(ResourceHolderAttachment holder, Evaluation evaluation,
-                                                             @Nullable FormulaContext context, boolean simulate) {
+                                                                   @Nullable FormulaContext context, boolean simulate) {
         Map<Holder<Resource>, Deduction> prepared = new LinkedHashMap<>();
         for (Entry<Holder<Resource>, Double> entry : evaluation.amounts.entrySet()) {
             Holder<Resource> resource = entry.getKey();

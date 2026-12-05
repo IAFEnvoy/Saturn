@@ -14,7 +14,8 @@ import java.util.Optional;
  * {@code layoutY} are relative to the column; the column's own placement is added by
  * {@link ResourceBarRenderer.Context}.
  */
-public record ResourceBarRenderState(ResourceBarContext context, Anchor anchor, int order, ResourceLocation id, int index,
+public record ResourceBarRenderState(ResourceBarContext context, Anchor anchor, int order, ResourceLocation id,
+                                     int index,
                                      double current, double minimum, double maximum, ResourceBarRenderData renderData,
                                      int layoutX, int layoutY, Optional<Component> name, ValueDisplay valueDisplay) {
     public double percentage() {

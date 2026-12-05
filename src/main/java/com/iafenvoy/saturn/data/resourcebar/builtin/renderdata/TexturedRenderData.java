@@ -2,10 +2,10 @@ package com.iafenvoy.saturn.data.resourcebar.builtin.renderdata;
 
 import com.iafenvoy.saturn.data.SpriteIcon;
 import com.iafenvoy.saturn.data.resourcebar.ResourceBarRenderData;
+import com.iafenvoy.saturn.util.codec.MiscCodecs;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import com.iafenvoy.saturn.util.codec.MiscCodecs;
 
 /**
  * A background and a fill pair drawn into the bar's own box. Each is a GUI atlas sprite, a texture path, or a

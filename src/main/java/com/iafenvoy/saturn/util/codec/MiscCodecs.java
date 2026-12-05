@@ -31,7 +31,8 @@ public final class MiscCodecs {
 
     private static DataResult<Integer> parseColor(String value, int digits) {
         String hex = value.startsWith("#") ? value.substring(1) : value;
-        if (hex.length() != digits) return DataResult.error(() -> "Expected " + digits + " hexadecimal digits: " + value);
+        if (hex.length() != digits)
+            return DataResult.error(() -> "Expected " + digits + " hexadecimal digits: " + value);
         try {
             long parsed = Long.parseLong(hex, 16);
             int color = (int) (digits == 8 ? parsed : 0xFF000000L | parsed);
@@ -40,6 +41,7 @@ public final class MiscCodecs {
             return DataResult.error(() -> "Not a hexadecimal colour: " + value);
         }
     }
+
     public static final Codec<Component> TRANSLATABLE_COMPONENT = Codec.either(Codec.STRING, ComponentSerialization.CODEC).xmap(e -> e.map(Component::translatable, Function.identity()), Either::right);
 
     /**

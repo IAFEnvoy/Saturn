@@ -1,6 +1,5 @@
 package com.iafenvoy.saturn.registry;
 
-import com.iafenvoy.saturn.Saturn;
 import com.iafenvoy.saturn.runtime.keybind.KeyMappingHolder;
 import com.iafenvoy.saturn.runtime.wheel.WheelLayout;
 import com.iafenvoy.saturn.screen.hud.HudManager;
