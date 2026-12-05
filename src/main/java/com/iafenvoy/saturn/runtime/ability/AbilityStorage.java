@@ -6,9 +6,12 @@ import com.iafenvoy.saturn.data.storage.DataStorage;
 import com.iafenvoy.saturn.data.storage.builtin.ChargesDataStorage;
 import com.iafenvoy.saturn.data.storage.builtin.CooldownDataStorage;
 import com.iafenvoy.saturn.data.storage.runtime.CastDeadline;
+import com.iafenvoy.saturn.data.storage.runtime.ChannelPulse;
+import com.iafenvoy.saturn.util.formula.FormulaContext;
 import net.minecraft.core.Holder;
 
 import java.util.Optional;
+import java.util.OptionalDouble;
 
 /**
  * The state of one granted ability, addressed by the ability's holder plus the kind's class inside the
@@ -57,6 +60,25 @@ public final class AbilityStorage {
     // declaration's maximum rather than a stored remaining.
     public static ChargesDataStorage charges(AbilityAttachment attachment, Holder<Ability> ability, ChargesDataStorage declaration, long gameTime) {
         return value(attachment, ability, ChargesDataStorage.class, declaration, gameTime);
+    }
+
+    public static Status status(AbilityAttachment attachment, Holder<Ability> ability, long gameTime, FormulaContext context) {
+        CastDeadline cast = get(attachment, ability, CastDeadline.class).filter(CastDeadline::pending).orElse(null);
+        boolean channelling = attachment.channelledAbility().filter(ability::equals).isPresent();
+        long nextPulse = channelling ? get(attachment, ability, ChannelPulse.class)
+                .map(pulse -> Math.max(0L, Math.round(pulse.nextTick()) - gameTime)).orElse(0L) : -1L;
+        OptionalDouble maximum = ability.value().charges().map(settings -> settings.maximum().evaluate(context))
+                .filter(Double::isFinite).filter(value -> value >= 1.0D).map(OptionalDouble::of).orElseGet(OptionalDouble::empty);
+        double stored = get(attachment, ability, ChargesDataStorage.class)
+                .map(ChargesDataStorage::remaining).orElseGet(OptionalDouble::empty).orElse(maximum.orElse(0.0D));
+        OptionalDouble charges = maximum.isEmpty() || !Double.isFinite(stored) ? OptionalDouble.empty()
+                : OptionalDouble.of(Math.clamp(stored, 0.0D, maximum.getAsDouble()));
+        return new Status(cooldownRemaining(attachment, ability, gameTime),
+                cast == null ? -1L : Math.max(0L, Math.round(cast.endsAt()) - gameTime), nextPulse, charges, maximum);
+    }
+
+    public record Status(long cooldownTicks, long castTicks, long channelPulseTicks, OptionalDouble charges,
+                         OptionalDouble maximumCharges) {
     }
 
     // NO_CAST when no cast is pending.

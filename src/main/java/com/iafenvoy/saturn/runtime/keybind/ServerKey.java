@@ -1,11 +1,9 @@
 package com.iafenvoy.saturn.runtime.keybind;
 
 import io.netty.buffer.ByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.resources.Identifier;
 
-public record ServerKey(String key) {
-    public static final StreamCodec<ByteBuf, ServerKey> STREAM_CODEC = StreamCodec.composite(
-            ByteBufCodecs.STRING_UTF8, ServerKey::key,
-            ServerKey::new);
+public record ServerKey(Identifier key) {
+    public static final StreamCodec<ByteBuf, ServerKey> STREAM_CODEC = Identifier.STREAM_CODEC.map(ServerKey::new, ServerKey::key);
 }

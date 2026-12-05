@@ -40,7 +40,7 @@ public record TranslateExpression(InformationExpression key, List<InformationExp
         Object[] arguments = this.arguments.stream().map(value -> {
             Object argument = context.evaluate(value).argument();
             if (argument instanceof Double number && number == Math.rint(number) && Math.abs(number) < 1.0E15)
-                return (Object) number.longValue();
+                return number.longValue();
             return argument;
         }).toArray();
         String fallback = this.fallback.map(value -> context.evaluate(value).decode(Codec.STRING)).orElse(null);

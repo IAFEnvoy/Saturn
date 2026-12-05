@@ -15,7 +15,7 @@ import java.util.*;
 public class FormulaNameCache<T> extends RegistryCache<Map<String, Holder<T>>> {
     private final ResourceKey<Registry<T>> registry;
     private final String kind;
-    private final Map<String, Holder<T>> data = new LinkedHashMap<>();
+    private volatile Map<String, Holder<T>> data = Map.of();
 
     public FormulaNameCache(ResourceKey<Registry<T>> registry, String kind) {
         this.registry = registry;
@@ -23,26 +23,33 @@ public class FormulaNameCache<T> extends RegistryCache<Map<String, Holder<T>>> {
     }
 
     @Override
+    protected boolean replacesSnapshot() {
+        return true;
+    }
+
+    @Override
     protected void build(RegistryAccess access) {
+        Map<String, Holder<T>> next = new LinkedHashMap<>();
         Map<String, List<Identifier>> aliases = new LinkedHashMap<>();
         access.lookupOrThrow(this.registry).listElements().forEach(holder -> {
             Identifier id = HolderHelper.id(holder);
-            this.data.put(this.exactName(id), holder);
+            next.put(this.exactName(id), holder);
             String alias = flatten(id);
             aliases.computeIfAbsent(alias, ignored -> new ArrayList<>()).add(id);
-            this.data.putIfAbsent(alias, holder);
+            next.putIfAbsent(alias, holder);
         });
         aliases.forEach((alias, ids) -> {
             if (ids.size() == 1) return;
-            this.data.remove(alias);
+            next.remove(alias);
             FormulaVariables.LOGGER.log("Ambiguous formula " + this.kind + " name '" + alias + "' for " + ids
                     + "; use exact names " + ids.stream().map(id -> "caster_" + this.exactName(id)).toList());
         });
+        this.data = Collections.unmodifiableMap(next);
     }
 
     @Override
     protected void clear() {
-        this.data.clear();
+        this.data = Map.of();
     }
 
     @Override

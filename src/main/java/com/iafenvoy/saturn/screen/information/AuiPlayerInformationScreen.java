@@ -15,14 +15,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.NonNull;
 
-import java.util.HexFormat;
-import java.util.IdentityHashMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Optional;
-import java.util.Set;
+import java.util.*;
 
 final class AuiPlayerInformationScreen extends ApricityScreen {
     private final @Nullable Screen parent;
@@ -39,7 +34,7 @@ final class AuiPlayerInformationScreen extends ApricityScreen {
     }
 
     @Override
-    public Component getTitle() {
+    public @NonNull Component getTitle() {
         return Component.translatable("screen.saturn.player_information");
     }
 

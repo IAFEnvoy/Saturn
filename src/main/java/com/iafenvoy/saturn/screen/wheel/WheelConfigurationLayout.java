@@ -14,7 +14,7 @@ public record WheelConfigurationLayout(int columns, int left, int top, int botto
         int slotStep = compact ? STEP : STEP + 12;
         int slotY = height - 34 - CELL - (rows - 1) * slotStep - (compact ? 0 : 12);
         int bottom = slotY - 14;
-        int top = Math.min(compact ? 28 : 44, Math.max(0, bottom - CELL));
+        int top = Math.clamp(bottom - CELL, 0, compact ? 28 : 44);
         return new WheelConfigurationLayout(columns, (width - columns * STEP + 2) / 2,
                 top, Math.max(top, bottom), slotY, slotStep, compact);
     }

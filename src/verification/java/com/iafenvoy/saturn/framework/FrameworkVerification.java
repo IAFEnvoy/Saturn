@@ -3,11 +3,7 @@ package com.iafenvoy.saturn.framework;
 import com.iafenvoy.saturn.api.AbilityHooks;
 import com.iafenvoy.saturn.data.ability.Ability;
 import com.iafenvoy.saturn.data.action.NoOpAction;
-import com.iafenvoy.saturn.data.cost.Cost;
-import com.iafenvoy.saturn.data.cost.CostPayment;
-import com.iafenvoy.saturn.data.cost.CostTarget;
-import com.iafenvoy.saturn.data.cost.CostTransaction;
-import com.iafenvoy.saturn.data.cost.Debit;
+import com.iafenvoy.saturn.data.cost.*;
 import com.iafenvoy.saturn.data.cost.context.CostContext;
 import com.iafenvoy.saturn.data.timeline.TimelineContext;
 import com.iafenvoy.saturn.data.timeline.TimelineJump;
@@ -19,14 +15,17 @@ import com.iafenvoy.saturn.screen.wheel.WheelConfigurationLayout;
 import com.iafenvoy.saturn.util.formula.FormulaContext;
 import com.iafenvoy.saturn.util.formula.number.Constant;
 import com.mojang.serialization.MapCodec;
-import net.minecraft.core.*;
+import net.minecraft.core.DefaultedRegistry;
+import net.minecraft.core.Holder;
+import net.minecraft.core.Registry;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
 
 public final class FrameworkVerification {
     private static int checks;
@@ -46,7 +45,8 @@ public final class FrameworkVerification {
             check(layout.bottom() - layout.top() >= 22, "wheel pool visible");
             check(layout.bottom() < layout.slotY(), "wheel pool separated from slots");
             check(layout.slotY(11) + 22 <= size[1] - 34, "wheel slots above button");
-            for (int i = 0; i < 12; i++) check(layout.slotAt(layout.x(i) + 1, layout.slotY(i) + 1) == i, "wheel slot hit " + i);
+            for (int i = 0; i < 12; i++)
+                check(layout.slotAt(layout.x(i) + 1, layout.slotY(i) + 1) == i, "wheel slot hit " + i);
             int scroll = layout.maximumScroll(200);
             check(scroll > 0, "wheel pool scrollable");
             check(layout.optionAt(layout.left() + 1, layout.top() - 1, scroll, 200) == -1, "wheel scissor clips hit");
@@ -154,18 +154,27 @@ public final class FrameworkVerification {
         check(AbilityHooks.get() == AbilityHooks.NONE, "no providers restores no-op hooks");
     }
 
-    private record FixtureHooks(double multiplier, boolean allowed, int order, List<Integer> callbacks) implements AbilityHooks {
+    private record FixtureHooks(double multiplier, boolean allowed, int order,
+                                List<Integer> callbacks) implements AbilityHooks {
         @Override
-        public double damageMultiplier(LivingEntity actor, Holder<Ability> ability) { return this.multiplier; }
+        public double damageMultiplier(LivingEntity actor, Holder<Ability> ability) {
+            return this.multiplier;
+        }
 
         @Override
-        public boolean validate(Ability definition, Entity actor, FormulaContext context) { return this.allowed; }
+        public boolean validate(Ability definition, Entity actor, FormulaContext context) {
+            return this.allowed;
+        }
 
         @Override
-        public boolean canUseItem(LivingEntity entity, ItemStack stack) { return this.allowed; }
+        public boolean canUseItem(LivingEntity entity, ItemStack stack) {
+            return this.allowed;
+        }
 
         @Override
-        public void onCommitted(ServerPlayer player, Holder<Ability> ability) { this.callbacks.add(this.order); }
+        public void onCommitted(ServerPlayer player, Holder<Ability> ability) {
+            this.callbacks.add(this.order);
+        }
     }
 
     private static void check(boolean value, String message) {

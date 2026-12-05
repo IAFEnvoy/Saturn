@@ -13,12 +13,12 @@ import com.iafenvoy.saturn.runtime.resulting.Failure;
 import com.iafenvoy.saturn.runtime.resulting.Failures;
 import com.iafenvoy.saturn.runtime.resulting.Result;
 import com.iafenvoy.saturn.runtime.resulting.failures.CostFailure;
+import com.iafenvoy.saturn.util.HolderHelper;
 import com.iafenvoy.saturn.util.MiscUtil;
 import com.iafenvoy.saturn.util.formula.FormulaContext;
 import com.iafenvoy.saturn.util.formula.NumberProvider;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.Identifier;
-import net.minecraft.world.entity.LivingEntity;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -33,7 +33,7 @@ public final class ResourceChannel {
 
     // Evaluate the fee in the context of the resource being spent.
     static double evaluate(CostContext context, Holder<Resource> resource, NumberProvider amount) {
-        FormulaContext formula = context.payer() == null ? context.formula()
+        FormulaContext formula = context.payer() == null ? context.formula().withResource(resource)
                 : ResourceService.formulaContext(context.payer(), resource, context.formula());
         return MiscUtil.positive(amount.evaluate(formula));
     }
@@ -47,9 +47,7 @@ public final class ResourceChannel {
         return new ResourceTransaction(context, context.resourceTarget(), resource, amount);
     }
 
-    // The write is tryConsume's: it validates the whole amount before touching anything, so one fee is all or nothing.
-    // A simulated pass runs it against a copy, which is what makes asking free.
-    private static final class ResourceTransaction extends CostTransaction {
+    public static final class ResourceTransaction extends CostTransaction {
         private final CostContext context;
         private final @Nullable ResourceHolderAttachment account;
         private final Holder<Resource> resource;
@@ -65,16 +63,18 @@ public final class ResourceChannel {
         @Override
         protected Result<List<Debit>> perform(boolean simulate) {
             if (this.account == null) return refused(CostFailure.NO_CHANNEL);
-            LivingEntity payer = this.context.payer();
-            Result<Map<Identifier, Double>> result = ResourceTransactions.tryConsume(payer,
-                    simulate ? this.account.copy() : this.account,
-                    new Evaluation(Map.of(this.resource, this.amount())));
-            if (result instanceof Result.FailureResult<?>)
-                return refused(Failures.INSUFFICIENT_RESOURCE, result.getFailure().flatMap(Failure::resource).orElse(null));
-            // A check takes nothing, so it has nothing to report: the write is the account's, and the debit names what
-            // that write really left behind rather than what was asked for.
-            if (simulate) return took(List.of());
-            return took(Debit.of(this.target(), this.amount()));
+            Result<Double> amount = this.take(this.account, simulate);
+            return amount.mapData(taken -> simulate ? List.of() : List.of(Debit.of(this.target(), taken)));
+        }
+
+        public Result<Double> take(ResourceHolderAttachment account, boolean simulate) {
+            FormulaContext formula = this.context.payer() == null ? this.context.formula()
+                    : ResourceService.formulaContext(this.context.payer(), this.resource, this.context.formula());
+            Result<Map<Identifier, Double>> result = ResourceTransactions.tryConsume(account,
+                    new Evaluation(Map.of(this.resource, this.amount())), formula, simulate);
+            if (result.getFailure().isPresent())
+                return Result.failure(Failures.INSUFFICIENT_RESOURCE, result.getFailure().flatMap(Failure::resource).orElse(null));
+            return result.mapData(taken -> taken.get(HolderHelper.id(this.resource)));
         }
 
         @Override

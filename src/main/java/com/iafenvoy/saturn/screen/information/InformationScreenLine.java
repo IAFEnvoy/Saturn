@@ -40,7 +40,8 @@ record InformationScreenLine(Component text, Optional<Component> tooltip, Appear
                 case WARNING -> Appearance.WARNING;
             };
             Optional<Component> tooltip = row.tooltip();
-            for (Component text : InformationText.lines(row)) lines.add(new InformationScreenLine(text, tooltip, appearance));
+            for (Component text : InformationText.lines(row))
+                lines.add(new InformationScreenLine(text, tooltip, appearance));
         }
     }
 

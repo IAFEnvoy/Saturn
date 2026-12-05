@@ -2,6 +2,7 @@ package com.iafenvoy.saturn.data.cost;
 
 import com.iafenvoy.saturn.attachment.ResourceHolderAttachment;
 import com.iafenvoy.saturn.data.cost.builtin.ResourceChannel;
+import com.iafenvoy.saturn.data.cost.builtin.ResourceChannel.ResourceTransaction;
 import com.iafenvoy.saturn.data.cost.context.CostContext;
 import com.iafenvoy.saturn.data.resource.Resource;
 import com.iafenvoy.saturn.profiling.LoggerDispatcher;
@@ -40,6 +41,7 @@ public final class CostPayment {
     private boolean closed;
     private boolean paying;
     private boolean uncertain;
+    private boolean settledExactly;
     private @Nullable Result<Settlement> settled;
     private @Nullable Result<List<Debit>> taken;
 
@@ -153,6 +155,65 @@ public final class CostPayment {
             } finally {
                 this.paying = false;
             }
+        }
+    }
+
+    /**
+     * Previews a strict payment against shared account drafts. A non-Saturn resource channel
+     * refuses the entire payment before any execution.
+     */
+    public Result<Settlement> simulateExact() {
+        if (this.settled != null) return this.settledExactly ? this.settled : Result.failure(CostFailure.BILL_CLOSED);
+        return this.exact(false);
+    }
+
+    /**
+     * Commits all standard resource fees together. Call on the server thread which owns the accounts.
+     */
+    public Result<Settlement> settleExact() {
+        if (this.settled != null) return this.settledExactly ? this.settled : Result.failure(CostFailure.BILL_CLOSED);
+        return this.exact(true);
+    }
+
+    private Result<Settlement> exact(boolean commit) {
+        if (this.paying) return Result.failure(CostFailure.REENTRANT);
+        if (this.uncertain || this.closed) return Result.failure(CostFailure.BILL_CLOSED);
+        if (this.failure != null) return Result.failure(this.failure, this.failedResource);
+        List<Entry> plan = this.plan();
+        if (plan == null) return Result.failure(CostFailure.INVALID_AMOUNT);
+        if (plan.stream().anyMatch(entry -> !(entry.transaction() instanceof ResourceTransaction)))
+            return Result.failure(CostFailure.EXACT_UNSUPPORTED);
+        this.paying = true;
+        try {
+            Map<ResourceHolderAttachment, ResourceHolderAttachment> drafts = new IdentityHashMap<>();
+            Set<CostTarget.Account> balances = new LinkedHashSet<>();
+            List<Debit> debits = new ArrayList<>();
+            for (Entry entry : plan) {
+                ResourceTransaction transaction = (ResourceTransaction) entry.transaction();
+                CostTarget.Account target = (CostTarget.Account) transaction.target();
+                ResourceHolderAttachment account = target.account();
+                if (account == null) return Result.failure(CostFailure.NO_CHANNEL);
+                ResourceHolderAttachment draft = drafts.computeIfAbsent(account, ResourceHolderAttachment::copy);
+                Result<Double> taken = transaction.take(draft, false);
+                if (taken.getFailure().isPresent()) return Result.failure(taken.getFailure().get());
+                balances.add(target);
+                debits.add(Debit.of(target, taken.orThrow()));
+            }
+            Result<Settlement> result = Result.success(new Settlement(debits, List.of()));
+            if (commit) {
+                for (CostTarget.Account target : balances) {
+                    ResourceHolderAttachment draft = drafts.get(target.account());
+                    ResourceHolderAttachment.Audit audit = draft.audit(target.resource());
+                    target.account().set(target.resource(), draft.get(target.resource()), audit.minSnapshot(),
+                            audit.maxSnapshot(), audit.lastChangedTick(), audit.source());
+                }
+                this.closed = true;
+                this.settledExactly = true;
+                this.settled = result;
+            }
+            return result;
+        } finally {
+            this.paying = false;
         }
     }
 

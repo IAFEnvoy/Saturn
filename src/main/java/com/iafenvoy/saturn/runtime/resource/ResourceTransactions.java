@@ -5,9 +5,11 @@ import com.iafenvoy.saturn.attachment.ResourceHolderAttachment.Audit;
 import com.iafenvoy.saturn.data.resource.Resource;
 import com.iafenvoy.saturn.registry.SaturnDatapackRegistries;
 import com.iafenvoy.saturn.registry.SaturnResourceKeys;
+import com.iafenvoy.saturn.runtime.resource.ResourceService.Bounds;
 import com.iafenvoy.saturn.runtime.resulting.Failures;
 import com.iafenvoy.saturn.runtime.resulting.Result;
 import com.iafenvoy.saturn.util.HolderHelper;
+import com.iafenvoy.saturn.util.formula.FormulaContext;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.resources.Identifier;
@@ -32,26 +34,49 @@ public final class ResourceTransactions {
         return tryConsume(null, holder, evaluation);
     }
 
-    // The optional entity enables a resource's use gate; server systems without an entity retain value-only
-    // accounting.
     public static Result<Map<Identifier, Double>> tryConsume(@Nullable LivingEntity entity, ResourceHolderAttachment holder,
                                                              Evaluation evaluation) {
-        // The holder is intentionally a value-only attachment, so a cost may never create a negative balance even
-        // when a caller has not resolved the optional datapack bounds.
+        return tryConsume(holder, evaluation, entity == null ? null : FormulaContext.of(entity), false);
+    }
+
+    public static Result<Map<Identifier, Double>> tryConsume(ResourceHolderAttachment holder, Evaluation evaluation,
+                                                             @Nullable FormulaContext context, boolean simulate) {
+        Map<Holder<Resource>, Deduction> prepared = new LinkedHashMap<>();
         for (Entry<Holder<Resource>, Double> entry : evaluation.amounts.entrySet()) {
             Holder<Resource> resource = entry.getKey();
             double amount = entry.getValue();
+            if (!holder.contains(resource) || !Double.isFinite(amount) || amount <= 0.0D) return rejected(resource);
+            Bounds bounds = bounds(holder, resource, context);
             double current = holder.get(resource);
-            if (!Double.isFinite(amount) || amount <= 0.0D || !Double.isFinite(current)
-                    || current < amount || current - amount < 0.0D) {
+            double next = current - amount;
+            if (bounds == null || !Double.isFinite(next) || next >= current || next > bounds.max())
                 return rejected(resource);
+            if (next < bounds.min()) {
+                double available = current - bounds.min();
+                if (available <= 0.0D || amount > Math.nextUp(available)) return rejected(resource);
+                next = bounds.min();
             }
+            prepared.put(resource, new Deduction(next, current - next, bounds));
         }
-        evaluation.amounts.forEach((resource, amount) -> {
-            Audit previous = holder.audit(resource);
-            holder.set(resource, holder.get(resource) - amount, previous.minSnapshot(), previous.maxSnapshot(), previous.lastChangedTick(), "cost");
+        long time = context == null ? -1L : context.gameTime();
+        Map<Holder<Resource>, Double> taken = new LinkedHashMap<>();
+        prepared.forEach((resource, debit) -> {
+            if (!simulate) ResourceService.write(holder, resource, debit.value(), debit.bounds(), time, "cost");
+            taken.put(resource, debit.amount());
         });
-        return committed(evaluation.amounts);
+        return committed(taken);
+    }
+
+    @Nullable
+    private static Bounds bounds(ResourceHolderAttachment holder, Holder<Resource> resource, @Nullable FormulaContext context) {
+        Audit audit = holder.audit(resource);
+        if (context == null && !"initial".equals(audit.source()))
+            return new Bounds(audit.minSnapshot(), audit.maxSnapshot());
+        FormulaContext formula = context == null ? FormulaContext.EMPTY : context;
+        return ResourceService.resolveBounds(resource.value(), formula.withResource(resource)).orElse(null);
+    }
+
+    private record Deduction(double value, double amount, Bounds bounds) {
     }
 
     public record Evaluation(Map<Holder<Resource>, Double> amounts) {

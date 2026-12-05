@@ -1,5 +1,6 @@
 package com.iafenvoy.saturn.registry.cache;
 
+import com.google.common.collect.ImmutableListMultimap;
 import com.google.common.collect.LinkedListMultimap;
 import com.google.common.collect.ListMultimap;
 import net.minecraft.core.Holder;
@@ -15,7 +16,7 @@ import java.util.stream.Stream;
 public class ReverseMappingListCache<K, T> extends RegistryCache<ListMultimap<K, Holder<T>>> {
     private final ResourceKey<Registry<T>> registry;
     private final Function<Holder<T>, List<K>> keyMapper;
-    private final ListMultimap<K, Holder<T>> data = LinkedListMultimap.create();
+    private volatile ListMultimap<K, Holder<T>> data = ImmutableListMultimap.of();
 
     public ReverseMappingListCache(ResourceKey<Registry<T>> registry, Function<Holder<T>, List<K>> keyMapper) {
         this.registry = registry;
@@ -23,13 +24,20 @@ public class ReverseMappingListCache<K, T> extends RegistryCache<ListMultimap<K,
     }
 
     @Override
+    protected boolean replacesSnapshot() {
+        return true;
+    }
+
+    @Override
     protected void build(RegistryAccess access) {
-        access.lookupOrThrow(this.registry).listElements().forEach(holder -> this.keyMapper.apply(holder).forEach(key -> this.data.put(key, holder)));
+        ListMultimap<K, Holder<T>> next = LinkedListMultimap.create();
+        access.lookupOrThrow(this.registry).listElements().forEach(holder -> this.keyMapper.apply(holder).forEach(key -> next.put(key, holder)));
+        this.data = ImmutableListMultimap.copyOf(next);
     }
 
     @Override
     protected void clear() {
-        this.data.clear();
+        this.data = ImmutableListMultimap.of();
     }
 
     @Override

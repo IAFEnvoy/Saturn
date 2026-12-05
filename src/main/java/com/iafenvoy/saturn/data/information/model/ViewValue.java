@@ -26,7 +26,7 @@ public record ViewValue<T>(Optional<T> value, Optional<MissingReason> missingRea
     }
 
     public <R> ViewValue<R> map(Function<? super T, ? extends R> mapper) {
-        return this.value.<ViewValue<R>>map(value -> known(mapper.apply(value), this.origin))
+        return this.value.map(value -> known(mapper.apply(value), this.origin))
                 .orElseGet(() -> missing(this.missingReason.orElseThrow()));
     }
 }

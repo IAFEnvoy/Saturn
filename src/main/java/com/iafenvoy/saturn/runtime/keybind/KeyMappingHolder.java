@@ -92,7 +92,7 @@ public final class KeyMappingHolder {
         if (current != this.pressed) {
             this.callbacks.forEach(callback -> callback.accept(current));
             this.pressed = current;
-            if (this.serverKey != null)
+            if (this.serverKey != null && Minecraft.getInstance().getConnection() != null)
                 ClientPacketDistributor.sendToServer(new KeybindChangeC2SPayload(this.serverKey, current));
         }
     }

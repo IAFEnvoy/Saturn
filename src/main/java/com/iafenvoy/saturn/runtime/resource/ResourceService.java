@@ -24,15 +24,11 @@ public final class ResourceService {
     }
 
     public static Result initialize(ResourceHolderAttachment holder, Holder<Resource> resource, FormulaContext context) {
-        Resource definition = resource.value();
         if (holder.contains(resource)) return Result.unchanged(holder.get(resource));
-        Bounds bounds = bounds(definition, context);
+        Bounds bounds = bounds(resource.value(), context.withResource(resource));
         if (bounds == null) return Result.invalid();
-        double value = definition.defaultValue().evaluate(context);
-        if (!Double.isFinite(value)) return Result.invalid();
-        double clamped = clamp(value, bounds);
-        holder.set(resource, clamped, bounds.min(), bounds.max(), -1L, "initialize");
-        return Result.changed(clamped);
+        double value = initialValue(resource, context, bounds);
+        return Double.isFinite(value) ? write(holder, resource, value, bounds, -1L, "initialize") : Result.invalid();
     }
 
     public static Result initialize(ResourceHolderAttachment holder, Identifier id, FormulaContext context) {
@@ -41,16 +37,66 @@ public final class ResourceService {
     }
 
     public static Result change(ResourceHolderAttachment holder, Holder<Resource> resource, double amount, FormulaContext context) {
-        Resource definition = resource.value();
+        return mutate(holder, resource, amount, context, true);
+    }
+
+    public static Result set(ResourceHolderAttachment holder, Holder<Resource> resource, double value, FormulaContext context) {
+        return mutate(holder, resource, value, context, false);
+    }
+
+    private static Result mutate(ResourceHolderAttachment holder, Holder<Resource> resource, double amount, FormulaContext context, boolean add) {
         if (!Double.isFinite(amount)) return Result.invalid();
-        Result initialized = initialize(holder, resource, context);
-        if (!initialized.valid()) return initialized;
-        Bounds bounds = bounds(definition, context);
+        Bounds bounds = bounds(resource.value(), context.withResource(resource));
         if (bounds == null) return Result.invalid();
-        double value = clamp(holder.get(resource) + amount, bounds);
-        if (Double.compare(value, holder.get(resource)) == 0) return Result.unchanged(value);
-        holder.set(resource, value, bounds.min(), bounds.max(), holder.audit(resource).lastChangedTick(), "resource_change");
-        return Result.changed(value);
+        boolean existing = holder.contains(resource);
+        double previous = existing ? holder.get(resource) : add ? initialValue(resource, context, bounds) : 0.0D;
+        if (add && !Double.isFinite(previous)) return Result.invalid();
+        double value = clamp(add ? previous + amount : amount, bounds);
+        long tick = !existing && add && amount == 0.0D ? -1L : context.gameTime();
+        Result written = write(holder, resource, value, bounds, tick, add ? "resource_change" : "resource_set");
+        return existing || !add ? written : new Result(true, written.changed(), value, value - previous);
+    }
+
+    /**
+     * Moves at most the requested amount between resolved bounds. Both endpoints are checked before either write.
+     */
+    public static Result transfer(ResourceHolderAttachment from, ResourceHolderAttachment to, Holder<Resource> resource,
+                                  double requested, FormulaContext source, FormulaContext target) {
+        if (!Double.isFinite(requested) || requested < 0.0D) return Result.invalid();
+        if (from == to || requested == 0.0D || !from.contains(resource)) return Result.unchanged(to.get(resource));
+        Bounds sourceBounds = bounds(resource.value(), source.withResource(resource));
+        Bounds targetBounds = bounds(resource.value(), target.withResource(resource));
+        if (sourceBounds == null || targetBounds == null) return Result.invalid();
+        double sourceBefore = from.get(resource);
+        double targetBefore = to.contains(resource) ? to.get(resource) : initialValue(resource, target, targetBounds);
+        if (!Double.isFinite(targetBefore) || sourceBefore > sourceBounds.max() || targetBefore < targetBounds.min())
+            return Result.invalid();
+        double amount = Math.min(requested, Math.min(sourceBefore - sourceBounds.min(), targetBounds.max() - targetBefore));
+        if (amount <= 0.0D) return Result.unchanged(targetBefore);
+        double sourceAfter = Math.max(sourceBounds.min(), sourceBefore - amount);
+        double targetAfter = Math.min(targetBounds.max(), targetBefore + (sourceBefore - sourceAfter));
+        if (sourceAfter >= sourceBefore || targetAfter <= targetBefore) return Result.unchanged(targetBefore);
+        write(from, resource, sourceAfter, sourceBounds, source.gameTime(), "transfer");
+        Result result = write(to, resource, targetAfter, targetBounds, target.gameTime(), "transfer");
+        return new Result(true, result.changed(), targetAfter, targetAfter - targetBefore);
+    }
+
+    static Result write(ResourceHolderAttachment holder, Holder<Resource> resource, double value, Bounds bounds,
+                        long gameTime, String source) {
+        Audit previous = holder.audit(resource);
+        double before = holder.get(resource);
+        boolean existing = holder.contains(resource);
+        boolean valueChanged = !existing || Double.compare(value, before) != 0;
+        if (!valueChanged && previous.minSnapshot() == bounds.min() && previous.maxSnapshot() == bounds.max())
+            return Result.unchanged(value);
+        long changedAt = valueChanged && gameTime >= 0L ? gameTime : previous.lastChangedTick();
+        holder.set(resource, value, bounds.min(), bounds.max(), changedAt, source);
+        return new Result(true, true, value, value - before);
+    }
+
+    private static double initialValue(Holder<Resource> resource, FormulaContext context, Bounds bounds) {
+        double value = resource.value().defaultValue().evaluate(context.withResource(resource));
+        return Double.isFinite(value) ? clamp(value, bounds) : Double.NaN;
     }
 
     public static Result change(ResourceHolderAttachment holder, Identifier id, double amount, FormulaContext context) {
@@ -100,36 +146,32 @@ public final class ResourceService {
     public static Result rebind(ResourceHolderAttachment holder, Holder<Resource> resource, FormulaContext context) {
         if (!holder.contains(resource)) return Result.invalid();
         Resource definition = resource.value();
-        Bounds bounds = bounds(definition, context);
+        Bounds bounds = bounds(definition, context.withResource(resource));
         if (bounds == null) return Result.invalid();
         Audit previous = holder.audit(resource);
         double current = holder.get(resource);
         double value = clamp(current, bounds);
         if (previous.maxSnapshot() <= 0.0D && bounds.max() > 0.0D) {
-            double seeded = definition.defaultValue().evaluate(context);
+            double seeded = initialValue(resource, context, bounds);
             if (Double.isFinite(seeded)) value = clamp(seeded, bounds);
         }
-        boolean sameBounds = Double.compare(previous.minSnapshot(), bounds.min()) == 0
-                && Double.compare(previous.maxSnapshot(), bounds.max()) == 0;
-        if (sameBounds && Double.compare(value, current) == 0) return Result.unchanged(value);
-        holder.set(resource, value, bounds.min(), bounds.max(), previous.lastChangedTick(), "rebind");
-        return Result.changed(value);
+        return write(holder, resource, value, bounds, context.gameTime(), "rebind");
     }
 
     private static double clamp(double value, Bounds bounds) {
-        return Math.max(bounds.min(), Math.min(bounds.max(), value));
+        return Math.clamp(value, bounds.min(), bounds.max());
     }
 
     public record Bounds(double min, double max) {
     }
 
-    public record Result(boolean valid, boolean changed, double value) {
-        private static Result invalid() {
-            return new Result(false, false, Double.NaN);
+    public record Result(boolean valid, boolean changed, double value, double applied) {
+        public Result(boolean valid, boolean changed, double value) {
+            this(valid, changed, value, 0.0D);
         }
 
-        private static Result changed(double value) {
-            return new Result(true, true, value);
+        private static Result invalid() {
+            return new Result(false, false, Double.NaN);
         }
 
         private static Result unchanged(double value) {

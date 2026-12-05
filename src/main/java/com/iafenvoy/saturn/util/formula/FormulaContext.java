@@ -24,6 +24,7 @@ public final class FormulaContext {
     public static final FormulaContext EMPTY = new FormulaContext(Map.of(), RandomSource.create(), null, null, null, null, null, false);
     private final Map<String, Double> variables;
     private final RandomSource random;
+    private final @Nullable Level level;
     @Nullable
     private final Provider registries;
     @Nullable
@@ -35,6 +36,14 @@ public final class FormulaContext {
 
     // copy=false is only safe for a map the caller owns and will not mutate afterwards.
     public FormulaContext(@NotNull Map<String, Double> variables, @NotNull RandomSource random, @Nullable Provider registries, @Nullable Player player, @Nullable Entity caster, @Nullable Entity target, @Nullable Holder<Resource> resource, boolean copy) {
+        this(variables, random, registries, player, caster, target, resource, copy,
+                caster == null ? target == null ? null : target.level() : caster.level());
+    }
+
+    private FormulaContext(Map<String, Double> variables, RandomSource random, @Nullable Provider registries,
+                           @Nullable Player player, @Nullable Entity caster, @Nullable Entity target,
+                           @Nullable Holder<Resource> resource, boolean copy, @Nullable Level level) {
+        this.level = level;
         Objects.requireNonNull(variables, "variables");
         this.variables = Collections.unmodifiableMap(copy ? new LinkedHashMap<>(variables) : variables);
         this.random = Objects.requireNonNull(random, "random");
@@ -70,12 +79,16 @@ public final class FormulaContext {
      * A level context carries no entity, so the entity variables are not available in it.
      */
     public static FormulaContext of(Level level, Map<String, Double> extra) {
-        return new FormulaContext(FormulaContexts.finite(extra), level.getRandom(), level.registryAccess(), null, null, null, null, false);
+        return new FormulaContext(FormulaContexts.finite(extra), level.getRandom(), level.registryAccess(), null, null, null, null, false, level);
     }
 
     // The returned map must not be modified.
     public Map<String, Double> variables() {
         return this.variables;
+    }
+
+    public long gameTime() {
+        return this.level == null ? -1L : this.level.getGameTime();
     }
 
     public RandomSource random() {
@@ -130,13 +143,13 @@ public final class FormulaContext {
         if (!Double.isFinite(value)) throw new IllegalArgumentException("Formula context values must be finite");
         Map<String, Double> result = new LinkedHashMap<>(this.variables);
         result.put(name, value);
-        return new FormulaContext(result, this.random, this.registries, this.player, this.caster, this.target, this.resource, false);
+        return new FormulaContext(result, this.random, this.registries, this.player, this.caster, this.target, this.resource, false, this.level);
     }
 
     // For a caller holding an access its entities cannot supply, such as a block entity reading a registry on a
     // client that has no entity in scope.
     public FormulaContext withRegistries(@Nullable Provider registries) {
-        return new FormulaContext(this.variables, this.random, registries, this.player, this.caster, this.target, this.resource, false);
+        return new FormulaContext(this.variables, this.random, registries, this.player, this.caster, this.target, this.resource, false, this.level);
     }
 
     // Adopts the new caster's random source and registry access, the caster being what the formula is evaluated for.
@@ -149,13 +162,14 @@ public final class FormulaContext {
     public FormulaContext withTarget(@Nullable Entity target) {
         if (target == null) return this;
         Provider registries = this.registries != null ? this.registries : target.level().registryAccess();
-        return new FormulaContext(this.variables, this.random, registries, playerOf(this.caster, target), this.caster, target, this.resource, false);
+        return new FormulaContext(this.variables, this.random, registries, playerOf(this.caster, target), this.caster, target, this.resource, false,
+                this.level == null ? target.level() : this.level);
     }
 
     // The resource whose value is being evaluated.
     public FormulaContext withResource(@Nullable Holder<Resource> resource) {
         return new FormulaContext(this.variables, this.random, this.registries, this.player, this.caster, this.target,
-                resource, false);
+                resource, false, this.level);
     }
 
     private static Player playerOf(@Nullable Entity caster, @Nullable Entity target) {

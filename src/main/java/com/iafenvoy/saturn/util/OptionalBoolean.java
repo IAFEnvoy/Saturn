@@ -109,6 +109,6 @@ public final class OptionalBoolean {
 
     @Override
     public String toString() {
-        return !this.present ? "empty" : this.value ? "true" : "false";
+        return !this.present ? "empty" : Boolean.toString(this.value);
     }
 }

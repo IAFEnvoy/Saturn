@@ -7,6 +7,7 @@ import com.iafenvoy.saturn.profiling.ServerProfiling;
 import com.iafenvoy.saturn.registry.SaturnProfilerSources;
 import com.iafenvoy.saturn.util.formula.FormulaContext;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -17,6 +18,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -51,19 +53,26 @@ public final class VanillaTriggerPollBridge {
     public static void onPlayerTick(Post event) {
         try (ProfilerScope _ = ServerProfiling.scope(SaturnProfilerSources.TRIGGER)) {
             if (!(event.getEntity() instanceof ServerPlayer player)) return;
-            boolean enterBlock = TriggerDispatcher.hasListener(TriggerSignals.ENTER_BLOCK);
-            boolean location = TriggerDispatcher.hasListener(TriggerSignals.LOCATION);
-            boolean levitation = TriggerDispatcher.hasListener(TriggerSignals.LEVITATION);
-            boolean fall = TriggerDispatcher.hasListener(TriggerSignals.FALL_FROM_HEIGHT)
-                    || TriggerDispatcher.hasListener(TriggerSignals.FALL_AFTER_EXPLOSION);
-            boolean lava = TriggerDispatcher.hasListener(TriggerSignals.RIDE_ENTITY_IN_LAVA);
-            boolean sleeping = TriggerDispatcher.hasListener(TriggerSignals.SLEPT_IN_BED);
-            boolean inventory = TriggerDispatcher.hasListener(TriggerSignals.INVENTORY_CHANGED);
-            boolean bucket = TriggerDispatcher.hasListener(TriggerSignals.FILLED_BUCKET);
-            boolean durability = TriggerDispatcher.hasListener(TriggerSignals.ITEM_DURABILITY_CHANGED);
-            if (!(enterBlock || location || levitation || fall || lava || sleeping || inventory || bucket || durability)) {
-                return;
+            boolean enterBlock = TriggerDispatcher.hasListener(player.getUUID(), TriggerSignals.ENTER_BLOCK);
+            boolean location = TriggerDispatcher.hasListener(player.getUUID(), TriggerSignals.LOCATION);
+            boolean levitation = TriggerDispatcher.hasListener(player.getUUID(), TriggerSignals.LEVITATION);
+            boolean fall = TriggerDispatcher.hasListener(player.getUUID(), TriggerSignals.FALL_FROM_HEIGHT)
+                    || TriggerDispatcher.hasListener(player.getUUID(), TriggerSignals.FALL_AFTER_EXPLOSION);
+            boolean lava = TriggerDispatcher.hasListener(player.getUUID(), TriggerSignals.RIDE_ENTITY_IN_LAVA);
+            boolean sleeping = TriggerDispatcher.hasListener(player.getUUID(), TriggerSignals.SLEPT_IN_BED);
+            boolean inventory = TriggerDispatcher.hasListener(player.getUUID(), TriggerSignals.INVENTORY_CHANGED);
+            boolean bucket = TriggerDispatcher.hasListener(player.getUUID(), TriggerSignals.FILLED_BUCKET);
+            boolean durability = TriggerDispatcher.hasListener(player.getUUID(), TriggerSignals.ITEM_DURABILITY_CHANGED);
+            PollState previous = STATES.get(player.getUUID());
+            if (previous != null) {
+                if (!enterBlock) previous.insideInitialized = false;
+                if (!(inventory || bucket || durability)) {
+                    previous.inventoryInitialized = false;
+                    previous.inventory = List.of();
+                }
             }
+            if (!(enterBlock || location || levitation || fall || lava || sleeping || inventory || bucket || durability))
+                return;
             PollState state = STATES.computeIfAbsent(player.getUUID(), ignored -> new PollState());
             if (location && player.tickCount % LOCATION_INTERVAL == 0) {
                 TriggerPublishing.publish(TriggerSignals.LOCATION, player, FormulaContext.of(player));
@@ -144,30 +153,33 @@ public final class VanillaTriggerPollBridge {
     private static void pollEnterBlock(ServerPlayer player, PollState state) {
         ServerLevel level = player.level();
         AABB box = player.getBoundingBox();
-        Set<Long> inside = new HashSet<>();
+        Map<Long, BlockState> inside = new HashMap<>();
         BlockPos min = BlockPos.containing(box.minX + 1.0E-4, box.minY + 1.0E-4, box.minZ + 1.0E-4);
         BlockPos max = BlockPos.containing(box.maxX - 1.0E-4, box.maxY - 1.0E-4, box.maxZ - 1.0E-4);
         for (BlockPos pos : BlockPos.betweenClosed(min, max)) {
-            BlockState blockState = level.getBlockState(pos);
+            LevelChunk chunk = level.getChunkSource().getChunkNow(SectionPos.blockToSectionCoord(pos.getX()),
+                    SectionPos.blockToSectionCoord(pos.getZ()));
+            if (chunk == null) continue;
+            BlockState blockState = chunk.getBlockState(pos);
             if (blockState.isAir()) continue;
             // Fluids count as something to be inside of; a block without collision of its own - grass, a
             // torch - does not, the way vanilla's inside-shape test skips it.
             if (blockState.getFluidState().isEmpty() && blockState.getCollisionShape(level, pos).isEmpty()) continue;
             if (!box.intersects(new AABB(pos))) continue;
-            inside.add(pos.asLong());
+            inside.put(pos.asLong(), blockState);
         }
         if (!state.insideInitialized) {
             state.insideInitialized = true;
-            state.insideBlocks = inside;
+            state.insideBlocks = Set.copyOf(inside.keySet());
             return;
         }
-        for (long packed : inside) {
-            if (state.insideBlocks.contains(packed)) continue;
-            BlockState entered = level.getBlockState(BlockPos.of(packed));
+        for (Map.Entry<Long, BlockState> entry : inside.entrySet()) {
+            if (state.insideBlocks.contains(entry.getKey())) continue;
+            BlockState entered = entry.getValue();
             TriggerPublishing.publish(TriggerSignals.ENTER_BLOCK, player, FormulaContext.of(player),
                     context -> context.payload(TriggerPayload.BLOCK_STATE, entered));
         }
-        state.insideBlocks = inside;
+        state.insideBlocks = Set.copyOf(inside.keySet());
     }
 
     // Vanilla hears about inventory changes from a container listener; the changed slots are found here by
@@ -238,7 +250,7 @@ public final class VanillaTriggerPollBridge {
     @SubscribeEvent
     public static void onTravelToDimension(EntityTravelToDimensionEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
-        if (!TriggerDispatcher.hasListener(TriggerSignals.NETHER_TRAVEL)) return;
+        if (!TriggerDispatcher.hasListener(player.getUUID(), TriggerSignals.NETHER_TRAVEL)) return;
         ResourceKey<Level> to = event.getDimension();
         if (Level.NETHER.equals(to)) {
             STATES.computeIfAbsent(player.getUUID(), ignored -> new PollState()).netherStart = player.position();

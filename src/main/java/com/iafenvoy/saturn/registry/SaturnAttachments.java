@@ -10,10 +10,12 @@ import com.mojang.serialization.MapCodec;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.attachment.AttachmentType;
+import net.neoforged.neoforge.attachment.IAttachmentHolder;
 import net.neoforged.neoforge.event.tick.EntityTickEvent.Post;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -21,6 +23,7 @@ import net.neoforged.neoforge.registries.NeoForgeRegistries;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BiPredicate;
 import java.util.function.Supplier;
 
 /**
@@ -36,8 +39,8 @@ public final class SaturnAttachments {
     private static final List<Supplier<? extends AttachmentType<?>>> SYNCED_ENTITY_ATTACHMENTS = new ArrayList<>();
 
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<ResourceHolderAttachment>> RESOURCE_HOLDER = entity("resource_holder", ResourceHolderAttachment::new, ResourceHolderAttachment.CODEC);
-    public static final DeferredHolder<AttachmentType<?>, AttachmentType<AbilityAttachment>> ABILITY_HOLDER = entity("ability_holder", AbilityAttachment::new, AbilityAttachment.CODEC);
-    public static final DeferredHolder<AttachmentType<?>, AttachmentType<WheelLayoutAttachment>> WHEEL_LAYOUT = entity("wheel_layout", WheelLayoutAttachment::new, WheelLayoutAttachment.CODEC);
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<AbilityAttachment>> ABILITY_HOLDER = entity("ability_holder", AbilityAttachment::new, AbilityAttachment.CODEC, (holder, player) -> holder == player);
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<WheelLayoutAttachment>> WHEEL_LAYOUT = entity("wheel_layout", WheelLayoutAttachment::new, WheelLayoutAttachment.CODEC, (holder, player) -> holder == player);
     // Server-owned and never synced: nothing on the client draws a rule's cooldown.
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<TriggerCooldownAttachment>> TRIGGER_COOLDOWNS = entityServerOnly("trigger_cooldowns", TriggerCooldownAttachment::new, TriggerCooldownAttachment.CODEC);
 
@@ -58,8 +61,13 @@ public final class SaturnAttachments {
     }
 
     private static <T extends ChangeTrackable> DeferredHolder<AttachmentType<?>, AttachmentType<T>> entity(String name, Supplier<T> factory, MapCodec<T> codec) {
+        return entity(name, factory, codec, (holder, player) -> true);
+    }
+
+    private static <T extends ChangeTrackable> DeferredHolder<AttachmentType<?>, AttachmentType<T>> entity(
+            String name, Supplier<T> factory, MapCodec<T> codec, BiPredicate<IAttachmentHolder, ServerPlayer> sendTo) {
         StreamCodec<RegistryFriendlyByteBuf, T> streamCodec = ByteBufCodecs.fromCodecWithRegistries(codec.codec());
-        DeferredHolder<AttachmentType<?>, AttachmentType<T>> holder = REGISTRY.register(name, () -> AttachmentType.builder(factory).serialize(codec).sync(streamCodec).copyOnDeath().build());
+        DeferredHolder<AttachmentType<?>, AttachmentType<T>> holder = REGISTRY.register(name, () -> AttachmentType.builder(factory).serialize(codec).sync(sendTo, streamCodec).copyOnDeath().build());
         SYNCED_ENTITY_ATTACHMENTS.add(holder);
         return holder;
     }

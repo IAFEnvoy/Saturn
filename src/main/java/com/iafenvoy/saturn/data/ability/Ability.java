@@ -35,7 +35,7 @@ import java.util.Optional;
 public record Ability(AbilityType type, List<Cost> costs,
                       NumberProvider castTime, Optional<IconReference> icon,
                       Optional<ChargesDataStorage.Settings> charges, EntityCondition condition,
-                      boolean hidden) implements DataStorageDeclaration {
+                      boolean hidden, Interruption interruption) implements DataStorageDeclaration {
     public static final Codec<Holder<Ability>> CODEC = RegistryFixedCodec.create(SaturnResourceKeys.ABILITY);
     public static final Codec<Ability> DIRECT_CODEC = RecordCodecBuilder.create(i -> i.group(
             AbilityType.CODEC.forGetter(Ability::type),
@@ -44,8 +44,23 @@ public record Ability(AbilityType type, List<Cost> costs,
             IconReference.CODEC.optionalFieldOf("icon").forGetter(Ability::icon),
             ChargesDataStorage.Settings.CODEC.optionalFieldOf("charges").forGetter(Ability::charges),
             EntityCondition.optionalCodec("condition").forGetter(Ability::condition),
-            Codec.BOOL.optionalFieldOf("hidden", false).forGetter(Ability::hidden)
+            Codec.BOOL.optionalFieldOf("hidden", false).forGetter(Ability::hidden),
+            Interruption.CODEC.optionalFieldOf("interruption", Interruption.DEFAULT).forGetter(Ability::interruption)
     ).apply(i, Ability::new));
+
+    public Ability(AbilityType type, List<Cost> costs, NumberProvider castTime, Optional<IconReference> icon,
+                   Optional<ChargesDataStorage.Settings> charges, EntityCondition condition, boolean hidden) {
+        this(type, costs, castTime, icon, charges, condition, hidden, Interruption.DEFAULT);
+    }
+
+    public record Interruption(boolean death, boolean dimensionChange, boolean logout) {
+        public static final Interruption DEFAULT = new Interruption(true, true, true);
+        public static final Codec<Interruption> CODEC = RecordCodecBuilder.create(i -> i.group(
+                Codec.BOOL.optionalFieldOf("death", true).forGetter(Interruption::death),
+                Codec.BOOL.optionalFieldOf("dimension_change", true).forGetter(Interruption::dimensionChange),
+                Codec.BOOL.optionalFieldOf("logout", true).forGetter(Interruption::logout)
+        ).apply(i, Interruption::new));
+    }
 
     // Collected on demand from the type, which is where the declaration lives; the holder only ever stores what was
     // written, so a kind nothing wrote costs nothing.

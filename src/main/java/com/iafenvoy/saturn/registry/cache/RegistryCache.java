@@ -6,10 +6,13 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.RegistryAccess;
 import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.event.TagsUpdatedEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.neoforge.server.ServerLifecycleHooks;
 import org.slf4j.Logger;
 
 import java.util.LinkedList;
@@ -30,9 +33,13 @@ public abstract class RegistryCache<T> implements Supplier<T> {
     }
 
     protected void rebuild(RegistryAccess access) {
-        this.clear();
+        if (!this.replacesSnapshot()) this.clear();
         this.build(access);
         this.callbacks.forEach(x -> x.accept(access, this.get()));
+    }
+
+    protected boolean replacesSnapshot() {
+        return false;
     }
 
     protected abstract void build(RegistryAccess access);
@@ -63,11 +70,16 @@ public abstract class RegistryCache<T> implements Supplier<T> {
         CACHES.forEach(x -> x.rebuild(access));
     }
 
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onServerStopped(ServerStoppedEvent event) {
+        CACHES.forEach(RegistryCache::clear);
+    }
+
     @EventBusSubscriber(Dist.CLIENT)
     public static final class ClientDatapackCacheEvents {
         @SubscribeEvent
         public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
-            CACHES.forEach(RegistryCache::clear);
+            if (ServerLifecycleHooks.getCurrentServer() == null) CACHES.forEach(RegistryCache::clear);
         }
     }
 }

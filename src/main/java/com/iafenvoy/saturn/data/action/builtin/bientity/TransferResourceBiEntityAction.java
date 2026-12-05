@@ -6,7 +6,6 @@ import com.iafenvoy.saturn.data.context.action.BiEntityActionContext;
 import com.iafenvoy.saturn.data.resource.Resource;
 import com.iafenvoy.saturn.registry.SaturnAttachments;
 import com.iafenvoy.saturn.runtime.resource.ResourceService;
-import com.iafenvoy.saturn.runtime.resource.ResourceService.Bounds;
 import com.iafenvoy.saturn.util.MiscUtil;
 import com.iafenvoy.saturn.util.formula.FormulaContext;
 import com.iafenvoy.saturn.util.formula.NumberProvider;
@@ -42,14 +41,7 @@ public record TransferResourceBiEntityAction(Holder<Resource> resource,
                 : context;
         ResourceHolderAttachment from = actor.getData(SaturnAttachments.RESOURCE_HOLDER);
         ResourceHolderAttachment to = target.getData(SaturnAttachments.RESOURCE_HOLDER);
-        if (!ResourceService.change(to, this.resource, 0.0D, targetContext).valid()) return;
-        Bounds bounds = ResourceService.resolveBounds(this.resource.value(), targetContext).orElse(null);
-        if (bounds == null) return;
-        double moved = Math.min(Math.min(from.get(this.resource), requested),
-                Math.max(0.0D, bounds.max() - to.get(this.resource)));
-        if (moved <= 0.0D) return;
-        if (!ResourceService.change(from, this.resource, -moved, sourceContext).valid()) return;
-        ResourceService.change(to, this.resource, moved, targetContext);
+        ResourceService.transfer(from, to, this.resource, requested, sourceContext, targetContext);
     }
 
     @Override

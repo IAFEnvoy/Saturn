@@ -27,4 +27,10 @@ public final class SaturnKubeJsResourceBindings {
         List<Cost> decoded = SaturnKubeJsDataCodec.decodeCached(Cost.LIST_CODEC, costs, entity.level().registryAccess());
         return SaturnKubeJsApi.consumeDetailed(entity, decoded, FormulaContext.of(entity));
     }
+
+    @Info("Previews or pays all built-in resource fees together and returns the per-entry debits.")
+    public Result<Settlement> consumeExact(Entity entity, JsonElement costs, boolean simulate) {
+        List<Cost> decoded = SaturnKubeJsDataCodec.decodeCached(Cost.LIST_CODEC, costs, entity.level().registryAccess());
+        return SaturnKubeJsApi.consumeExact(entity, decoded, FormulaContext.of(entity), simulate);
+    }
 }

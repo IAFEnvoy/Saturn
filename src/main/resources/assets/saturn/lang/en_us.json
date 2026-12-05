@@ -1,9 +1,9 @@
 {
   "config.saturn.title": "Saturn Configuration",
   "config.saturn.wheel": "Wheel",
-  "config.saturn.wheel.hold": "Hold Key to Keep Wheel Open",
-  "config.saturn.wheel.scroll_switch": "Switch Pages with Mouse Wheel",
-  "config.saturn.wheel.wrap_pages": "Wrap Wheel Pages",
+  "config.saturn.wheel.hold": "Hold the wheel key; disable to toggle",
+  "config.saturn.wheel.scroll_switch": "Scroll to turn pages",
+  "config.saturn.wheel.wrap_pages": "Wrap pages",
   "config.saturn.resource_bars": "Resource Bars",
   "config.saturn.resource_bars.show_names": "Show Resource Names",
   "config.saturn.resource_bars.icons_in_center": "Center Icons in the Bar",
@@ -204,7 +204,12 @@
   "wheel.saturn.source.equipped": "Extension equipment",
   "wheel.saturn.configuration_hint": "Select an entry, then a slot; right-click a slot to clear it",
   "key.category.saturn.wheel": "Saturn: Wheel Slots",
-  "config.saturn.wheel.hold": "Hold the wheel key; disable to toggle",
-  "config.saturn.wheel.scroll_switch": "Scroll to turn pages",
-  "config.saturn.wheel.wrap_pages": "Wrap pages"
+  "failure.saturn.ability.already_casting": "this ability is already casting",
+  "failure.saturn.common.exact_cost_unsupported": "strict payment supports built-in resource costs only",
+  "command.saturn.ability.status": "%s | Cooldown: %s ticks | Cast: %s | Next pulse: %s | Charges: %s",
+  "command.saturn.ability.cancelled": "Cancelled %s",
+  "command.saturn.ability.nothing_to_cancel": "This ability has no cast or channel to cancel.",
+  "wheel.saturn.tooltip.casting": "Casting: %s left",
+  "wheel.saturn.tooltip.channel_pulse": "Next pulse: %s",
+  "wheel.saturn.tooltip.charges": "Charges: %s / %s"
 }

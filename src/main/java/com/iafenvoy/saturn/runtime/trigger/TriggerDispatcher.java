@@ -138,6 +138,11 @@ public final class TriggerDispatcher {
         return !RegistryCaches.TRIGGER_RULES_BY_SIGNAL.get(signal).isEmpty();
     }
 
+    public static boolean hasListener(UUID owner, Identifier signal) {
+        Map<UUID, LinkedHashMap<String, TriggerSubscription>> owners = BY_SIGNAL.get(signal);
+        return (owners != null && owners.containsKey(owner)) || !RegistryCaches.TRIGGER_RULES_BY_SIGNAL.get(signal).isEmpty();
+    }
+
     // Every signal at least one owner listens to, in a stable order, for command completion.
     public static List<Identifier> signals() {
         return BY_SIGNAL.keySet().stream().sorted(Comparator.comparing(Identifier::toString)).toList();
@@ -176,7 +181,8 @@ public final class TriggerDispatcher {
             List<TriggerSubscription> snapshot = List.copyOf(values.values());
             try {
                 for (TriggerSubscription subscription : snapshot) {
-                    if (!subscription.accepts(signal)) continue;
+                    String key = ownerKey(subscription);
+                    if (!isCurrent(owner, key, subscription)) continue;
                     // The owner is part of the key: an identity is only unique per owner, so two entities holding the same
                     // definition produce the same value on purpose, and one owner's dispatch must not make another owner's
                     // identical subscription look like a re-entry of its own.
@@ -185,6 +191,7 @@ public final class TriggerDispatcher {
                     // The key is released on every exit from this subscription - a thrown failure, a consumed one-shot
                     // that unregisters itself, or a plain return - so a broken subscriber cannot wedge its own signal.
                     try {
+                        if (!subscription.accepts(signal) || !isCurrent(owner, key, subscription)) continue;
                         TRACE.log("Trigger signal {} matched {}/{} for {}",
                                 signal.type(), subscription.module(), subscription.identity(), owner);
                         subscription.invoke(signal);
@@ -193,7 +200,7 @@ public final class TriggerDispatcher {
                     } catch (RuntimeException exception) {
                         FAILURE.log("Trigger subscription '" + subscription.identity() + "' failed for " + signal.type(), exception);
                     } finally {
-                        if (subscription.state() == State.CONSUMED) {
+                        if (subscription.state() == State.CONSUMED && isCurrent(owner, key, subscription)) {
                             TRACE.log("One-shot trigger subscription {}/{} was consumed",
                                     subscription.module(), subscription.identity());
                             unregister(subscription.owner(), subscription.module(), subscription.identity());
@@ -217,6 +224,11 @@ public final class TriggerDispatcher {
         try (ProfilerScope _ = ServerProfiling.scope(SaturnProfilerSources.TRIGGER)) {
             publishTo(owner, new TriggerSignal(type, context, null, gameTime));
         }
+    }
+
+    private static boolean isCurrent(UUID owner, String key, TriggerSubscription subscription) {
+        Map<String, TriggerSubscription> current = BY_OWNER.get(owner);
+        return current != null && current.get(key) == subscription;
     }
 
     // Not unique across owners: the same definition held by two entities produces the same value on purpose.

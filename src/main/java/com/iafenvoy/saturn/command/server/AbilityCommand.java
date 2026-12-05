@@ -8,6 +8,7 @@ import com.iafenvoy.saturn.registry.SaturnAttachments;
 import com.iafenvoy.saturn.registry.SaturnResourceKeys;
 import com.iafenvoy.saturn.runtime.ability.AbilityEventBridge;
 import com.iafenvoy.saturn.runtime.ability.AbilityService;
+import com.iafenvoy.saturn.runtime.ability.AbilityStorage;
 import com.iafenvoy.saturn.runtime.resulting.Failure;
 import com.iafenvoy.saturn.runtime.resulting.Result;
 import com.iafenvoy.saturn.util.DefinitionText;
@@ -29,6 +30,7 @@ import net.minecraft.world.entity.LivingEntity;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Collection;
+import java.util.Locale;
 
 import static net.minecraft.commands.Commands.argument;
 import static net.minecraft.commands.Commands.literal;
@@ -53,6 +55,12 @@ public final class AbilityCommand {
                         .executes(ctx -> list(ctx.getSource(), ctx.getSource().getPlayerOrException()))
                         .then(argument("target", EntityArgument.entity())
                                 .executes(ctx -> list(ctx.getSource(), EntityArgument.getEntity(ctx, "target")))))
+                .then(literal("status")
+                        .then(argument("ability", ResourceArgument.resource(context, SaturnResourceKeys.ABILITY))
+                                .executes(ctx -> status(ctx.getSource(), selectedAbility(ctx)))))
+                .then(literal("cancel").requires(ServerCommandManager::mayChange)
+                        .then(argument("ability", ResourceArgument.resource(context, SaturnResourceKeys.ABILITY))
+                                .executes(ctx -> cancel(ctx.getSource(), selectedAbility(ctx)))))
                 .then(literal("cast")
                         .requires(ServerCommandManager::mayChange)
                         .then(argument("id", ResourceArgument.resource(context, SaturnResourceKeys.ABILITY))
@@ -145,6 +153,37 @@ public final class AbilityCommand {
             return 0;
         }
         source.sendSuccess(() -> Component.translatable("command.saturn.ability.cast_success", DefinitionText.nameOrId(ability)), true);
+        return 1;
+    }
+
+    private static Reference<Ability> selectedAbility(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        return ResourceArgument.getResource(context, "ability", SaturnResourceKeys.ABILITY);
+    }
+
+    private static int status(CommandSourceStack source, Holder<Ability> ability) throws CommandSyntaxException {
+        ServerPlayer player = source.getPlayerOrException();
+        AbilityAttachment abilities = player.getData(SaturnAttachments.ABILITY_HOLDER);
+        AbilityStorage.Status status = AbilityStorage.status(abilities, ability, player.level().getGameTime(), FormulaContext.of(player));
+        source.sendSuccess(() -> Component.translatable("command.saturn.ability.status", DefinitionText.nameOrId(ability),
+                status.cooldownTicks(), status.castTicks() < 0L ? "-" : status.castTicks(),
+                status.channelPulseTicks() < 0L ? "-" : status.channelPulseTicks(),
+                status.charges().isEmpty() ? "-" : String.format(Locale.ROOT, "%.2f / %.2f",
+                        status.charges().getAsDouble(), status.maximumCharges().getAsDouble())), false);
+        return 1;
+    }
+
+    private static int cancel(CommandSourceStack source, Holder<Ability> ability) throws CommandSyntaxException {
+        ServerPlayer player = source.getPlayerOrException();
+        AbilityAttachment abilities = player.getData(SaturnAttachments.ABILITY_HOLDER);
+        boolean changed = AbilityService.cancelCast(ability, abilities, player.level().getGameTime());
+        if (abilities.channelledAbility().filter(ability::equals).isPresent())
+            changed |= AbilityService.stopChannel(abilities);
+        if (!changed) {
+            source.sendFailure(Component.translatable("command.saturn.ability.nothing_to_cancel"));
+            return 0;
+        }
+        abilities.markDirty();
+        source.sendSuccess(() -> Component.translatable("command.saturn.ability.cancelled", DefinitionText.nameOrId(ability)), false);
         return 1;
     }
 }

@@ -26,10 +26,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
-import java.util.OptionalDouble;
+import java.util.*;
 
 public record AbilityWheelEntry(Holder<Ability> ability, @Nullable ItemStack carrier,
                                 OptionalBoolean state) implements WheelMenuEntry {
@@ -96,6 +93,17 @@ public record AbilityWheelEntry(Holder<Ability> ability, @Nullable ItemStack car
                 on ? "wheel.saturn.tooltip.state_on" : "wheel.saturn.tooltip.state_off")));
         if (player == null) return lines;
         FormulaContext context = FormulaContext.of(player);
+        player.getExistingData(SaturnAttachments.ABILITY_HOLDER).ifPresent(holder -> {
+            AbilityStorage.Status status = AbilityStorage.status(holder, this.ability, player.level().getGameTime(), context);
+            if (status.castTicks() >= 0)
+                lines.add(Component.translatable("wheel.saturn.tooltip.casting", WheelDuration.seconds(status.castTicks())));
+            if (status.channelPulseTicks() >= 0)
+                lines.add(Component.translatable("wheel.saturn.tooltip.channel_pulse", WheelDuration.seconds(status.channelPulseTicks())));
+            if (status.charges().isPresent())
+                lines.add(Component.translatable("wheel.saturn.tooltip.charges",
+                        String.format(Locale.ROOT, "%.2f", status.charges().getAsDouble()),
+                        String.format(Locale.ROOT, "%.2f", status.maximumCharges().getAsDouble())));
+        });
         double cooldown = this.ability.value().type() instanceof CooldownSource source ? source.cooldown().evaluate(context) : 0.0D;
         if (cooldown > 0.0D)
             lines.add(Component.translatable("wheel.saturn.tooltip.cooldown", WheelDuration.seconds(cooldown)));

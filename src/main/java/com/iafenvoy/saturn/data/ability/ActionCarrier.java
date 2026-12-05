@@ -62,9 +62,21 @@ public interface ActionCarrier extends AbilityEffect {
         try {
             FormulaContext targetContext = targetContext(actor, target, context);
             if (this.targetCondition().test(actor, target, targetContext))
-                this.biEntityAction().execute(actor, target, new BiEntityActionContext(actor, target, targetContext, origin));
+                this.executeSelected(actor, target, targetContext, origin);
         } catch (RuntimeException exception) {
             LOGGER.log("Ability target action failed", exception);
         }
+    }
+
+    default void executeOnSelected(Entity actor, Entity target, FormulaContext context, @Nullable Vec3 origin) {
+        try {
+            this.executeSelected(actor, target, targetContext(actor, target, context), origin);
+        } catch (RuntimeException exception) {
+            LOGGER.log("Ability target action failed", exception);
+        }
+    }
+
+    private void executeSelected(Entity actor, Entity target, FormulaContext context, @Nullable Vec3 origin) {
+        this.biEntityAction().execute(actor, target, new BiEntityActionContext(actor, target, context, origin));
     }
 }

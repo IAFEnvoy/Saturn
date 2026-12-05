@@ -31,7 +31,6 @@ public final class TriggerLifecycleEvents {
 
     @SubscribeEvent
     public static void onDatapackReload(ServerDataLoad event) {
-        TriggerRehydrators.clearAll();
         // Null while a world loads: the server object does not exist yet, and onServerStarted rehydrates right after.
         MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
         if (server != null) rehydrateServer(server, "datapack reload");
@@ -45,7 +44,7 @@ public final class TriggerLifecycleEvents {
 
     @SubscribeEvent
     public static void onEntityLeave(EntityLeaveLevelEvent event) {
-        TriggerRehydrators.clearEntity(event.getEntity().getUUID());
+        if (!event.getLevel().isClientSide()) TriggerRehydrators.clearEntity(event.getEntity().getUUID());
     }
 
     @SubscribeEvent

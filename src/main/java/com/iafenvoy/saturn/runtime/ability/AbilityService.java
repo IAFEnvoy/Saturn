@@ -29,8 +29,10 @@ import com.iafenvoy.saturn.util.formula.FormulaContexts;
 import com.mojang.logging.LogUtils;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityReference;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
@@ -40,6 +42,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalDouble;
+import java.util.stream.Stream;
 
 /**
  * Server-side ability cost and cooldown transaction: actions are committed only after this service approves
@@ -82,7 +85,7 @@ public final class AbilityService {
         if (charges.isPresent()) {
             double maximum = charges.get().maximum().evaluate(context);
             OptionalDouble stored = AbilityStorage.get(abilities, ability, ChargesDataStorage.class).map(ChargesDataStorage::remaining).orElseGet(OptionalDouble::empty);
-            double available = stored.orElse(maximum);
+            double available = Math.min(maximum, stored.orElse(maximum));
             if (!Double.isFinite(maximum) || maximum < 1.0D || !Double.isFinite(available) || available < 1.0D) {
                 return Result.failure(AbilityFailure.NO_CHARGES);
             }
@@ -150,6 +153,7 @@ public final class AbilityService {
         // Every use is authoritative: paying, writing state and running actions belong to the server, and a client
         // that asked anyway gets the same answer the script boundary gives.
         if (actor.level().isClientSide()) return Result.failure(Failures.SERVER_ONLY);
+        if (AbilityStorage.hasCast(abilities, ability)) return Result.failure(AbilityFailure.ALREADY_CASTING);
         Ability definition = ability.value();
         if (actor instanceof LivingEntity living) {
             context = FormulaContexts.forEntity(living, context);
@@ -173,8 +177,13 @@ public final class AbilityService {
         if (prepared instanceof Result.FailureResult<?>) return Result.failure(prepared.getFailure().orElseThrow());
         PreparedUse preparedUse = prepared.getData().orElseThrow();
         if (preparedUse.castTimeTicks() > 0L) {
+            if (!(actor instanceof LivingEntity)) return Result.failure(AbilityFailure.UNAVAILABLE);
+            if (preparedUse.castTimeTicks() > Long.MAX_VALUE - gameTime)
+                return Result.failure(Failures.INVALID_FORMULA);
             AbilityStorage.value(abilities, ability, CastDeadline.class, new CastDeadline(CastDeadline.NO_CAST), gameTime)
-                    .start(Math.addExact(gameTime, preparedUse.castTimeTicks()));
+                    .start(gameTime + preparedUse.castTimeTicks(), gameTime, context.variables(),
+                            Optional.ofNullable(context.target()).map(target -> EntityReference.of(target.getUUID())),
+                            actor.level().dimension().identifier(), Optional.ofNullable(origin));
             return Result.success(UseData.CASTING);
         }
         return finishPreparedUse(preparedUse, definition, actor, abilities, resources, gameTime, context, origin);
@@ -186,14 +195,25 @@ public final class AbilityService {
         try (ProfilerScope _ = ServerProfiling.scope(SaturnProfilerSources.ABILITY_CAST)) {
             if (actor.level().isClientSide()) return Result.failure(Failures.SERVER_ONLY);
             Ability definition = ability.value();
-            if (actor instanceof LivingEntity living) {
-                context = FormulaContexts.forEntity(living, context);
-                context = withAbilityScaling(living, ability, context);
-            }
             if (!AbilityStorage.castDue(abilities, ability, gameTime)) {
                 return Result.success(UseData.CASTING);
             }
+            CastDeadline cast = AbilityStorage.get(abilities, ability, CastDeadline.class).orElseThrow().copy();
             AbilityStorage.clearCast(abilities, ability, gameTime);
+            if (!actor.isAlive() || !abilities.has(ability)) return Result.failure(Failures.CANCELLED);
+            if (definition.interruption().dimensionChange()
+                    && cast.dimension().filter(id -> !id.equals(actor.level().dimension().identifier())).isPresent())
+                return Result.failure(Failures.CANCELLED);
+            if (cast.startedAt() >= 0L) {
+                context = FormulaContext.of(actor, cast.variables());
+                if (cast.target().isPresent()) {
+                    Entity target = actor.level() instanceof ServerLevel level ? level.getEntity(cast.target().get().getUUID()) : null;
+                    if (target == null || target.isRemoved()) return Result.failure(Failures.NO_TARGET);
+                    context = context.withTarget(target);
+                }
+            }
+            if (actor instanceof LivingEntity living)
+                context = withAbilityScaling(living, ability, FormulaContexts.forEntity(living, context));
             if (!definition.condition().test(actor, context))
                 return Result.failure(Failures.CONDITION_FAILED);
             if (!AbilityHooks.get().validate(definition, actor, context))
@@ -203,7 +223,7 @@ public final class AbilityService {
             Result<PreparedUse> prepared = prepare(ability, abilities, gameTime, context,
                     actor instanceof LivingEntity living ? living : null, false, null);
             if (prepared instanceof Result.FailureResult<?>) return Result.failure(prepared.getFailure().orElseThrow());
-            return finishPreparedUse(prepared.getData().orElseThrow(), definition, actor, abilities, resources, gameTime, context, null);
+            return finishPreparedUse(prepared.getData().orElseThrow(), definition, actor, abilities, resources, gameTime, context, cast.origin().orElse(null));
         }
     }
 
@@ -211,8 +231,22 @@ public final class AbilityService {
                                                      AbilityAttachment abilities, ResourceHolderAttachment resources, long gameTime,
                                                      FormulaContext context, @Nullable Vec3 origin) {
         // Decided before the press pays for anything: a reach that lands on nobody is a refusal, not a paid silence.
-        Optional<Failure> unreached = applierFailure(definition, actor, context, origin);
-        if (unreached.isPresent()) return Result.failure(unreached.get());
+        List<Entity> targets = List.of();
+        ActionCarrier payload = null;
+        if (definition.type() instanceof AbilityApplier applier) {
+            if (!(applier.payload().value().type() instanceof ActionCarrier carrier))
+                return Result.failure(Failures.NOT_APPLICABLE);
+            payload = carrier;
+            try (Stream<Entity> selected = applier.reach(actor, context, origin)) {
+                targets = selected.toList();
+            } catch (RuntimeException exception) {
+                LOGGER.log("Ability target selection failed", exception);
+                return Result.failure(Failures.INVALID_FORMULA);
+            }
+            if (targets.isEmpty()) return Result.failure(Failures.NO_TARGET);
+        }
+        if (preparedUse.channelIntervalTicks() > Long.MAX_VALUE - gameTime)
+            return Result.failure(Failures.INVALID_FORMULA);
         Pre resourceEvent = new Pre(actor, resources, preparedUse.payment().resources());
         if (NeoForge.EVENT_BUS.post(resourceEvent).isCanceled()) return Result.failure(Failures.CANCELLED);
         // The event owns the amounts from here on: the payment being made is the one it handed back.
@@ -225,9 +259,11 @@ public final class AbilityService {
             AbilityStorage.value(abilities, preparedUse.ability(), ChannelPulse.class, new ChannelPulse(0.0D), gameTime)
                     .set(Math.addExact(gameTime, preparedUse.channelIntervalTicks()));
         }
-        // A channel owns the ability until released, so it never runs the one-shot entity action; its
-        // target action still fires on activation and then once per upkeep pulse.
-        executeEffects(definition, actor, context, origin);
+        if (payload == null) executeEffects(definition, actor, context, origin);
+        else for (Entity target : targets) {
+            if (target.isAlive() && target.level() == actor.level())
+                payload.executeOnSelected(actor, target, context, origin);
+        }
         Map<Identifier, Double> amounts = committed.getData().orElse(Map.of());
         NeoForge.EVENT_BUS.post(new Post(actor, resources, amounts));
         NeoForge.EVENT_BUS.post(new AbilityUseEvent.Post(actor, preparedUse.ability(), context, amounts));
@@ -293,7 +329,7 @@ public final class AbilityService {
                 return Result.failure(Failures.CONDITION_FAILED);
             }
             double interval = channel.channelInterval().evaluate(context);
-            if (!Double.isFinite(interval) || interval <= 0.0D || interval > Long.MAX_VALUE) {
+            if (!Double.isFinite(interval) || interval <= 0.0D || Math.round(interval) > Long.MAX_VALUE - gameTime) {
                 stopChannel(abilities);
                 return Result.failure(Failures.INVALID_FORMULA);
             }
@@ -349,21 +385,6 @@ public final class AbilityService {
     // activation has a place of its own; null means where the actor is, and a nested action inherits it.
     private static void executeEffects(Ability definition, Entity actor, FormulaContext context, @Nullable Vec3 origin) {
         AbilityEffect.run(definition.type(), actor, context, origin);
-    }
-
-    // What an applier activation would land on, asked before it is paid for. A payload with no one-target half would
-    // do nothing at all, which is a different refusal from a reach that found nobody.
-    private static Optional<Failure> applierFailure(Ability definition, Entity actor, FormulaContext context,
-                                                    @Nullable Vec3 origin) {
-        if (!(definition.type() instanceof AbilityApplier applier)) return Optional.empty();
-        if (!(applier.payload().value().type() instanceof ActionCarrier)) return Optional.of(Failures.NOT_APPLICABLE);
-        try {
-            return applier.reach(actor, context, origin).findAny().isPresent() ? Optional.empty() : Optional.of(Failures.NO_TARGET);
-        } catch (RuntimeException exception) {
-            // A selector or condition that cannot be evaluated is a broken definition, not an empty reach.
-            LOGGER.log("Ability target selection failed", exception);
-            return Optional.of(Failures.INVALID_FORMULA);
-        }
     }
 
     private static void applyAbilityState(PreparedUse use, AbilityAttachment abilities, long gameTime) {

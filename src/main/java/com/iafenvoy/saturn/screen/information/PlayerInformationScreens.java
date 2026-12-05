@@ -28,7 +28,9 @@ public final class PlayerInformationScreens {
         return create(parent, groups.isEmpty() ? PlayerInformation.collectAll(view, context) : PlayerInformation.collect(view, context, groups), groups);
     }
 
-    /** An empty selection shows all groups and ungrouped rows. */
+    /**
+     * An empty selection shows all groups and ungrouped rows.
+     */
     public static Screen create(@Nullable Screen parent, InformationDocument document, Set<Holder<InformationGroup>> groups) {
         return ModList.get().isLoaded("apricityui") ? Apricity.create(parent, document, groups)
                 : new PlayerInformationScreen(parent, document, groups);

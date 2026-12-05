@@ -37,7 +37,8 @@ public final class JupiterConfigScreen {
             super(Identifier.fromNamespaceAndPath(Saturn.MOD_ID, "config"), Component.translatable("config.saturn.title"));
             List<ModConfig> configs = ModConfigs.getModConfigs(Saturn.MOD_ID);
             for (ModConfig config : configs)
-                if (config.getType() == ModConfig.Type.CLIENT) this.addTabs(config, ConfigSide.CLIENT, "wheel", "resource_bars");
+                if (config.getType() == ModConfig.Type.CLIENT)
+                    this.addTabs(config, ConfigSide.CLIENT, "wheel", "resource_bars");
             for (ModConfig config : configs)
                 if (config.getType() == ModConfig.Type.COMMON) this.addTabs(config, ConfigSide.COMMON, "commands");
         }
@@ -59,7 +60,7 @@ public final class JupiterConfigScreen {
         }
 
         private static void saveFile(ModConfig config, ModConfigSpec spec, List<Section> sections) {
-            var loaded = config.getLoadedConfig();
+            IConfigSpec.ILoadedConfig loaded = config.getLoadedConfig();
             if (loaded == null) return;
             boolean changed = false;
             for (Section section : sections) changed |= section.applyTo(loaded.config());
@@ -93,7 +94,7 @@ public final class JupiterConfigScreen {
         boolean applyTo(CommentedConfig config) {
             CommentedConfig target = config.get(this.name);
             boolean changed = false;
-            for (var entry : this.draft.entrySet()) {
+            for (CommentedConfig.Entry entry : this.draft.entrySet()) {
                 String key = entry.getKey();
                 Object value = entry.getValue();
                 if (Objects.equals(value, this.original.get(key)) || Objects.equals(value, target.get(key))) continue;

@@ -4,43 +4,41 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.google.gson.JsonPrimitive;
-import com.iafenvoy.saturn.api.playerview.*;
 import com.iafenvoy.saturn.data.information.*;
 import com.iafenvoy.saturn.data.information.expression.InformationEvaluation;
-import com.iafenvoy.saturn.data.information.getter.*;
 import com.iafenvoy.saturn.data.information.expression.builtin.ConstantExpression;
 import com.iafenvoy.saturn.data.information.expression.builtin.GetterExpression;
+import com.iafenvoy.saturn.data.information.getter.EntityValueGetter;
+import com.iafenvoy.saturn.data.information.getter.EntityValueGetters;
+import com.iafenvoy.saturn.data.information.getter.EntityValueKey;
+import com.iafenvoy.saturn.data.information.getter.builtin.AttributeGetter;
+import com.iafenvoy.saturn.data.information.getter.builtin.EffectGetter;
+import com.iafenvoy.saturn.data.information.getter.builtin.ResourceGetter;
+import com.iafenvoy.saturn.data.information.getter.builtin.ScoreGetter;
+import com.iafenvoy.saturn.data.information.model.*;
+import com.iafenvoy.saturn.registry.SaturnRegistries;
 import com.iafenvoy.saturn.registry.SaturnResourceKeys;
 import com.mojang.datafixers.util.Either;
-import com.mojang.serialization.Lifecycle;
-import com.mojang.serialization.Dynamic;
-import net.minecraft.core.Holder;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.core.MappedRegistry;
+import com.mojang.serialization.*;
+import net.minecraft.core.*;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.TagKey;
-import com.iafenvoy.saturn.data.information.getter.builtin.*;
-import com.mojang.serialization.MapCodec;
-import com.iafenvoy.saturn.registry.SaturnRegistries;
-import net.minecraft.core.Registry;
-import net.minecraft.resources.Identifier;
-import java.util.function.Function;
-import com.iafenvoy.saturn.data.information.model.*;
-import com.mojang.serialization.Codec;
-import com.mojang.serialization.JsonOps;
-import net.minecraft.core.RegistryAccess;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtOps;
-import net.minecraft.network.chat.Component;
 
 import java.util.*;
+import java.util.function.Function;
 import java.util.stream.Stream;
 
-/** Standalone codec and contract checks; no game, world, connection or player is created. */
+/**
+ * Standalone codec and contract checks; no game, world, connection or player is created.
+ */
 public final class PlayerViewVerification {
     private static int checks;
 
@@ -228,7 +226,7 @@ public final class PlayerViewVerification {
     }
 
     private static Holder<InformationGroup> registerGroup(MappedRegistry<InformationGroup> groups, MappedRegistry<InformationRow> rows,
-                                                 String name, int order, String... members) {
+                                                          String name, int order, String... members) {
         List<Either<Holder<InformationRow>, TagKey<InformationRow>>> references = Arrays.stream(members)
                 .map(member -> Either.<Holder<InformationRow>, TagKey<InformationRow>>left(rows.get(ResourceKey.create(SaturnResourceKeys.INFORMATION_ROW, id(member))).orElseThrow())).toList();
         InformationGroup definition = new InformationGroup(Component.literal(name), order, references);
@@ -342,7 +340,9 @@ public final class PlayerViewVerification {
         EntityValueGetter<Integer> custom = register("owned", Codec.INT, context -> ViewValue.known(7, ValueOrigin.SAVED));
         check(SaturnRegistries.ENTITY_VALUE_GETTER.getValue(custom.type()) == custom.codec() && EntityValueGetters.defaults(JsonOps.INSTANCE).contains(custom),
                 "native field registration is used by lookups and enumeration");
-        EntityValueGetter<Integer> broken = register("broken_reader", Codec.INT, context -> { throw new IllegalStateException("Expected field failure"); });
+        EntityValueGetter<Integer> broken = register("broken_reader", Codec.INT, context -> {
+            throw new IllegalStateException("Expected field failure");
+        });
         EntityValueGetter<Integer> invalid = register("invalid_payload", Codec.intRange(0, 5), context -> ViewValue.known(9, ValueOrigin.SAVED));
         EntityValueGetter<Integer> nullResult = register("null_result", Codec.INT, context -> null);
         int[] reads = {0};
@@ -378,9 +378,14 @@ public final class PlayerViewVerification {
         check(detached.capture(null).missingReason().orElseThrow() == MissingReason.UNSUPPORTED, "default live capture is unsupported");
         EntityValueGetter<Integer> defaults = new EntityValueGetter<>() {
             @Override
-            public MapCodec<? extends EntityValueGetter<Integer>> codec() { return MapCodec.unit(this); }
+            public MapCodec<? extends EntityValueGetter<Integer>> codec() {
+                return MapCodec.unit(this);
+            }
+
             @Override
-            public Codec<Integer> valueCodec() { return Codec.INT; }
+            public Codec<Integer> valueCodec() {
+                return Codec.INT;
+            }
         };
         check(defaults.readSaved(context).missingReason().orElseThrow() == MissingReason.NOT_CAPTURED, "saved reader is optional");
         SaturnRegistries.ENTITY_VALUE_GETTER.freeze();
@@ -403,11 +408,19 @@ public final class PlayerViewVerification {
         }
 
         @Override
-        public MapCodec<FixtureGetter<T>> codec() { return this.codec; }
+        public MapCodec<FixtureGetter<T>> codec() {
+            return this.codec;
+        }
+
         @Override
-        public Codec<T> valueCodec() { return this.payload; }
+        public Codec<T> valueCodec() {
+            return this.payload;
+        }
+
         @Override
-        public ViewValue<T> readSaved(SavedPlayerViewContext context) { return this.parser.apply(context); }
+        public ViewValue<T> readSaved(SavedPlayerViewContext context) {
+            return this.parser.apply(context);
+        }
     }
 
     private static PlayerViewMeta meta(String record) {

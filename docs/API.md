@@ -93,6 +93,7 @@ public record MyAuraCost(NumberProvider amount) implements Cost {
 - `CostContext` 是 `record(payer, formula, origin, account, itemTarget, data)`；`data` 是 `with(key, value)` / `get(key)` 的扩展袋子，Saturn 只搬运不解释，键一律带命名空间。
 - `CostTarget` 是**开放接口**，你的 `Transaction` 可以带自己的目标类型。
 - Saturn 1.3.1 起，`CostTarget.display(double amount)` 返回 `CostDisplay`：`items` 是物品模板与展示数量组成的预览列表，`descriptions` 是文字组件列表。数量使用已经定价的 `transaction.amount()`，展示不重新求值、不检查余额、不执行扣款。物品目标负责向上取整及物品 / tag / 自定义匹配条件说明，资源目标负责名称与金额；未重写时使用 `label() × amount`。附属模组的目标可重写此方法，返回 `CostDisplay.item(template, amount)`、`CostDisplay.text(component)` 或组合两种列表，调用方不需要判断目标类型。这些展示值不持有容器或账户，也不规定调用方的 UI 或网络格式。
+- `CostPayment.simulateExact()` 与 `settleExact()` 适用于要求足额付款的调用方。先用 `price` 定价，随后用共享账户草稿检验全部内置 `ResourceCost`，包括重复收费与资源下限。付款成功后，同一账单重复提交只返回原结果。物品、脚本与扩展收费渠道返回 `exact_cost_unsupported`。KubeJS 可调用 `SaturnResources.consumeExact(entity, costs, simulate)`。
 - `CostPayment.pay(List<Cost>, CostContext)`：先全部 `prepare`，再全部 `execute(true)` 试算，最后按序 `execute(false)` 实扣；实扣失败记日志并继续。返回 `Result<List<Debit>>`，`CostPayment.resources(debits)` 把凭据折成 id 键的数量表。
 
 ### 3.2 失败
@@ -103,13 +104,14 @@ public record MyAuraCost(NumberProvider amount) implements Cost {
 
 ### 3.3 附件
 
-Saturn 只有两个实体附件：`SaturnAttachments.RESOURCE_HOLDER`（数值资源）与 `SaturnAttachments.ABILITY_HOLDER`（能力授予与状态）。自己的状态用你自己的附件；想按 tick 同步脏数据，继承 `util.AbstractChangeTrackable` 并参考 `SaturnAttachments.flushDirtyAttachments`。
+`SaturnAttachments.RESOURCE_HOLDER` 保存并同步 HUD 可读的数值资源。`ABILITY_HOLDER` 和 `WHEEL_LAYOUT` 仅同步给拥有该附件的玩家，触发器冷却由服务端持有。旁观者界面可使用宿主显式公开的状态。自己的状态用你自己的附件；想按 tick 同步脏数据，继承 `util.AbstractChangeTrackable` 并参考 `SaturnAttachments.flushDirtyAttachments`。
 
 ### 3.4 数值资源
 
 - 定义：`saturn:resource`（`default_value` / `min` / `max` / `icon` / `particle_color` / `bars`）。
 - 读写：`entity.getData(SaturnAttachments.RESOURCE_HOLDER)` 的 `get` / `set`；批量扣取用 `ResourceTransactions.tryConsume`（全有或全无）。
 - 玩家登录时按 `default_value` 播种一次（`ResourceSeeding`）：只填还没有条目的数值，已有的值不动，所以重登不会改余额。没有这一步，一条从没被改动过的数值读出来就是 `0`，写进 `default_value` 也付不起消耗。
+- `ResourceService.change`、`set` 与 `transfer` 的结果包含 `applied()`，表示实际变化量。带实体或世界的公式上下文可记录最近变动 tick，用于 `recently_changed`。
 - `FormulaContext.withResource(resource)` 让该资源的公式读到自己的数值；`ResourceService.formulaContext(...)` 是现成包装。
 
 ### 3.5 公式
@@ -129,7 +131,7 @@ Saturn 只有两个实体附件：`SaturnAttachments.RESOURCE_HOLDER`（数值�
 
 ### 3.7 轮盘与按键
 
-Saturn 提供轮盘和 `com.iafenvoy.saturn.runtime.keybind.KeyMappingHolder`。在客户端初始化时用 `holder.withServerKey(key)` 绑定一个 `ServerKey`，并在服务端用 `KeybindManager.register(key, callback)` 登记同一键。玩家已进入世界时，按下和松开分别向服务端传递 `true` 和 `false`。本地回调仍通过 `onStateChange` 注册。通过 `standalone` 创建的持有器由调用方驱动 `tick()`。
+Saturn 提供轮盘和 `com.iafenvoy.saturn.runtime.keybind.KeyMappingHolder`。在客户端初始化时用 `holder.withServerKey(key)` 绑定一个 `ServerKey`（使用 `Identifier.fromNamespaceAndPath(modId, path)` 构造键 ID），并在服务端用 `KeybindManager.register(key, callback)` 登记同一键。玩家已进入世界时，按下和松开分别向服务端传递 `true` 和 `false`。本地回调仍通过 `onStateChange` 注册。通过 `standalone` 创建的持有器由调用方驱动 `tick()`。
 
 ### 3.8 指令
 
@@ -216,6 +218,7 @@ Saturn 自带完整的技能与触发器运行时，内容侧只提供规则与�
 
 ### 3.12 通用工具与战利品条目
 
+- `data.timeline.TimelineRunner` 由调用方在服务端按 tick 驱动。每次调用传入即时节点预算，运行状态通过 `TimelineRunner.Snapshot.CODEC` 保存，恢复时传回同一组节点。调用方可 `pause`、`resume`、`cancel` 并按状态处理结束效果。
 - `util/dispatcher`：`TickDispatcher` 按 key 排一次性或周期任务（`TickInterval` 定间隔、`TickExecutionLimit` 定每 tick 的执行上限）；纯 Java、归属创建线程，可 `reschedule` / `cancel` / `advanceTo`。
 - `util/{CloseableResources,ClientRenderResources}`：可关闭资源的槽位（关卡卸载、停机时释放）；`ClientLevelAccess` 是客户端注册表的访问口。
 - `util/InventoryUtil`：精确堆叠的原子挪进/挪出；`util/TooltipText`：tooltip 的数值、正负号与分隔符（`tooltip.saturn.separator`）。
@@ -226,7 +229,7 @@ Saturn 自带完整的技能与触发器运行时，内容侧只提供规则与�
 
 ### 3.13 长按手势与按 id 的准则
 
-- `api/ItemUseCycle` + `event/ResolveItemUseCycleEvent`：**通用长按绑定**。一次右键点击后，`ItemUseCycles` 在 `RightClickItem` 上发一次 `ResolveItemUseCycleEvent`，认领的提供者给出一段手势（`id` / `durationTicks` / `animation` / `canStart` / `tick` / `finish` / `isConsumption`）；点击本身由 `saturn.mixins.json` 里的 `ItemStackUseCycleMixin` 接在 `ItemStack#use` 上（物品覆写了 `Item#use`、甚至不调 `super` 也照样接得到），`getUseDuration` / `getUseAnimation` / `finishUsingItem` 由 `ItemUseCycleMixin` 接在 `Item` 上。原版使用组件（`consumable`、`blocks_attacks`、`kinetic_weapon`、可穿戴）优先，原生 `PASS` 之外的结果、原生替换了堆叠、原生给了时长，都会让框架让路。手势状态按实体与堆叠弱引用保存，客户端通过原版同步的使用标记自行发现。
+- `api/ItemUseCycle` + `event/ResolveItemUseCycleEvent`：**通用长按绑定**。一次右键点击后，`ItemUseCycles` 在 `RightClickItem` 上发一次 `ResolveItemUseCycleEvent`，认领的提供者给出一段手势（`id` / `durationTicks` / `animation` / `canStart` / `tick` / `finish` / `isConsumption`）；点击本身由 `saturn.mixins.json` 里的 `ItemStackUseCycleMixin` 接在 `ItemStack#use` 上（物品覆写了 `Item#use`、甚至不调 `super` 也照样接得到），`getUseDuration`、`getUseAnimation` 和 `finishUsingItem` 也在 `ItemStack` 层处理，完成回调发生在使用余留物与冷却组件结算之前。原版使用组件（`consumable`、`blocks_attacks`、`kinetic_weapon`、可穿戴）优先，原生 `PASS` 之外的结果、原生替换了堆叠、原生给了时长，都会让框架让路。手势状态按实体与堆叠弱引用保存，客户端通过原版同步的使用标记自行发现。
 - `advancement/IdentifierCriterionTrigger`：一个准则实现、按 id 判断是否算数（`definition` 可选，缺省匹配所有调用）。内容侧用 `DeferredRegister.create(Registries.TRIGGER_TYPES, "<你的命名空间>")` 为每个用途注册一个实例，再在对应时刻 `trigger(player, definitionId)`。
 
 ### 3.14 别名（`AliasManager`）
@@ -325,3 +328,9 @@ NBT 字节处理独立在包内 `NbtFiles`，不继承 `FileAccess`；NBT 单例
 新增 106 个注册项，复用既有四类 Action / 五类 Condition 与 MapCodec 分派；数值沿用 NumberProvider，比较沿用 Comparison，嵌套调用保留完整父 Context。循环有可配置上限，逻辑端与物理端分开，范围距离按中心相对坐标计算，背包槽位使用原版命令槽位并去重。详细清单、与已有类型的对应及未移植范围见 [Origins 通用能力移植](ORIGINS-PORTS.md)。
 
 版本号为 1.3.1，仅更新本地源码与构建，不表示已经发布。网站文档同步维护在中英文 Saturn 类型索引与独立类型页。
+
+### 技能读条与引导
+
+同一技能在读条完成前再次触发会返回 `already_casting`。延迟结算保留触发公式的显式数值、维度与目标引用，并在执行前复验技能的持有状态和条件。目标离开施法维度或卸载时，依赖该目标的待施法会取消。玩家切换维度、死亡和退出时默认取消正在进行的施放与引导。技能定义可用 `interruption.dimension_change`、`interruption.death` 和 `interruption.logout` 分别关闭对应的中断处理。引导中的技能再次按下即可停止。
+
+`AbilityStorage.status` 供 HUD 与界面读取冷却、剩余读条、引导脉冲与充能。轮盘 tooltip 可查看状态。`/saturn ability status <ability>` 显示自己的状态，有管理权限时可以使用 `/saturn ability cancel <ability>`。

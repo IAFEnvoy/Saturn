@@ -182,6 +182,8 @@ public final class InformationTests {
                 """) instanceof ExpressionValue.Missing, "invalid name input remains missing");
         RegistryOps<JsonElement> ops = helper.getLevel().registryAccess().createSerializationContext(JsonOps.INSTANCE);
         helper.assertTrue(InformationExpression.CODEC.parse(ops, JsonParser.parseString("{\"type\":\"absent:expression\"}")).isError(), "unknown expression rejected");
+        helper.assertTrue(InformationExpression.CODEC.parse(ops, JsonParser.parseString("{\"type\":\"absent:expression\",\"value\":0}")).isError(),
+                "an unknown expression cannot use the default registry entry");
         helper.assertTrue(InformationExpression.CODEC.parse(ops, JsonParser.parseString("{\"value\":0}")).isError(), "typed objects require explicit type");
         helper.assertTrue(InformationExpression.CODEC.parse(ops, JsonParser.parseString("{\"type\":\"saturn:logic\",\"operation\":\"not\",\"values\":[]}")).isError(), "invalid operation shape rejected");
         ExperienceGetter field = EntityValueGetters.EXPERIENCE;

@@ -39,6 +39,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.NeoForge;
@@ -47,11 +48,14 @@ import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent.Finish;
 import net.neoforged.neoforge.event.entity.living.LivingEquipmentChangeEvent;
 import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerChangedDimensionEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock;
 import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
 
 import java.util.*;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 
 /**
  * Centralizes the vanilla-event subscriptions and dispatches only abilities held by the affected entity.
@@ -90,8 +94,8 @@ public final class AbilityEventBridge {
     public static void onLivingDamage(LivingDamageEvent.Post event) {
         LivingEntity entity = event.getEntity();
         if (entity.level().isClientSide()) return;
-        FormulaContext context = FormulaContext.of(entity, Map.of("damage", (double) event.getInflictedDamage()));
-        dispatch(TriggerSignals.HURT, entity, context, triggerContext -> triggerContext.damageSource(event.getSource())
+        FormulaContext context = FormulaContext.of(entity, Map.of("damage", (double) event.getInflictedDamage())).withTarget(event.getSource().getEntity());
+        dispatch(TriggerSignals.HURT, entity, context, triggerContext -> triggerContext.damageSource(event.getSource()).target(event.getSource().getEntity())
                 .set("damage", (double) event.getInflictedDamage()));
     }
 
@@ -127,6 +131,7 @@ public final class AbilityEventBridge {
     }
 
     private static void tickCasts(LivingEntity entity) {
+        if (!entity.isAlive()) return;
         try (ProfilerScope _ = ServerProfiling.scope(SaturnProfilerSources.ABILITY_CAST)) {
             finishDueCasts(entity, entity.getData(SaturnAttachments.ABILITY_HOLDER),
                     entity.getData(SaturnAttachments.RESOURCE_HOLDER), entity.level().getGameTime());
@@ -134,6 +139,7 @@ public final class AbilityEventBridge {
     }
 
     private static void tickChannel(LivingEntity entity) {
+        if (!entity.isAlive()) return;
         try (ProfilerScope _ = ServerProfiling.scope(SaturnProfilerSources.ABILITY_CHANNEL)) {
             AbilityAttachment abilities = entity.getData(SaturnAttachments.ABILITY_HOLDER);
             abilities.channelledAbility().ifPresent(ability -> AbilityService.tickChannel(ability, entity, abilities,
@@ -147,7 +153,7 @@ public final class AbilityEventBridge {
         Map<String, Double> values = new LinkedHashMap<>();
         values.put("target_is_living", event.getTarget() instanceof LivingEntity ? 1.0D : 0.0D);
         if (event.getTarget() instanceof LivingEntity target) values.put("target_health", (double) target.getHealth());
-        dispatch(TriggerSignals.ATTACK, event.getEntity(), FormulaContext.of(event.getEntity(), values),
+        dispatch(TriggerSignals.ATTACK, event.getEntity(), FormulaContext.of(event.getEntity(), values).withTarget(event.getTarget()),
                 triggerContext -> {
                     triggerContext.target(event.getTarget());
                     triggerContext.set("target_is_living", values.get("target_is_living"));
@@ -162,13 +168,40 @@ public final class AbilityEventBridge {
         FormulaContext victimContext = FormulaContext.of(victim, Map.of("victim_health", Math.max(0.0D, victim.getHealth())));
         dispatch(TriggerSignals.DEATH, victim, victimContext);
         if (event.getSource().getEntity() instanceof LivingEntity attacker && attacker != victim) {
-            FormulaContext attackerContext = FormulaContext.of(attacker, Map.of("target_health", Math.max(0.0D, victim.getHealth())));
+            FormulaContext attackerContext = FormulaContext.of(attacker, Map.of("target_health", Math.max(0.0D, victim.getHealth()))).withTarget(victim);
             dispatch(TriggerSignals.KILL, attacker, attackerContext,
                     triggerContext -> {
                         triggerContext.target(victim);
                         triggerContext.set("target_health", Math.max(0.0D, victim.getHealth()));
                     });
         }
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onDeathCleanup(LivingDeathEvent event) {
+        clearActiveUse(event.getEntity(), Ability.Interruption::death);
+    }
+
+    @SubscribeEvent
+    public static void onLogout(PlayerLoggedOutEvent event) {
+        clearActiveUse(event.getEntity(), Ability.Interruption::logout);
+    }
+
+    @SubscribeEvent
+    public static void onDimensionChange(PlayerChangedDimensionEvent event) {
+        clearActiveUse(event.getEntity(), Ability.Interruption::dimensionChange);
+    }
+
+    private static void clearActiveUse(LivingEntity entity, Predicate<Ability.Interruption> interrupt) {
+        if (entity.level().isClientSide()) return;
+        entity.getExistingData(SaturnAttachments.ABILITY_HOLDER).ifPresent(abilities -> {
+            long gameTime = entity.level().getGameTime();
+            if (abilities.channelledAbility().filter(ability -> interrupt.test(ability.value().interruption())).isPresent())
+                AbilityService.stopChannel(abilities);
+            for (Holder<Ability> ability : abilities.sources().keys())
+                if (interrupt.test(ability.value().interruption()) && AbilityService.cancelCast(ability, abilities, gameTime))
+                    abilities.markDirty();
+        });
     }
 
     @SubscribeEvent
@@ -207,9 +240,9 @@ public final class AbilityEventBridge {
         // outgoing item granted in the ledger.
         Identifier from = Sources.equipment(event.getSlot(), event.getFrom());
         Identifier to = Sources.equipment(event.getSlot(), event.getTo());
-        itemAbilities(entity, event.getFrom()).forEach(ability -> holder.revoke(ability, from));
-        itemAbilities(entity, event.getTo()).forEach(ability -> holder.grant(ability, to));
-        rebuildTriggerSubscriptions(entity);
+        boolean changed = holder.reconcileSource(to, itemAbilities(entity, event.getTo()));
+        if (!from.equals(to)) changed |= holder.reconcileSource(from, List.of());
+        if (changed) rebuildTriggerSubscriptions(entity);
         FormulaContext context = FormulaContext.of(entity, Map.of("equipment_slot", (double) event.getSlot().ordinal()));
         dispatch(TriggerSignals.EQUIP, entity, context,
                 triggerContext -> triggerContext.item(event.getTo())

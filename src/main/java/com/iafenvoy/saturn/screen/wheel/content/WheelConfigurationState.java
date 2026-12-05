@@ -76,7 +76,7 @@ final class WheelConfigurationState {
 
     int thumbHeight() {
         int band = this.layout.bottom() - this.layout.top();
-        return Math.min(band, Math.max(10, band * band / Math.max(1, this.maximumScroll() + band)));
+        return Math.clamp((long) band * band / Math.max(1, this.maximumScroll() + band), 10, band);
     }
 
     int thumbOffset() {

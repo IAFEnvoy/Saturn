@@ -135,7 +135,7 @@ public abstract class AbstractHudEntry implements HudEntry {
     // of precision rather than of intent.
     public boolean isMouseOver(double pointX, double pointY) {
         ScreenBounds bounds = this.bounds();
-        int slack = Math.min(2, Math.max(0, Math.min(bounds.width(), bounds.height()) / 2));
+        int slack = Math.clamp(Math.min(bounds.width(), bounds.height()) / 2, 0, 2);
         return pointX >= bounds.x() - slack && pointX < bounds.xEnd() + slack
                 && pointY >= bounds.y() - slack && pointY < bounds.yEnd() + slack;
     }

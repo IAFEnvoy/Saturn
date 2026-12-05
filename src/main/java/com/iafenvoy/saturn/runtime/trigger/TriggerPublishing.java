@@ -30,7 +30,7 @@ public final class TriggerPublishing {
         try (ProfilerScope _ = ServerProfiling.scope(SaturnProfilerSources.TRIGGER)) {
             // Nothing to react with, so nothing to build: the tick signal is published by every living entity on
             // every tick, and only the entities something listens to pay for a context.
-            if (!TriggerDispatcher.hasListener(signalType)) return;
+            if (!TriggerDispatcher.hasListener(actor.getUUID(), signalType)) return;
             TriggerContext triggerContext = new TriggerContext()
                     .actor(actor)
                     .level(actor.level())

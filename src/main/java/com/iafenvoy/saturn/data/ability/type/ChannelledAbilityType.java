@@ -1,5 +1,6 @@
 package com.iafenvoy.saturn.data.ability.type;
 
+import com.iafenvoy.saturn.attachment.AbilityAttachment;
 import com.iafenvoy.saturn.data.ability.*;
 import com.iafenvoy.saturn.data.ability.target.SelfTargetSelector;
 import com.iafenvoy.saturn.data.action.BiEntityAction;
@@ -7,8 +8,11 @@ import com.iafenvoy.saturn.data.action.EntityAction;
 import com.iafenvoy.saturn.data.condition.BiEntityCondition;
 import com.iafenvoy.saturn.data.cost.Cost;
 import com.iafenvoy.saturn.data.storage.DataStorageCollector;
+import com.iafenvoy.saturn.registry.SaturnAttachments;
 import com.iafenvoy.saturn.runtime.ability.AbilityActivationService;
+import com.iafenvoy.saturn.runtime.ability.AbilityService;
 import com.iafenvoy.saturn.runtime.resulting.Result;
+import com.iafenvoy.saturn.util.OptionalBoolean;
 import com.iafenvoy.saturn.util.formula.NumberProvider;
 import com.iafenvoy.saturn.util.formula.number.Constant;
 import com.mojang.serialization.MapCodec;
@@ -64,7 +68,17 @@ public record ChannelledAbilityType(NumberProvider tickInterval, List<Cost> upke
     }
 
     @Override
+    public OptionalBoolean state(ToggleContext context) {
+        return OptionalBoolean.of(context.holder().getExistingData(SaturnAttachments.ABILITY_HOLDER)
+                .flatMap(AbilityAttachment::channelledAbility).filter(context.ability()::equals).isPresent());
+    }
+
+    @Override
     public Result<Void> activate(ToggleContext context) {
+        if (this.state(context).getAsBoolean()) {
+            AbilityService.stopChannel(context.holder().getData(SaturnAttachments.ABILITY_HOLDER));
+            return Result.success();
+        }
         return AbilityActivationService.cast(context);
     }
 }

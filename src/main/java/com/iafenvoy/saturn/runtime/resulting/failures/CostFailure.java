@@ -48,6 +48,8 @@ public final class CostFailure {
      */
     public static final Failure AMBIGUOUS_PAYER = SimpleFailure.of("ambiguous_payer");
 
+    public static final Failure EXACT_UNSUPPORTED = SimpleFailure.of("exact_cost_unsupported");
+
     private CostFailure() {
     }
 }

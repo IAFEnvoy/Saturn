@@ -1,8 +1,8 @@
 {
   "config.saturn.title": "Saturn 配置",
   "config.saturn.wheel": "轮盘",
-  "config.saturn.wheel.hold": "按住按键时保持轮盘开启",
-  "config.saturn.wheel.scroll_switch": "使用鼠标滚轮翻页",
+  "config.saturn.wheel.hold": "按住轮盘键显示，关闭后改为按键切换",
+  "config.saturn.wheel.scroll_switch": "滚轮翻页",
   "config.saturn.wheel.wrap_pages": "循环翻页",
   "config.saturn.resource_bars": "资源条",
   "config.saturn.resource_bars.show_names": "显示资源名称",
@@ -204,7 +204,12 @@
   "wheel.saturn.source.equipped": "扩展装备",
   "wheel.saturn.configuration_hint": "选择条目后点击下方槽位；右键槽位清空",
   "key.category.saturn.wheel": "Saturn：轮盘槽位",
-  "config.saturn.wheel.hold": "按住轮盘键显示，关闭后改为按键切换",
-  "config.saturn.wheel.scroll_switch": "滚轮翻页",
-  "config.saturn.wheel.wrap_pages": "循环翻页"
+  "failure.saturn.ability.already_casting": "该技能正在施放",
+  "failure.saturn.common.exact_cost_unsupported": "严格付款仅支持内置资源消耗",
+  "command.saturn.ability.status": "%s｜冷却：%s 刻｜读条：%s｜下次脉冲：%s｜充能：%s",
+  "command.saturn.ability.cancelled": "已取消 %s",
+  "command.saturn.ability.nothing_to_cancel": "该技能当前没有可取消的施放或引导。",
+  "wheel.saturn.tooltip.casting": "施放剩余：%s",
+  "wheel.saturn.tooltip.channel_pulse": "下次脉冲：%s",
+  "wheel.saturn.tooltip.charges": "充能：%s / %s"
 }

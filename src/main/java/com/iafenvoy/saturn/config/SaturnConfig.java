@@ -2,7 +2,9 @@ package com.iafenvoy.saturn.config;
 
 import net.neoforged.neoforge.common.ModConfigSpec;
 
-/** The NeoForge specs for Saturn's command aliases, resource bars and wheel settings. */
+/**
+ * The NeoForge specs for Saturn's command aliases, resource bars and wheel settings.
+ */
 public final class SaturnConfig {
     public static final ModConfigSpec COMMON_SPEC;
     public static final ModConfigSpec.BooleanValue INFORMATION_ROOT;

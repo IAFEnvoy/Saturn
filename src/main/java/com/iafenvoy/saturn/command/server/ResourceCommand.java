@@ -5,6 +5,7 @@ import com.iafenvoy.saturn.data.resource.Resource;
 import com.iafenvoy.saturn.registry.SaturnAttachments;
 import com.iafenvoy.saturn.registry.SaturnDatapackRegistries;
 import com.iafenvoy.saturn.registry.SaturnResourceKeys;
+import com.iafenvoy.saturn.runtime.resource.ResourceService;
 import com.iafenvoy.saturn.util.HolderHelper;
 import com.iafenvoy.saturn.util.formula.FormulaContext;
 import com.mojang.brigadier.arguments.DoubleArgumentType;
@@ -17,7 +18,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.Permissions;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 
 import java.util.Collection;
@@ -98,16 +98,16 @@ public final class ResourceCommand {
         }
         int changed = 0;
         for (LivingEntity entity : targets) {
-            FormulaContext formula = FormulaContext.of(entity);
-            Resource definition = resource.value();
-            double minimum = definition.min().evaluate(formula);
-            double maximum = definition.max().evaluate(formula);
+            FormulaContext formula = ResourceService.formulaContext(entity, resource, FormulaContext.of(entity));
             ResourceHolderAttachment holder = entity.getData(SaturnAttachments.RESOURCE_HOLDER);
-            double value = add ? holder.get(resource) + amount : amount;
-            double clamped = Mth.clamp(value, Math.min(minimum, maximum), maximum);
-            holder.set(resource, clamped);
+            ResourceService.Result result = add ? ResourceService.change(holder, resource, amount, formula)
+                    : ResourceService.set(holder, resource, amount, formula);
+            if (!result.valid()) {
+                source.sendFailure(Component.translatable("failure.saturn.common.invalid_formula"));
+                continue;
+            }
             source.sendSuccess(() -> Component.translatable("command.saturn.resource.set", entity.getDisplayName(),
-                    id.toString(), format(clamped)), true);
+                    id.toString(), format(result.value())), true);
             changed++;
         }
         return changed;

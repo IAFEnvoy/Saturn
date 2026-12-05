@@ -5,6 +5,7 @@ import com.sighs.apricityui.init.Document;
 import com.sighs.apricityui.init.Element;
 import com.sighs.apricityui.screen.ApricityScreen;
 import net.minecraft.network.chat.Component;
+import org.jspecify.annotations.NonNull;
 
 import java.util.NoSuchElementException;
 
@@ -21,7 +22,7 @@ public abstract class WheelAuiScreen extends ApricityScreen {
     }
 
     @Override
-    public Component getTitle() {
+    public @NonNull Component getTitle() {
         return this.title;
     }
 
@@ -52,7 +53,8 @@ public abstract class WheelAuiScreen extends ApricityScreen {
     }
 
     public static void style(Element element, String property, String value) {
-        if (!value.equals(element.getInlineStylePropertyValue(property))) element.setInlineStyleProperty(property, value);
+        if (!value.equals(element.getInlineStylePropertyValue(property)))
+            element.setInlineStyleProperty(property, value);
     }
 
     public static void pixels(Element element, String property, int value) {
