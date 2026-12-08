@@ -1,37 +1,71 @@
 package com.iafenvoy.saturn.data;
 
+import com.iafenvoy.saturn.util.formula.FormulaContext;
+import com.iafenvoy.saturn.util.formula.NumberProvider;
+import com.iafenvoy.saturn.util.formula.number.Constant;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.util.RandomSource;
 
 import java.util.List;
+import java.util.Optional;
 
-/**
- * One entry of a weighted list, shared by every weighted choice in the mod. A negative weight counts as 0, and a
- * list whose total is 0 is picked from uniformly, so a table written wrong still runs instead of failing the load.
- */
-public record Weighted<T>(T value, int weight) {
+/** A candidate and its relative weight, evaluated in the context of a draw. */
+public record Weighted<T>(T value, NumberProvider weight) {
+    private static final Constant UNIT_WEIGHT = new Constant(1);
+
+    public Weighted(T value, int weight) {
+        this(value, (double) weight);
+    }
+
+    public Weighted(T value, double weight) {
+        this(value, new Constant(weight));
+    }
+
     public static <T> Codec<Weighted<T>> codec(Codec<T> valueCodec) {
+        return Codec.withAlternative(entryCodec(valueCodec, "value"), entryCodec(valueCodec, "data"));
+    }
+
+    private static <T> Codec<Weighted<T>> entryCodec(Codec<T> valueCodec, String field) {
         return RecordCodecBuilder.create(i -> i.group(
-                valueCodec.fieldOf("value").forGetter(Weighted::value),
-                Codec.INT.optionalFieldOf("weight", 1).forGetter(Weighted::weight)
+                valueCodec.fieldOf(field).forGetter(Weighted::value),
+                NumberProvider.CODEC.optionalFieldOf("weight", UNIT_WEIGHT).forGetter(Weighted::weight)
         ).apply(i, Weighted::new));
     }
 
-    // Null only for an empty list, which an optional field may leave behind.
-    public static <T> Weighted<T> select(List<Weighted<T>> entries, RandomSource random) {
-        return select(entries, entries.stream().mapToLong(entry -> Math.max(0, entry.weight())).sum(), random);
+    public static <T> Optional<T> select(List<Weighted<T>> entries, FormulaContext context) {
+        if (entries.isEmpty()) return Optional.empty();
+        double[] weights = new double[entries.size()];
+        for (int i = 0; i < entries.size(); i++) {
+            double weight = entries.get(i).weight().evaluate(context);
+            if (weight > 0.0 && Double.isFinite(weight)) weights[i] = weight;
+        }
+        int index = pick(weights, context.random());
+        return index < 0 ? Optional.empty() : Optional.of(entries.get(index).value());
     }
 
-    // For callers that cache the total instead of summing on every pick.
-    public static <T> Weighted<T> select(List<Weighted<T>> entries, long total, RandomSource random) {
-        if (entries.isEmpty()) return null;
-        if (total <= 0L) return entries.get(random.nextInt(entries.size()));
-        long selected = (long) (random.nextDouble() * total);
-        for (Weighted<T> entry : entries) {
-            selected -= Math.max(0, entry.weight());
-            if (selected < 0L) return entry;
+    public static <T> Optional<T> selectOrUniform(List<Weighted<T>> entries, FormulaContext context) {
+        if (entries.isEmpty()) return Optional.empty();
+        return select(entries, context)
+                .or(() -> Optional.of(entries.get(context.random().nextInt(entries.size())).value()));
+    }
+
+    private static int pick(double[] weights, RandomSource random) {
+        double max = 0.0;
+        for (double weight : weights) max = Math.max(max, weight);
+        if (max == 0.0) return -1;
+
+        // Scale by the largest weight so the sum stays finite.
+        double total = 0.0;
+        for (double weight : weights) total += weight / max;
+        double draw = random.nextDouble() * total;
+        int lastPositive = -1;
+        for (int i = 0; i < weights.length; i++) {
+            if (weights[i] == 0.0) continue;
+            lastPositive = i;
+            draw -= weights[i] / max;
+            if (draw < 0.0) return i;
         }
-        return entries.getLast();
+        return lastPositive;
     }
 }

@@ -119,6 +119,7 @@ public record MyAuraCost(NumberProvider amount) implements Cost {
 - `NumberProvider` 内置 8 种（`constant` / `expression` / `context_variable` / `sum` / `uniform` / `binomial` / `weighted_list` / `conditional`），另有 `js`。
 - 自己的变量注册到 `FORMULA_VARIABLE`，函数注册到 `FORMULA_FUNCTION`（exp4j `Function`）。
 - `FormulaContext` 字段：`caster` / `target` / `player` / `registries` / `resource` / `random` + 显式值表。
+- 加权动作和 `WeightedList` 使用 `com.iafenvoy.saturn.data.Weighted<T>`。其 `weight` 是 `NumberProvider`，每次抽取时以当前 `FormulaContext` 求值。数据包使用 `value`，也接受 `data` 作为别名。
 
 ### 3.6 HUD 与资源条
 

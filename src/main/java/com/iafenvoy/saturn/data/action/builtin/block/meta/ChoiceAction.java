@@ -15,8 +15,7 @@ public record ChoiceAction(List<Weighted<BlockAction>> actions) implements Block
     @Override
     public void execute(@NonNull BlockActionContext ctx) {
         Level level = ctx.level();
-        Weighted<BlockAction> entry = Weighted.select(this.actions, level.getRandom());
-        if (entry != null) entry.value().execute(level, ctx.pos(), ctx);
+        Weighted.selectOrUniform(this.actions, ctx.formula().withRandom(level.getRandom())).ifPresent(action -> action.execute(level, ctx.pos(), ctx));
     }
 
     @Override

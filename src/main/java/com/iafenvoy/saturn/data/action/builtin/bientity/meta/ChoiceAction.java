@@ -15,8 +15,7 @@ public record ChoiceAction(List<Weighted<BiEntityAction>> actions) implements Bi
     @Override
     public void execute(@NonNull BiEntityActionContext ctx) {
         Entity actor = ctx.actor();
-        Weighted<BiEntityAction> entry = Weighted.select(this.actions, actor.getRandom());
-        if (entry != null) entry.value().execute(actor, ctx.target(), ctx);
+        Weighted.selectOrUniform(this.actions, ctx.formula().withRandom(actor.getRandom())).ifPresent(action -> action.execute(actor, ctx.target(), ctx));
     }
 
     @Override

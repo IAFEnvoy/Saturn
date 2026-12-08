@@ -12,14 +12,19 @@ import com.iafenvoy.saturn.registry.SaturnRegistries;
 import com.iafenvoy.saturn.runtime.resulting.Result;
 import com.iafenvoy.saturn.runtime.resulting.failures.CostFailure;
 import com.iafenvoy.saturn.screen.wheel.WheelConfigurationLayout;
+import com.iafenvoy.saturn.data.Weighted;
 import com.iafenvoy.saturn.util.formula.FormulaContext;
 import com.iafenvoy.saturn.util.formula.number.Constant;
 import com.mojang.serialization.MapCodec;
+import com.google.gson.JsonParser;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.JsonOps;
 import net.minecraft.core.DefaultedRegistry;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
@@ -36,7 +41,37 @@ public final class FrameworkVerification {
         hooks();
         wheelLayout();
         settlements();
+        weightedEntries();
         System.out.println("Framework verification: " + checks + " checks passed");
+    }
+
+    private static void weightedEntries() {
+        var codec = Weighted.codec(Codec.STRING);
+        var context = FormulaContext.EMPTY.withRandom(RandomSource.create(12L));
+        var legacy = codec.parse(JsonOps.INSTANCE, JsonParser.parseString("""
+                {"value":"legacy"}
+                """)).getOrThrow();
+        var encoded = codec.encodeStart(JsonOps.INSTANCE, legacy).getOrThrow().getAsJsonObject();
+        check(encoded.get("value").getAsString().equals("legacy") && legacy.weight().evaluate(context) == 1.0,
+                "legacy value retains its optional unit weight");
+        var dynamic = codec.parse(JsonOps.INSTANCE, JsonParser.parseString("""
+                {"data":"contextual","weight":"bonus"}
+                """)).getOrThrow();
+        var complementary = codec.parse(JsonOps.INSTANCE, JsonParser.parseString("""
+                {"value":"other","weight":"1 - bonus"}
+                """)).getOrThrow();
+        var pool = List.of(dynamic, complementary);
+        check(Weighted.select(pool, context.with("bonus", 0.0)).orElseThrow().equals("other"),
+                "zero weight excludes a candidate");
+        check(Weighted.select(pool, context.with("bonus", 1.0)).orElseThrow().equals("contextual"),
+                "the same pool responds to the current context");
+        var large = List.of(new Weighted<>("a", Double.MAX_VALUE), new Weighted<>("b", Double.MAX_VALUE));
+        check(Weighted.select(large, context).isPresent(), "large weights do not overflow");
+        var noWeight = List.of(new Weighted<>("a", 0), new Weighted<>("b", -1));
+        check(Weighted.select(noWeight, context).isEmpty(), "a zero-total number distribution has no selection");
+        check(java.util.stream.IntStream.range(0, 32)
+                        .mapToObj(index -> Weighted.selectOrUniform(noWeight, context).orElseThrow())
+                        .distinct().count() == 2, "zero-total actions sample uniformly");
     }
 
     private static void wheelLayout() {
