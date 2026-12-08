@@ -10,26 +10,15 @@ import com.mojang.serialization.MapCodec;
 import java.util.List;
 
 /**
- * Picks one entry by non-negative integer weight. The weights are fixed once the definition is loaded, so the total
- * is computed here instead of on every evaluation.
+ * Evaluates the selected provider after drawing from the distribution in the current formula context.
  */
 public final class WeightedList implements NumberProvider {
     public static final MapCodec<WeightedList> MAP_CODEC = Weighted.codec(CODEC).listOf().comapFlatMap(WeightedList::decode, WeightedList::distribution).fieldOf("distribution");
     private final List<Weighted<NumberProvider>> distribution;
-    // Sum of all weights, or non-positive when every weight is 0 or the list overflows an int total.
-    private final long total;
 
     public WeightedList(List<Weighted<NumberProvider>> distribution) {
         if (distribution.isEmpty()) throw new IllegalArgumentException("Weighted list requires at least one entry");
         this.distribution = List.copyOf(distribution);
-        long sum = 0L;
-        try {
-            for (Weighted<NumberProvider> entry : this.distribution)
-                sum = Math.addExact(sum, Math.max(0, entry.weight()));
-        } catch (ArithmeticException exception) {
-            sum = -1L;
-        }
-        this.total = sum;
     }
 
     public List<Weighted<NumberProvider>> distribution() {
@@ -46,13 +35,12 @@ public final class WeightedList implements NumberProvider {
 
     @Override
     public double evaluate(FormulaContext context) {
-        long total = this.total;
-        if (total <= 0L) {
+        var selected = Weighted.select(this.distribution, context);
+        if (selected.isEmpty()) {
             FormulaVariables.LOGGER.log("Number provider WeightedList has an invalid total weight; using 0");
             return 0.0D;
         }
-        Weighted<NumberProvider> entry = Weighted.select(this.distribution, total, context.random());
-        return entry == null ? 0.0D : entry.value().evaluate(context);
+        return selected.get().evaluate(context);
     }
 
     @Override

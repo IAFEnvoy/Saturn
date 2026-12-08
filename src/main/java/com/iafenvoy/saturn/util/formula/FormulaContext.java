@@ -95,6 +95,11 @@ public final class FormulaContext {
         return this.random;
     }
 
+    public FormulaContext withRandom(RandomSource random) {
+        return new FormulaContext(this.variables, random, this.registries, this.player, this.caster, this.target,
+                this.resource, false, this.level);
+    }
+
     // The one place a variable or a value provider reads datapack content from. Null only when the context was
     // built without an entity, a level or an explicit access - the shared EMPTY and contexts derived from it -
     // so a reader answers "nothing" instead of reaching for a server that may not be running.

@@ -15,8 +15,7 @@ public record ChoiceAction(List<Weighted<EntityAction>> actions) implements Enti
     @Override
     public void execute(@NotNull EntityActionContext ctx) {
         Entity entity = ctx.entity();
-        Weighted<EntityAction> entry = Weighted.select(this.actions, entity.getRandom());
-        if (entry != null) entry.value().execute(entity, ctx);
+        Weighted.selectOrUniform(this.actions, ctx.formula().withRandom(entity.getRandom())).ifPresent(action -> action.execute(entity, ctx));
     }
 
     @Override

@@ -15,8 +15,7 @@ public record ChoiceAction(List<Weighted<ItemAction>> actions) implements ItemAc
     @Override
     public void execute(@NotNull ItemActionContext ctx) {
         Entity holder = ctx.holder();
-        Weighted<ItemAction> entry = Weighted.select(this.actions, holder.getRandom());
-        if (entry != null) entry.value().execute(holder, ctx.stack(), ctx);
+        Weighted.selectOrUniform(this.actions, ctx.formula().withRandom(holder.getRandom())).ifPresent(action -> action.execute(holder, ctx.stack(), ctx));
     }
 
     @Override
