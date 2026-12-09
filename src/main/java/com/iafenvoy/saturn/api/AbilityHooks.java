@@ -90,10 +90,25 @@ public interface AbilityHooks {
     }
 
     /**
+     * Additional abilities for a stack inspected with any holder. The default forwards living holders to the
+     * existing overload. A context without a holder may pass null.
+     */
+    default List<Holder<Ability>> itemAbilities(Entity holder, ItemStack stack) {
+        return holder instanceof LivingEntity living ? this.itemAbilities(living, stack) : List.of();
+    }
+
+    /**
      * The stacks that count as equipped by the body: their abilities are granted
      * under one shared source, so equipping a second one cannot release the first one's.
      */
     default List<ItemStack> equippedItems(LivingEntity entity) {
+        return List.of();
+    }
+
+    /**
+     * Equipment supplied by this provider in the requested namespaced slot. Return an empty list for an unknown slot.
+     */
+    default List<ItemStack> equippedItems(LivingEntity entity, String slot) {
         return List.of();
     }
 }
