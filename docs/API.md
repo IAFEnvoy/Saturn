@@ -209,6 +209,8 @@ Saturn 自带完整的技能与触发器运行时，内容侧只提供规则与�
 
 **钩子**：`api.AbilityHooks.register(ownerId, hooks)` 按模组自己的 ID 注册；相同 ID 只替换该提供者，传入 `null` 只移除该提供者。多个提供者的伤害倍率相乘，技能与物品许可必须全部通过，施放提交回调按注册顺序全部执行，技能列表去重，装备按堆叠对象身份合并。`set(...)` 保留为单独的兼容槽位，不覆盖具名提供者；新接入使用 `register`。
 
+**物品技能**：`saturn:item_abilities` 接受 `{"abilities":["example:ability"]}`。`saturn:add_ability` 把技能合并进组件，原有条目保留，重复条目只存一次。装备和轮盘会合并组件与 `AbilityHooks.itemAbilities` 提供的技能。用 `ItemStorageService.get/set` 可按技能和状态种类访问当前物品堆的 `saturn:storage`。
+
 **事件**（`event`）：`AbilityUseEvent.Pre/Post`、`AbilityTriggeredEvent`、`ResourceConsumeEvent.Pre/Post`、`CollectAbilityGrantsEvent`、`CollectPassiveAttributesEvent`、`CollectTickStagesEvent`、`TriggerRehydrateEvent`。内容事件（修炼、诅咒、丹药、阵法、秘境…）不在 Saturn。
 
 **来源与 tick 顺序**：`runtime.Sources` 只定义通用来源生成规则和开放的 `Grant` / `Declaration` 类别；玩法类别由消费方提供。收集事件接受任意来源 ID，声明该 ID 即接管它的完整授予集合；撤回声明会清理对应授予，管理关系随附件保存。直接授予必须使用不同 ID。重算先增加新来源再释放旧来源，避免切换来源时丢失仍有效的技能状态；旧 `saturn:grant/...` 来源继续按受管来源处理。`EQUIPPED` 表示扩展装备集合。`runtime.EntityTickStages` 只保留库自己的阶段（`RESOURCES` / `TRIGGERS` / `ATTRIBUTES` / `EQUIPMENT` / `ABILITIES` / `CASTS` / `CHANNEL`），消费方通过 `CollectTickStagesEvent` 和自己的顺序值贡献阶段。
@@ -246,13 +248,13 @@ public MyMod(IEventBus bus) {
 ```
 
 - `api/AliasManager`：`Optional<Identifier> alias(String namespace, Identifier id)`，返回某个内置条目的旧 id，空表示这个命名空间没这么用过；`AliasManager.SAME_PATH` 把同样的 path 放进内容方命名空间。
-- `registry/SaturnAliases`：`set(manager)` / `add(namespace)`。在 **`EventPriority.LOWEST` 的 `RegisterEvent`** 里，遍历内置注册器加 2 个原版战利品注册器的每个条目，用旧 id **再注册一次同样的值**——这时各注册器自己的条目已经注册、holder 已经绑定，注册表也还没冻结。
-- 为什么要包一层：注册表对“同一个对象挂在两个 id 下”会抛 `Adding duplicate value`（`MappedRegistry` 用 `IdentityHashMap` 查重）。所以 `MapCodec` 用 `xmap(identity, identity)` 重造一个等价实例，`Function` 用 `SimpleFunction` 委托，`FormulaVariable` 与 `ResourceBarContext` 用记录式委托。
+- `registry/SaturnAliases` 提供 `set(manager)` 与 `add(namespace)`。它在最低优先级的 `RegisterEvent` 回调中，为内置类型、战利品条目和物品组件注册兼容 ID。
+- 内置类型与战利品用等价的委托实例注册旧 ID。`MapCodec` 使用恒等映射，`ResourceBarContext` 使用委托对象。
 - 跳过：注册表已经占用的旧 id（内容侧自己还在用）、`saturn` 自己的命名空间、附件——附件 id 存在实体上，第二个 id 会变成第二份附件而不是改名。
 - `player_view_field` 也不复制别名：字段 ID 对应保存的事实，第二条记录会重复采集，不应作为重命名手段。
 - 时机：`add` 必须在 mod 构造里调用；setup 之后再加会打一条 warn 并忽略。
 - **公式函数与公式变量不参与别名**：两者都按名字解析（函数看 `getName`，变量看 `names` / `prefixes`），第二个 id 不增加任何查找路径，只会让同一个名字在注册表里出现两次，而公式索引对重名直接抛异常。老数据写 `mxt:round` 或 `mxt:caster_` 本来就不经过注册表 id，因此不需要别名。
-- 与 NeoForge `DeferredRegister.addAlias` 的区别：那套只把别名记进 `IRegistryExtension` 并随注册表快照同步，当前版本的原版查找（`Registry#get` / `byNameCodec`）不经过 `resolve`；真正让旧 id 可解析的是这里的第二次注册。
+- 物品组件使用 NeoForge 注册表别名。调用 `SaturnAliases.add("mxt")` 后，旧物品上的 `mxt:item_abilities` 和 `mxt:storage` 会解析到同一个 Saturn 组件，重新保存时写入 `saturn:*` id。`mxt:add_ability` 也会解析到 Saturn 的动作。
 
 ## 4. Saturn 这边还没做（依赖方不要当作已有能力）
 
@@ -263,7 +265,6 @@ public MyMod(IEventBus bus) {
 | trigger 的脚本绑定 | `js` 的 trigger 类型在 Saturn，但把订阅/发布挂到脚本的绑定在内容侧。 |
 | 灵气 / 池 / 银行 | 不在 Saturn；`Cost` + `CostTarget` + `CostContext.with(...)` 是你的通道。 |
 | 品质（quality） | `quality` 匹配条目与 `QualityRequirement` 都不在 Saturn。 |
-| 物品侧存储 | `DataStorageHolder` 只挂在 `AbilityAttachment` 上，没有物品组件。 |
 | profiler 界面与网络 | 只有 `/saturn profiler`；要图形界面自己读 `ServerProfiling.snapshot`，`ProfilerFrame` 自带 `CODEC` 与 `STREAM_CODEC`，放进你自己的包即可。 |
 | 玩家视图测试 | 已有独立核心检查和 main 源码集的信息行 GameTest；其他系统不在其验证范围。 |
 | 内置数据包定义 | 已包含信息行/Group JSON；玩法资源和技能定义由内容模组提供。 |

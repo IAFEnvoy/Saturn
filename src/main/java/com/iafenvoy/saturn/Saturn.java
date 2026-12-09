@@ -31,6 +31,7 @@ public final class Saturn {
         WheelEntryKinds.known();
         WheelSourceTypes.pages();
         SaturnAttachments.REGISTRY.register(bus);
+        SaturnDataComponents.REGISTRY.register(bus);
         SaturnContent.register(bus);
         SaturnLootRegistries.CONDITIONS.register(bus);
         SaturnLootRegistries.FUNCTIONS.register(bus);

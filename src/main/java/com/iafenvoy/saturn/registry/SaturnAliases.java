@@ -7,6 +7,7 @@ import com.iafenvoy.saturn.data.resourcebar.ResourceBarContext;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
@@ -38,6 +39,7 @@ import java.util.function.Function;
  * value. The value is wrapped first: a registry throws {@code Adding duplicate value} when handed the same object
  * under two ids, so a codec is re-created through {@code xmap} with identity functions, and the resource-bar context
  * registry gets a delegating instance.
+ * Item components use registry aliases so the legacy IDs decode to the canonical component instances.
  *
  * <p>The formula function and formula variable registries are deliberately **not** aliased: both are resolved by
  * name (a function by {@code Function#getName}, a variable by its {@code names} and {@code prefixes}), so a second
@@ -105,6 +107,10 @@ public final class SaturnAliases {
                 if (oldId.isEmpty() || oldId.get().equals(id)) continue;
                 // A registry cannot take the same key twice, and a content mod may still own that id itself.
                 if (registry.containsKey(oldId.get())) continue;
+                if (register.getRegistryKey().equals(Registries.DATA_COMPONENT_TYPE)) {
+                    registry.addAlias(oldId.get(), id);
+                    continue;
+                }
                 // One wrapper per id: a registry also rejects one value registered under two keys.
                 T aliased = wrap(entry.get());
                 event.register(register.getRegistryKey(), oldId.get(), () -> aliased);
@@ -127,6 +133,7 @@ public final class SaturnAliases {
         List<DeferredRegister<?>> registers = new ArrayList<>(SaturnContent.registers());
         registers.add(SaturnLootRegistries.CONDITIONS);
         registers.add(SaturnLootRegistries.FUNCTIONS);
+        registers.add(SaturnDataComponents.REGISTRY);
         return registers;
     }
 

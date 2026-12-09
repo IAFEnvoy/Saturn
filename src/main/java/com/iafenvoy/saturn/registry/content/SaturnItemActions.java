@@ -39,6 +39,7 @@ public final class SaturnItemActions {
         REGISTRY.register("remove_enchantment", () -> RemoveEnchantmentAction.CODEC);
         REGISTRY.register("add_enchantment", () -> AddEnchantmentAction.CODEC);
         REGISTRY.register("merge_components", () -> MergeComponentsAction.CODEC);
+        REGISTRY.register("add_ability", () -> AddAbilityAction.CODEC);
     }
 
     private SaturnItemActions() {
