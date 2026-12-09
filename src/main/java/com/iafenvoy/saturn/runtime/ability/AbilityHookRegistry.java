@@ -3,6 +3,7 @@ package com.iafenvoy.saturn.runtime.ability;
 import com.iafenvoy.saturn.Saturn;
 import com.iafenvoy.saturn.api.AbilityHooks;
 import com.iafenvoy.saturn.data.ability.Ability;
+import com.iafenvoy.saturn.data.ability.ItemAbilitiesComponent;
 import com.iafenvoy.saturn.util.formula.FormulaContext;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.Identifier;
@@ -16,7 +17,7 @@ import java.util.*;
 public final class AbilityHookRegistry {
     public static final Identifier LEGACY = Identifier.fromNamespaceAndPath(Saturn.MOD_ID, "legacy_hooks");
     private static final Map<Identifier, AbilityHooks> PROVIDERS = new LinkedHashMap<>();
-    private static volatile AbilityHooks combined = AbilityHooks.NONE;
+    private static volatile AbilityHooks combined = new Combined(List.of());
 
     private AbilityHookRegistry() {
     }
@@ -29,7 +30,7 @@ public final class AbilityHookRegistry {
         Objects.requireNonNull(owner, "owner");
         if (hooks == null || hooks == AbilityHooks.NONE) PROVIDERS.remove(owner);
         else PROVIDERS.put(owner, hooks);
-        combined = PROVIDERS.isEmpty() ? AbilityHooks.NONE : new Combined(List.copyOf(PROVIDERS.values()));
+        combined = new Combined(List.copyOf(PROVIDERS.values()));
     }
 
     private record Combined(List<AbilityHooks> providers) implements AbilityHooks {
@@ -61,6 +62,7 @@ public final class AbilityHookRegistry {
         public List<Holder<Ability>> itemAbilities(LivingEntity entity, ItemStack stack) {
             Set<Holder<Ability>> result = new LinkedHashSet<>();
             for (AbilityHooks hooks : this.providers) result.addAll(hooks.itemAbilities(entity, stack));
+            result.addAll(ItemAbilitiesComponent.get(stack));
             return List.copyOf(result);
         }
 

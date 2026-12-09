@@ -83,7 +83,7 @@ public interface AbilityHooks {
     }
 
     /**
-     * The abilities an item grants while it is carried. Empty when item-borne abilities are not a thing in your mod.
+     * Additional abilities supplied by this provider for the stack. The combined hooks also read the stack component.
      */
     default List<Holder<Ability>> itemAbilities(LivingEntity entity, ItemStack stack) {
         return List.of();

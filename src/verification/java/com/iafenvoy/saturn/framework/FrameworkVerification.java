@@ -19,9 +19,13 @@ import com.mojang.serialization.MapCodec;
 import com.google.gson.JsonParser;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.JsonOps;
+import com.mojang.serialization.Lifecycle;
 import net.minecraft.core.DefaultedRegistry;
 import net.minecraft.core.Holder;
+import net.minecraft.core.MappedRegistry;
 import net.minecraft.core.Registry;
+import net.minecraft.core.component.DataComponentType;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
@@ -38,6 +42,7 @@ public final class FrameworkVerification {
     static void main(String[] args) {
         timelines();
         defaults();
+        componentAliases();
         hooks();
         wheelLayout();
         settlements();
@@ -159,6 +164,22 @@ public final class FrameworkVerification {
         check(SaturnRegistries.TRIGGER_TYPE.getDefaultKey().equals(Identifier.parse("saturn:tick")), "trigger default names a built-in type");
     }
 
+    private static void componentAliases() {
+        var registry = new MappedRegistry<DataComponentType<?>>(Registries.DATA_COMPONENT_TYPE, Lifecycle.stable());
+        var canonical = Identifier.parse("saturn:storage");
+        var legacy = Identifier.parse("mxt:storage");
+        DataComponentType<Integer> component = DataComponentType.<Integer>builder().persistent(Codec.INT).build();
+        Registry.register(registry, canonical, component);
+        registry.addAlias(legacy, canonical);
+        registry.freeze();
+
+        var codec = registry.byNameCodec();
+        var decoded = codec.parse(JsonOps.INSTANCE, JsonParser.parseString("\"mxt:storage\"")).getOrThrow();
+        check(decoded == component, "legacy component ID decodes to the canonical instance");
+        check(codec.encodeStart(JsonOps.INSTANCE, decoded).getOrThrow().getAsString().equals(canonical.toString()),
+                "the component codec writes the canonical ID");
+    }
+
     private static void hooks() {
         Identifier first = Identifier.parse("verification:first");
         Identifier second = Identifier.parse("verification:second");
@@ -186,7 +207,8 @@ public final class FrameworkVerification {
             AbilityHooks.register(first, null);
             AbilityHooks.register(second, null);
         }
-        check(AbilityHooks.get() == AbilityHooks.NONE, "no providers restores no-op hooks");
+        check(AbilityHooks.get().damageMultiplier(null, null) == 1, "no providers restores the default multiplier");
+        check(AbilityHooks.get().canUseItem(null, null), "no providers restores default item access");
     }
 
     private record FixtureHooks(double multiplier, boolean allowed, int order,
