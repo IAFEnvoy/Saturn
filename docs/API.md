@@ -211,6 +211,8 @@ Saturn 自带完整的技能与触发器运行时，内容侧只提供规则与�
 
 **物品技能**：`saturn:item_abilities` 接受 `{"abilities":["example:ability"]}`。`saturn:add_ability` 把技能合并进组件，原有条目保留，重复条目只存一次。装备和轮盘会合并组件与 `AbilityHooks.itemAbilities` 提供的技能。用 `ItemStorageService.get/set` 可按技能和状态种类访问当前物品堆的 `saturn:storage`。
 
+**条件**。物品条件 `saturn:item_abilities` 匹配组件与钩子提供的任一技能，接受技能 ID 和标签。实体条件 `saturn:has_equipped_item` 会查询原版装备槽和钩子提供的额外槽位。模组通过 `AbilityHooks.equippedItems(entity, slot)` 提供命名空间槽位，例如 `curios:back_weapon`。省略 `slots` 或传入空数组时，条件通过 `equippedItems(entity)` 查询全部额外装备。
+
 **事件**（`event`）：`AbilityUseEvent.Pre/Post`、`AbilityTriggeredEvent`、`ResourceConsumeEvent.Pre/Post`、`CollectAbilityGrantsEvent`、`CollectPassiveAttributesEvent`、`CollectTickStagesEvent`、`TriggerRehydrateEvent`。内容事件（修炼、诅咒、丹药、阵法、秘境…）不在 Saturn。
 
 **来源与 tick 顺序**：`runtime.Sources` 只定义通用来源生成规则和开放的 `Grant` / `Declaration` 类别；玩法类别由消费方提供。收集事件接受任意来源 ID，声明该 ID 即接管它的完整授予集合；撤回声明会清理对应授予，管理关系随附件保存。直接授予必须使用不同 ID。重算先增加新来源再释放旧来源，避免切换来源时丢失仍有效的技能状态；旧 `saturn:grant/...` 来源继续按受管来源处理。`EQUIPPED` 表示扩展装备集合。`runtime.EntityTickStages` 只保留库自己的阶段（`RESOURCES` / `TRIGGERS` / `ATTRIBUTES` / `EQUIPMENT` / `ABILITIES` / `CASTS` / `CHANNEL`），消费方通过 `CollectTickStagesEvent` 和自己的顺序值贡献阶段。

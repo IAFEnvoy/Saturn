@@ -43,6 +43,7 @@ public final class SaturnItemConditions {
         REGISTRY.register("item_id", () -> ItemIdCondition.CODEC);
         REGISTRY.register("item_tag", () -> ItemTagCondition.CODEC);
         REGISTRY.register("item_matcher", () -> ItemMatcherCondition.CODEC);
+        REGISTRY.register("item_abilities", () -> ItemAbilitiesItemCondition.CODEC);
         REGISTRY.register("amount", () -> AmountCondition.CODEC);
         REGISTRY.register("fuel", () -> FuelCondition.CODEC);
         REGISTRY.register("is_equipable", () -> IsEquipableCondition.CODEC);

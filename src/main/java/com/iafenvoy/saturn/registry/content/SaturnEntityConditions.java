@@ -101,6 +101,7 @@ public final class SaturnEntityConditions {
         REGISTRY.register("passenger", () -> PassengerCondition.CODEC);
         REGISTRY.register("attack_cooldown", () -> AttackCooldownCondition.CODEC);
         REGISTRY.register("equipped_item", () -> EquippedItemCondition.CODEC);
+        REGISTRY.register("has_equipped_item", () -> HasEquippedItemCondition.CODEC);
         REGISTRY.register("main_hand_item", () -> MainHandItemCondition.CODEC);
         REGISTRY.register("in_block", () -> InBlockCondition.CODEC);
         REGISTRY.register("in_block_anywhere", () -> InBlockAnywhereCondition.CODEC);

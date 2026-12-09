@@ -13,6 +13,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.*;
+import java.util.function.Function;
 
 public final class AbilityHookRegistry {
     public static final ResourceLocation LEGACY = ResourceLocation.fromNamespaceAndPath(Saturn.MOD_ID, "legacy_hooks");
@@ -60,18 +61,32 @@ public final class AbilityHookRegistry {
 
         @Override
         public List<Holder<Ability>> itemAbilities(LivingEntity entity, ItemStack stack) {
+            return this.itemAbilities((Entity) entity, stack);
+        }
+
+        @Override
+        public List<Holder<Ability>> itemAbilities(Entity holder, ItemStack stack) {
             Set<Holder<Ability>> result = new LinkedHashSet<>();
-            for (AbilityHooks hooks : this.providers) result.addAll(hooks.itemAbilities(entity, stack));
+            for (AbilityHooks hooks : this.providers) result.addAll(hooks.itemAbilities(holder, stack));
             result.addAll(ItemAbilitiesComponent.get(stack));
             return List.copyOf(result);
         }
 
         @Override
         public List<ItemStack> equippedItems(LivingEntity entity) {
+            return this.collectEquipment(hooks -> hooks.equippedItems(entity));
+        }
+
+        @Override
+        public List<ItemStack> equippedItems(LivingEntity entity, String slot) {
+            return this.collectEquipment(hooks -> hooks.equippedItems(entity, slot));
+        }
+
+        private List<ItemStack> collectEquipment(Function<AbilityHooks, List<ItemStack>> lookup) {
             List<ItemStack> result = new ArrayList<>();
             Set<ItemStack> seen = Collections.newSetFromMap(new IdentityHashMap<>());
             for (AbilityHooks hooks : this.providers)
-                for (ItemStack stack : hooks.equippedItems(entity)) if (seen.add(stack)) result.add(stack);
+                for (ItemStack stack : lookup.apply(hooks)) if (seen.add(stack)) result.add(stack);
             return List.copyOf(result);
         }
     }

@@ -3,6 +3,8 @@ package com.iafenvoy.saturn.framework;
 import com.iafenvoy.saturn.api.AbilityHooks;
 import com.iafenvoy.saturn.data.ability.Ability;
 import com.iafenvoy.saturn.data.action.NoOpAction;
+import com.iafenvoy.saturn.data.condition.builtin.entity.HasEquippedItemCondition;
+import com.iafenvoy.saturn.data.condition.builtin.item.ItemAbilitiesItemCondition;
 import com.iafenvoy.saturn.data.cost.*;
 import com.iafenvoy.saturn.data.cost.context.CostContext;
 import com.iafenvoy.saturn.data.timeline.TimelineContext;
@@ -43,6 +45,7 @@ public final class FrameworkVerification {
         timelines();
         defaults();
         componentAliases();
+        equipmentConditionCodecs();
         hooks();
         wheelLayout();
         settlements();
@@ -178,6 +181,25 @@ public final class FrameworkVerification {
         check(decoded == component, "legacy component ID decodes to the canonical instance");
         check(codec.encodeStart(JsonOps.INSTANCE, decoded).getOrThrow().getAsString().equals(canonical.toString()),
                 "the component codec writes the canonical ID");
+    }
+
+    private static void equipmentConditionCodecs() {
+        var equipment = HasEquippedItemCondition.CODEC.codec();
+        check(equipment.parse(JsonOps.INSTANCE, JsonParser.parseString("{}")).getOrThrow().slots().isEmpty(),
+                "omitting slots searches all equipment");
+        var named = equipment.parse(JsonOps.INSTANCE, JsonParser.parseString("""
+                {"slots":["mainhand","curios:back_weapon","curios:missing"]}
+                """)).getOrThrow();
+        check(named.slots().equals(List.of("mainhand", "curios:back_weapon", "curios:missing")),
+                "vanilla and namespaced slot names preserve their order");
+
+        var abilities = ItemAbilitiesItemCondition.CODEC.codec();
+        check(abilities.parse(JsonOps.INSTANCE, JsonParser.parseString("""
+                {"abilities":"#example:focus"}
+                """)).getOrThrow().abilities().getFirst().right().isPresent(), "item ability condition accepts a tag");
+        check(abilities.parse(JsonOps.INSTANCE, JsonParser.parseString("""
+                {"abilities":[]}
+                """)).error().isPresent(), "item ability condition rejects an empty list");
     }
 
     private static void hooks() {
