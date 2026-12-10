@@ -134,6 +134,12 @@ public record MyAuraCost(NumberProvider amount) implements Cost {
 
 Saturn 提供轮盘和 `com.iafenvoy.saturn.runtime.keybind.KeyMappingHolder`。在客户端初始化时用 `holder.withServerKey(key)` 绑定一个 `ServerKey`（使用 `Identifier.fromNamespaceAndPath(modId, path)` 构造键 ID），并在服务端用 `KeybindManager.register(key, callback)` 登记同一键。玩家已进入世界时，按下和松开分别向服务端传递 `true` 和 `false`。本地回调仍通过 `onStateChange` 注册。通过 `standalone` 创建的持有器由调用方驱动 `tick()`。
 
+独立轮盘用 `WheelDefinitions.register(new WheelDefinition(id, sourceIds, mode, showHud, openKey, useKey))` 在客户端注册。按键通过 Minecraft 控制设置重绑。可以传入已有的 `KeyMappingHolder`，也可以用 `KeyMappingHolder.standalone(mapping)` 包装自己通过 `RegisterKeyMappingsEvent` 注册的键。来源仍由公共端 `WheelSourceTypes.register` 注册，客户端用 `WheelMenuContent.register` 提供条目。使用 `WheelSourceTypes.register(source, false)` 可将来源仅放入显式引用它的轮盘。
+
+- `SELECTION` 点击选中条目，按该轮盘的使用键执行，可在轮盘关闭后使用已选条目。
+- `TRIGGER` 点击直接执行，`useKey` 可传 `null`。两种模式都沿用 Saturn 的长按或切换设置。
+- `showHud` 为真时会添加可单独移动和隐藏的 HUD 格。独立轮盘的选择在当前登录期间保留。默认轮盘的键位、HUD、选择同步、`openAt` 和原有来源注册方式沿用旧接口。
+
 ### 3.8 指令
 
 根节点 `/saturn`，服务端与客户端节点都挂在下面（Brigadier 同名合并）：

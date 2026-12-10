@@ -1,11 +1,13 @@
 package com.iafenvoy.saturn.screen.wheel;
 
+import com.iafenvoy.saturn.api.wheel.WheelDefinition;
 import com.iafenvoy.saturn.api.wheel.WheelMenuEntry;
+import com.iafenvoy.saturn.api.wheel.WheelMode;
 import com.iafenvoy.saturn.api.wheel.WheelSource;
 import com.iafenvoy.saturn.config.SaturnConfig;
 import com.iafenvoy.saturn.registry.SaturnKeyMappings;
 import com.iafenvoy.saturn.runtime.keybind.KeyMappingHolder;
-import com.iafenvoy.saturn.runtime.wheel.WheelSelection;
+import com.iafenvoy.saturn.runtime.wheel.WheelDefinitions;
 import com.iafenvoy.saturn.runtime.wheel.WheelSourceTypes;
 import com.iafenvoy.saturn.screen.wheel.content.WheelTrigger;
 import net.minecraft.client.Minecraft;
@@ -17,218 +19,219 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Predicate;
 
 @EventBusSubscriber(Dist.CLIENT)
 public final class WheelMenuController {
+    private static final Map<KeyMappingHolder, Boolean> DOWN = new HashMap<>();
     private static @Nullable Screen open;
-    private static boolean lastDown;
-    private static boolean lastUseDown;
-    private static boolean lastPreviousDown;
-    private static boolean lastNextDown;
-    // Last state of each slot key, indexed by cell. All twelve are unbound by default, so an unbound one never
-    // goes down.
-    private static final boolean[] slotDown = new boolean[SaturnKeyMappings.WHEEL_SLOTS.size()];
+    private static WheelDefinition active = WheelDefinitions.DEFAULT;
+    private static boolean openedByKey;
 
     private WheelMenuController() {
     }
 
-    static void usePointed(WheelSelection.Method method) {
-        if (open == null) return;
-        int number = WheelSelectionState.numberAt(pointedSector());
-        List<WheelPage> pages = WheelSelectionState.pages();
-        WheelMenuEntry entry = WheelMenuContent.entry(pages, number);
-        WheelSelection selection = entry == null ? null : new WheelSelection(WheelMenuContent.source(pages, number), number, entry, method);
-        if (selection != null) WheelTrigger.send(selection.entry(), selection.source());
+    static WheelSelectionState.State state() {
+        return WheelSelectionState.of(active);
     }
 
     static int pointedSector() {
-        return WheelGeometry.sectorAt(WheelGeometry.pointerAngle());
+        if (active == WheelDefinitions.DEFAULT || open == null)
+            return WheelGeometry.sectorAt(WheelGeometry.pointerAngle());
+        Minecraft minecraft = Minecraft.getInstance();
+        var window = minecraft.getWindow();
+        double x = minecraft.mouseHandler.xpos() * window.getGuiScaledWidth() / window.getScreenWidth();
+        double y = minecraft.mouseHandler.ypos() * window.getGuiScaledHeight() / window.getScreenHeight();
+        return pointedSector(x, y);
     }
 
-    // Something else took the screen down; the controller must not touch the new screen.
+    static int pointedSector(double x, double y) {
+        if (active == WheelDefinitions.DEFAULT)
+            return WheelGeometry.sectorAt(WheelGeometry.pointerAngle());
+        return open instanceof SectorHitTest screen ? screen.sectorAt(x, y) : WheelMenuContent.NONE;
+    }
+
+    interface SectorHitTest {
+        int sectorAt(double mouseX, double mouseY);
+    }
+
+    static Component useHint() {
+        KeyMappingHolder key = active.useKey();
+        return key == null ? Component.empty()
+                : Component.translatable("wheel.saturn.use_hint", key.get().getTranslatedKeyMessage());
+    }
+
+    static boolean armed(int sector) {
+        return active.mode() == WheelMode.SELECTION && state().effective() == state().numberAt(sector);
+    }
+
+    static boolean click(double x, double y) {
+        if (open == null) return false;
+        int sector = pointedSector(x, y);
+        if (sector == WheelMenuContent.NONE) return false;
+        WheelSelectionState.State state = state();
+        if (active == WheelDefinitions.DEFAULT || (state.selectSector(sector) && active.mode() == WheelMode.TRIGGER))
+            trigger(state, state.numberAt(sector));
+        return true;
+    }
+
     static void screenRemoved(Screen screen) {
         if (open == screen) open = null;
     }
 
-    // Opened by an item rather than by the wheel key: the page named is the one the item is about, and the wheel
-    // stays up the way the toggle mode leaves it, since no key is being held down. An item whose page holds
-    // nothing says so with its own line - the wheel key's complaint would be about the wrong thing.
+    /** Opens the default wheel at a legacy source page. */
     public static void openAt(WheelSource source, Component empty) {
-        Minecraft minecraft = Minecraft.getInstance();
-        if (minecraft.screen != null) return;
-        WheelSelectionState.refresh(minecraft.player);
-        if (!WheelMenuContent.hasAnyEntry(WheelSelectionState.pages(), source)) {
+        show(Minecraft.getInstance(), WheelDefinitions.DEFAULT, source, empty, false);
+    }
+
+    /** Opens a registered wheel independently of the opening key's hold state. */
+    public static void open(WheelDefinition wheel, Component empty) {
+        if (WheelDefinitions.byId(wheel.id()) != wheel)
+            throw new IllegalArgumentException("Unregistered wheel: " + wheel.id());
+        show(Minecraft.getInstance(), wheel, null, empty, false);
+    }
+
+    private static void show(Minecraft minecraft, WheelDefinition wheel, @Nullable WheelSource source,
+                                Component empty, boolean byKey) {
+        if (minecraft.screen != null || minecraft.player == null) return;
+        WheelSelectionState.State state = WheelSelectionState.of(wheel);
+        state.refresh(minecraft.player);
+        List<WheelPage> pages = state.pages();
+        if (!(source == null ? WheelMenuContent.hasAnyEntry(pages) : WheelMenuContent.hasAnyEntry(pages, source))) {
             notice(empty);
             return;
         }
-        WheelSelectionState.firstPageOf(source);
-        show(minecraft);
+        if (source != null) state.firstPageOf(source);
+        else if (wheel == WheelDefinitions.DEFAULT) state.firstPageOf(WheelSourceTypes.first());
+        if (wheel == WheelDefinitions.DEFAULT) state.selectDefault();
+        active = wheel;
+        openedByKey = byKey;
+        open = WheelScreens.radial();
+        minecraft.setScreen(open);
     }
 
-    private static void open(Minecraft minecraft) {
-        if (minecraft.screen != null) return;
-        // The pages are read before the page is chosen, so the page the wheel opens on is the first that has one.
-        WheelSelectionState.refresh(minecraft.player);
-        WheelSelectionState.firstPageOf(WheelSourceTypes.first());
-        show(minecraft);
-    }
-
-    private static void show(Minecraft minecraft) {
-        // A wheel with nothing anywhere is not opened - there would be nothing to point at - and says so instead.
-        // The test spans every page, because an empty first page must not hide the rest.
-        if (WheelMenuContent.hasAnyEntry(WheelSelectionState.pages())) {
-            // Never open with nothing armed: a player who has not chosen anything lands on the first cell that
-            // holds something, which is the cell the HUD grid then frames.
-            WheelSelectionState.selectDefault();
-            Screen screen = WheelScreens.radial();
-            open = screen;
-            minecraft.setScreen(screen);
-            return;
-        }
-        notice(Component.translatable("actionbar.saturn.wheel.empty"));
-    }
-
-    private static void close() {
-        if (open == null) return;
-        // Forgotten before the screen is taken down, so the removal callback is a no-op.
+    private static void close(Minecraft minecraft) {
+        Screen screen = open;
         open = null;
-        Minecraft.getInstance().setScreen(null);
+        if (screen != null && minecraft.screen == screen) minecraft.setScreen(null);
     }
 
     @SubscribeEvent
     public static void tick(ClientTickEvent.Post event) {
-        Minecraft minecraft = Minecraft.getInstance();
-        // Closed from the outside (escape, another screen): drop the reference without closing anything.
+        tick(Minecraft.getInstance(), KeyMappingHolder::isPhysicallyDown);
+    }
+
+    private static void tick(Minecraft minecraft, Predicate<KeyMappingHolder> isDown) {
         if (open != null && minecraft.screen != open) open = null;
-        // No world to show the wheel over - a disconnect while it was open.
-        if (open != null && minecraft.level == null) {
-            close();
+        List<WheelDefinition> wheels = WheelDefinitions.all();
+        Map<KeyMappingHolder, Boolean> previous = new HashMap<>(DOWN);
+        for (WheelDefinition wheel : wheels) {
+            sample(wheel.openKey(), isDown);
+            sample(wheel.useKey(), isDown);
+        }
+        sample(SaturnKeyMappings.WHEEL_PREVIOUS, isDown);
+        sample(SaturnKeyMappings.WHEEL_NEXT, isDown);
+        SaturnKeyMappings.WHEEL_SLOTS.forEach(key -> sample(key, isDown));
+
+        for (WheelDefinition wheel : wheels) {
+            if (wheel == WheelDefinitions.DEFAULT || wheel == active && open != null || wheel.showHud())
+                WheelSelectionState.of(wheel).refresh(minecraft.player);
+        }
+        if (minecraft.player == null || minecraft.level == null) {
+            close(minecraft);
             return;
         }
-        // Recorded before this tick's edges: letting go must keep whatever the pointer was last on.
-        if (open != null) WheelSelectionState.selectSector(pointedSector());
-        // Before this tick's edges act on it, and before the HUD cell draws it.
-        WheelSelectionState.refresh(minecraft.player);
+        if (minecraft.screen != null && open == null) return;
 
-        // The page first, so a tick that switches and spends does the whole thing on the page it switched to.
-        usePageKeys(minecraft);
+        WheelDefinition current = open == null ? WheelDefinitions.DEFAULT : active;
+        if (current == WheelDefinitions.DEFAULT && open != null)
+            state().selectSector(pointedSector());
 
-        // The use key next, so a tick that presses one key and releases the other spends what was aimed at.
-        boolean useDown = SaturnKeyMappings.WHEEL_USE.isPhysicallyDown();
-        if (useDown != lastUseDown) {
-            lastUseDown = useDown;
-            if (useDown) use(minecraft);
+        boolean back = pressed(previous, SaturnKeyMappings.WHEEL_PREVIOUS);
+        boolean forward = pressed(previous, SaturnKeyMappings.WHEEL_NEXT);
+        if (back != forward) stepPage(forward ? 1 : -1);
+
+        if (open == null) {
+            for (WheelDefinition wheel : wheels) {
+                if (!pressed(previous, wheel.useKey())) continue;
+                WheelSelectionState.State state = WheelSelectionState.of(wheel);
+                if (!wheel.showHud()) state.refresh(minecraft.player);
+                use(wheel, state, false);
+                break;
+            }
+        } else if (pressed(previous, current.useKey())) {
+            use(current, state(), true);
         }
-        // After it: a tick that presses both spends the cell that was armed, then the slot key's own one.
-        useSlotKeys(minecraft);
-        boolean down = SaturnKeyMappings.WHEEL.isPhysicallyDown();
-        if (down == lastDown) return;
-        lastDown = down;
-        if (down) {
-            if (open == null) open(minecraft);
-                // The second press in toggle mode takes the wheel down, as letting go does in hold mode.
-            else if (!hold()) close();
-        } else if (open != null && hold()) {
-            close();
+
+        if (current == WheelDefinitions.DEFAULT) {
+            for (int sector = 0; sector < SaturnKeyMappings.WHEEL_SLOTS.size(); sector++) {
+                if (!pressed(previous, SaturnKeyMappings.WHEEL_SLOTS.get(sector))) continue;
+                WheelSelectionState.State state = WheelSelectionState.of(current);
+                if (state.selectSector(sector)) trigger(state, state.numberAt(sector));
+            }
+        }
+
+        boolean hold = SaturnConfig.WHEEL_HOLD.get();
+        if (open != null) {
+            boolean down = DOWN.getOrDefault(active.openKey(), false);
+            if ((hold && openedByKey && !down) || (!hold && pressed(previous, active.openKey())))
+                close(minecraft);
+            return;
+        }
+        for (WheelDefinition wheel : wheels) {
+            if (pressed(previous, wheel.openKey())) {
+                show(minecraft, wheel, null, emptyMessage(wheel), true);
+                break;
+            }
         }
     }
 
-    // One page back, one page forward, wrapping at both ends. The page is only what the ring draws and what the
-    // slot keys address: the chosen cell is not moved by it, so switching cannot drop what the use key spends.
-    private static void usePageKeys(Minecraft minecraft) {
-        // Sampled even while another screen owns the keys, so a key held through a screen change cannot turn
-        // into a press the moment it closes; only acting is gated, exactly as for the slot keys below.
-        boolean live = minecraft.player != null && (minecraft.screen == null || open != null);
-        boolean previous = SaturnKeyMappings.WHEEL_PREVIOUS.isPhysicallyDown();
-        boolean next = SaturnKeyMappings.WHEEL_NEXT.isPhysicallyDown();
-        boolean back = previous && !lastPreviousDown;
-        boolean forward = next && !lastNextDown;
-        lastPreviousDown = previous;
-        lastNextDown = next;
-        // Both at once is a tie, and neither decides nothing; only one of them moves the page.
-        if (!live || back == forward) return;
-        stepPage(back ? -1 : 1);
+    private static void sample(@Nullable KeyMappingHolder key, Predicate<KeyMappingHolder> isDown) {
+        if (key != null) DOWN.put(key, isDown.test(key));
     }
 
-    // One place for a page turn: the two keys and the scroll wheel share it, so they cannot drift in what they
-    // announce. Asked from the screen as well, hence the fresh read of the client.
+    private static boolean pressed(Map<KeyMappingHolder, Boolean> previous, @Nullable KeyMappingHolder key) {
+        return key != null && DOWN.getOrDefault(key, false) && !previous.getOrDefault(key, false);
+    }
+
     static void stepPage(int step) {
-        Minecraft minecraft = Minecraft.getInstance();
-        WheelSelectionState.stepPage(step, SaturnConfig.WHEEL_WRAP_PAGES.get());
-        // Re-resolved right away: the HUD grid draws this tick, and the ring would otherwise show the old page.
-        WheelSelectionState.refresh(minecraft.player);
-        notice(Component.translatable("actionbar.saturn.wheel.page",
-                WheelSelectionState.page() + 1, WheelSelectionState.pages().size(),
-                WheelSelectionState.pageSource().displayName()));
+        WheelSelectionState.State state = WheelSelectionState.of(open == null ? WheelDefinitions.DEFAULT : active);
+        state.stepPage(step, SaturnConfig.WHEEL_WRAP_PAGES.get());
+        if (!state.pages().isEmpty()) notice(Component.translatable("actionbar.saturn.wheel.page",
+                state.page() + 1, state.pages().size(), state.pageSource().displayName()));
     }
 
-    // The wheel is the one screen where the player is already holding the mouse, so scrolling turns its pages.
     static boolean scrollTurnsPages() {
         return SaturnConfig.WHEEL_SCROLL_SWITCH.get();
     }
 
-    // Each slot key arms its own cell of the page that is up and spends it in the same breath, so one key does
-    // what "point at that cell, then press use" does - a keyboard hotbar over the wheel.
-    private static void useSlotKeys(Minecraft minecraft) {
-        List<KeyMappingHolder> slots = SaturnKeyMappings.WHEEL_SLOTS;
-        // Edges are sampled even while another screen owns the keys (only acting is gated), and raw polling is
-        // what keeps a slot key from double-firing on the false press grabMouse's setAll() invents.
-        boolean live = minecraft.player != null && (minecraft.screen == null || open != null);
-        for (int sector = 0; sector < slots.size(); sector++) {
-            boolean down = slots.get(sector).isPhysicallyDown();
-            boolean pressed = down && !slotDown[sector];
-            slotDown[sector] = down;
-            if (pressed && live) useSlotKey(minecraft, sector);
+    private static void use(WheelDefinition wheel, WheelSelectionState.State state, boolean onScreen) {
+        int number = state.effective();
+        if (onScreen && wheel.mode() == WheelMode.TRIGGER) {
+            int sector = pointedSector();
+            if (sector == WheelMenuContent.NONE) return;
+            number = state.numberAt(sector);
         }
+        if (!trigger(state, number) && !onScreen) notice(emptyMessage(wheel));
     }
 
-    // An empty cell is silent: a press is never sent for nothing.
-    private static void useSlotKey(Minecraft minecraft, int sector) {
-        int number = WheelSelectionState.numberAt(sector);
-        // Read before it is chosen, so the entry and the source that trigger is sent with are the same cell.
-        WheelMenuEntry entry = WheelSelectionState.entry(number);
-        if (entry == null) return;
-        WheelSource source = WheelMenuContent.source(WheelSelectionState.pages(), number);
-        WheelSelectionState.selectSector(sector);
-        WheelTrigger.send(entry, source);
+    private static boolean trigger(WheelSelectionState.State state, int number) {
+        WheelMenuEntry entry = WheelMenuContent.entry(state.pages(), number);
+        if (entry == null) return false;
+        WheelTrigger.send(entry, WheelMenuContent.source(state.pages(), number));
+        return true;
     }
 
-    // The use key went down: spend the pointed cell if the wheel is up, the remembered one if it is not.
-    private static void use(Minecraft minecraft) {
-        if (open != null) {
-            usePointed(WheelSelection.Method.KEY);
-            return;
-        }
-        // Another screen owns the key: typing a "v" in chat must not cast anything, nor complain about it.
-        if (minecraft.screen != null) return;
-        WheelSelection selection = remembered();
-        if (selection != null) {
-            WheelTrigger.send(selection.entry(), selection.source());
-            return;
-        }
-        // Only an empty wheel has no target: a choice whose cell no longer holds anything has already fallen back
-        // to the first cell that does, so "nothing has been chosen yet" is not a state the wheel can be in.
-        notice(Component.translatable("actionbar.saturn.wheel.empty"));
+    private static Component emptyMessage(WheelDefinition wheel) {
+        return Component.translatable(wheel == WheelDefinitions.DEFAULT
+                ? "actionbar.saturn.wheel.empty" : "actionbar.saturn.wheel.empty_registered");
     }
 
-    // Client-side on purpose: feedback about the local player's own HUD - the server never hears about a key that
-    // did nothing. A key pressed while another screen is open stays silent: that is typing, not a request.
     private static void notice(Component message) {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.player != null) minecraft.gui.setOverlayMessage(message, false);
-    }
-
-    // Read from what this tick resolved, so the use key and the HUD cell that announces it agree by
-    // construction - including the fallback for a chosen number that points past the pages that exist.
-    private static @Nullable WheelSelection remembered() {
-        WheelMenuEntry entry = WheelSelectionState.selected();
-        if (entry == null) return null;
-        return new WheelSelection(WheelSelectionState.selectedSource(), WheelSelectionState.effective(),
-                entry, WheelSelection.Method.KEY);
-    }
-
-    private static boolean hold() {
-        return SaturnConfig.WHEEL_HOLD.get();
     }
 }

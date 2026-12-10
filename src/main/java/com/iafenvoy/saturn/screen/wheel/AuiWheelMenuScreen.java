@@ -4,10 +4,12 @@ import com.iafenvoy.saturn.api.wheel.WheelMenuEntry;
 import com.iafenvoy.saturn.data.IconReference;
 import com.iafenvoy.saturn.registry.SaturnKeyMappings;
 import com.iafenvoy.saturn.render.IconRenderer;
-import com.iafenvoy.saturn.runtime.wheel.WheelSelection;
 import com.sighs.apricityui.element.Item;
 import com.sighs.apricityui.init.Document;
 import com.sighs.apricityui.init.Element;
+import com.sighs.apricityui.layout.Position;
+import com.sighs.apricityui.render.Base;
+import com.sighs.apricityui.render.Rect;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
@@ -19,7 +21,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.NoSuchElementException;
 
-final class AuiWheelMenuScreen extends WheelAuiScreen {
+final class AuiWheelMenuScreen extends WheelAuiScreen implements WheelMenuController.SectorHitTest {
     private static final int RING_BOX = 208;
     private static final int ARC_SEGMENTS = 5;
     private static final double SECTOR_GAP = 0.6;
@@ -85,25 +87,26 @@ final class AuiWheelMenuScreen extends WheelAuiScreen {
             super.render(graphics, mouseX, mouseY, partialTick);
             return;
         }
-        List<WheelPage> pages = WheelSelectionState.pages();
-        int pageIndex = WheelSelectionState.page();
-        int pointed = WheelMenuController.pointedSector();
+        WheelSelectionState.State state = WheelMenuController.state();
+        List<WheelPage> pages = state.pages();
+        int pageIndex = state.page();
         Player player = this.minecraft.player;
         List<@Nullable WheelMenuEntry> entries = WheelMenuContent.sectors(pages, pageIndex);
         int shown = pageIndex >= 0 && pageIndex < pages.size() ? pages.get(pageIndex).shown() : 0;
         double fit = Mth.clamp(WheelGeometry.ring(this.width, this.height, 1).scale(), 0.1, 1);
         style(this.ring, "transform", "scale(" + fit + ")");
+        int pointed = WheelMenuController.pointedSector(mouseX, mouseY);
         for (int i = 0; i < this.cells.size(); i++)
-            this.showSector(this.cells.get(i), entries.get(i), i < shown, pointed == i, player, partialTick);
+            this.showSector(this.cells.get(i), entries.get(i), i < shown, pointed == i || WheelMenuController.armed(i), player, partialTick);
 
-        WheelMenuEntry entry = entries.get(pointed);
+        WheelMenuEntry entry = pointed == WheelMenuContent.NONE ? null : entries.get(pointed);
         flag(this.centre, "empty", entry == null);
         if (entry != null) {
             long remaining = entry.cooldownTicks(player);
             text(this.title, IconRenderer.fit(this.font, entry.title().getString(), 110));
             text(this.note, IconRenderer.fit(this.font, (remaining > 0
                     ? Component.translatable("wheel.saturn.cooldown", WheelDuration.seconds(remaining))
-                    : Component.translatable("wheel.saturn.use_hint", SaturnKeyMappings.WHEEL_USE.get().getTranslatedKeyMessage()))
+                    : WheelMenuController.useHint())
                     .getString(), 110));
         }
         if (pageIndex != this.shownPage) {
@@ -113,7 +116,7 @@ final class AuiWheelMenuScreen extends WheelAuiScreen {
             this.shownPage = pageIndex;
         }
         String hint = Component.translatable("wheel.saturn.page_hint", pageIndex + 1, pages.size(),
-                WheelSelectionState.pageSource().displayName(), SaturnKeyMappings.WHEEL_PREVIOUS.get().getTranslatedKeyMessage(),
+                state.pageSource().displayName(), SaturnKeyMappings.WHEEL_PREVIOUS.get().getTranslatedKeyMessage(),
                 SaturnKeyMappings.WHEEL_NEXT.get().getTranslatedKeyMessage()).getString();
         text(this.page, IconRenderer.fit(this.font, hint, this.width - 24));
         super.render(graphics, mouseX, mouseY, partialTick);
@@ -152,8 +155,20 @@ final class AuiWheelMenuScreen extends WheelAuiScreen {
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (button != 0 || !this.pageReady()) return false;
-        WheelMenuController.usePointed(WheelSelection.Method.CLICK);
-        return true;
+        return WheelMenuController.click(mouseX, mouseY);
+    }
+
+    @Override
+    public int sectorAt(double mouseX, double mouseY) {
+        Document document = this.getLinkedDocument();
+        if (document == null || !this.pageReady()) return WheelMenuContent.NONE;
+        Rect bounds = Rect.of(this.sectors);
+        if (!bounds.isDisplayed()) return WheelMenuContent.NONE;
+        Position mouse = document.screenToDocumentPosition(new Position(mouseX, mouseY));
+        double[] local = Base.toLocalPoint(this.sectors, mouse.x, mouse.y);
+        double x = local[0] - bounds.position.x - bounds.box.getMarginLeft();
+        double y = local[1] - bounds.position.y - bounds.box.getMarginTop();
+        return GEOMETRY.sectorAt(x, y);
     }
 
     @Override

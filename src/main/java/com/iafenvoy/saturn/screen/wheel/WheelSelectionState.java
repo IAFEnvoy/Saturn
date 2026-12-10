@@ -1,8 +1,11 @@
 package com.iafenvoy.saturn.screen.wheel;
 
+import com.iafenvoy.saturn.api.wheel.WheelDefinition;
 import com.iafenvoy.saturn.api.wheel.WheelMenuEntry;
 import com.iafenvoy.saturn.api.wheel.WheelSource;
+import com.iafenvoy.saturn.runtime.wheel.WheelDefinitions;
 import com.iafenvoy.saturn.runtime.wheel.WheelSourceTypes;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.api.distmarker.Dist;
@@ -11,124 +14,139 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
+/** The original static API continues to expose the default wheel and its server-synced selection. */
 @EventBusSubscriber(Dist.CLIENT)
 public final class WheelSelectionState {
-    // Nothing chosen in this session yet, which is also what "the use key has no target" means.
-    private static final int NONE = WheelMenuContent.NONE;
-    private static int page;
-    private static int number = NONE;
-    private static List<WheelPage> pages = List.of();
-    // The cell number stands for right now, resolved by refresh(); never the same value as number.
-    private static int effective = NONE;
+    private static final Map<ResourceLocation, State> WHEELS = new HashMap<>();
 
     private WheelSelectionState() {
     }
 
-    // The chosen cell as stored, or -1 when nothing has been chosen yet. This is the value that travels and the
-    // value that is remembered; it is not necessarily a cell that holds anything.
-    public static int number() {
-        return number;
+    static State of(WheelDefinition wheel) {
+        return WHEELS.computeIfAbsent(wheel.id(), id -> new State(wheel));
     }
 
-    public static int effective() {
-        return effective;
+    private static State legacy() {
+        return of(WheelDefinitions.DEFAULT);
     }
 
-    public static int page() {
-        return page;
-    }
-
-    public static List<WheelPage> pages() {
-        return pages;
-    }
-
-    public static WheelSource pageSource() {
-        return page < pages.size() ? pages.get(page).source() : WheelSourceTypes.first();
-    }
-
-    public static WheelSource selectedSource() {
-        return WheelMenuContent.source(pages, effective);
-    }
-
-    public static @Nullable WheelMenuEntry selected() {
-        return WheelMenuContent.entry(pages, effective);
-    }
-
-    public static @Nullable WheelMenuEntry entry(int number) {
-        return WheelMenuContent.entry(pages, number);
-    }
-
-    public static int numberAt(int sector) {
-        return page * WheelMenuContent.SECTORS + sector;
-    }
-
-    // Called once per client tick, before anything draws or acts on the pages. A page can go away under the
-    // player's feet (the item it read was put away), so only the view is clamped - the chosen number is kept.
-    public static void refresh(@Nullable Player player) {
-        pages = WheelMenuContent.pages(player);
-        page = Mth.clamp(page, 0, Math.max(0, pages.size() - 1));
-        effective = WheelMenuContent.effective(pages, number);
-    }
-
-    // A number out of range is kept as it is: the pages it was counted on may come back, and until then
-    // effective() answers with the last cell that does hold something.
-    public static void select(int number) {
-        WheelSelectionState.number = number;
-        effective = WheelMenuContent.effective(pages, number);
-    }
-
-    // A cell the page does not have is not a cell at all, and an existing cell that holds nothing is not a choice
-    // either: aiming at either leaves the choice where it was, so one is always armed. Whether the *pointer* has a
-    // target is another question, and the screen asks it of the cell the pointer is on.
-    public static void selectSector(int sector) {
-        if (sector < 0 || sector >= WheelGeometry.SECTORS)
-            throw new IllegalArgumentException("Sector out of range: " + sector);
-        int number = numberAt(sector);
-        if (entry(number) == null) return;
-        select(number);
-    }
-
-    // A session that has never chosen anything opens on the first cell that holds something, so the wheel is never
-    // up with nothing armed. A wheel that holds nothing at all has nothing to offer and stays unarmed.
-    public static void selectDefault() {
-        if (number >= 0) return;
-        int first = WheelMenuContent.firstHeld(pages);
-        if (first >= 0) select(first);
-    }
-
-    // One page turn, wrapping or parking at either end as the caller asks; the chosen number is never touched, so
-    // a page that comes back finds the same choice.
-    public static void stepPage(int delta, boolean wrap) {
-        if (pages.isEmpty()) return;
-        int next = page + delta;
-        page = wrap ? Math.floorMod(next, pages.size()) : Mth.clamp(next, 0, pages.size() - 1);
-    }
-
-    // Opening at a named page: the wheel key opens on the player's own page, while an item opens on the page it is
-    // about. A source with no page up (nothing to read it from) leaves the first page, which the empty check
-    // reports.
-    public static void firstPageOf(WheelSource source) {
-        for (int index = 0; index < pages.size(); index++)
-            if (pages.get(index).source().is(source)) {
-                page = index;
-                return;
-            }
-        page = 0;
-    }
-
-    // Only the number: where the wheel opens is the player's, and the HUD grid marks the choice on whichever
-    // page holds it.
-    public static void restore(int number) {
-        WheelSelectionState.number = number;
-    }
+    public static int number() { return legacy().number; }
+    public static int effective() { return legacy().effective; }
+    public static int page() { return legacy().page; }
+    public static List<WheelPage> pages() { return legacy().pages; }
+    public static WheelSource pageSource() { return legacy().pageSource(); }
+    public static WheelSource selectedSource() { return WheelMenuContent.source(pages(), effective()); }
+    public static @Nullable WheelMenuEntry selected() { return entry(effective()); }
+    public static @Nullable WheelMenuEntry entry(int number) { return WheelMenuContent.entry(pages(), number); }
+    public static int numberAt(int sector) { return legacy().numberAt(sector); }
+    public static void refresh(@Nullable Player player) { legacy().refresh(player); }
+    public static void select(int number) { legacy().select(number); }
+    public static void selectSector(int sector) { legacy().selectSector(sector); }
+    public static void selectDefault() { legacy().selectDefault(); }
+    public static void stepPage(int delta, boolean wrap) { legacy().stepPage(delta, wrap); }
+    public static void firstPageOf(WheelSource source) { legacy().firstPageOf(source); }
+    public static void restore(int number) { legacy().number = number; }
 
     @SubscribeEvent
     public static void onLoggingIn(ClientPlayerNetworkEvent.LoggingIn event) {
-        page = 0;
-        number = NONE;
-        pages = List.of();
-        effective = NONE;
+        WHEELS.clear();
+    }
+
+    static final class State {
+        private final WheelDefinition wheel;
+        private int page;
+        private int number = WheelMenuContent.NONE;
+        private int effective = WheelMenuContent.NONE;
+        private List<WheelPage> pages = List.of();
+        private @Nullable Selection selection;
+
+        private State(WheelDefinition wheel) {
+            this.wheel = wheel;
+        }
+
+        int page() { return this.page; }
+        int effective() { return this.effective; }
+        List<WheelPage> pages() { return this.pages; }
+
+        WheelSource pageSource() {
+            return this.page < this.pages.size() ? this.pages.get(this.page).source() : WheelSourceTypes.first();
+        }
+
+        int numberAt(int sector) {
+            return this.page * WheelMenuContent.SECTORS + sector;
+        }
+
+        void refresh(@Nullable Player player) {
+            this.pages = WheelMenuContent.pages(player, this.wheel);
+            this.page = Mth.clamp(this.page, 0, Math.max(0, this.pages.size() - 1));
+            this.resolve();
+        }
+
+        void select(int number) {
+            this.number = number;
+            if (this.wheel != WheelDefinitions.DEFAULT) {
+                WheelMenuEntry entry = WheelMenuContent.entry(this.pages, number);
+                this.selection = entry == null ? null : new Selection(WheelMenuContent.source(this.pages, number).id(),
+                        entry.kind().id(), entry.id());
+            }
+            this.resolve();
+        }
+
+        private void resolve() {
+            if (this.wheel == WheelDefinitions.DEFAULT) {
+                this.effective = WheelMenuContent.effective(this.pages, this.number);
+                return;
+            }
+            this.effective = WheelMenuContent.NONE;
+            if (this.selection == null) return;
+            for (int index = 0; index < this.pages.size(); index++) {
+                WheelPage current = this.pages.get(index);
+                if (!current.source().id().equals(this.selection.source())) continue;
+                for (int sector = 0; sector < current.shown(); sector++) {
+                    WheelMenuEntry entry = current.sectors().get(sector);
+                    if (entry == null || !entry.kind().id().equals(this.selection.kind())
+                            || !entry.id().equals(this.selection.entry())) continue;
+                    this.effective = index * WheelMenuContent.SECTORS + sector;
+                    return;
+                }
+            }
+        }
+
+        boolean selectSector(int sector) {
+            if (sector < 0 || sector >= WheelGeometry.SECTORS)
+                throw new IllegalArgumentException("Sector out of range: " + sector);
+            int number = this.numberAt(sector);
+            if (WheelMenuContent.entry(this.pages, number) == null) return false;
+            this.select(number);
+            return true;
+        }
+
+        void selectDefault() {
+            if (this.number >= 0) return;
+            int first = WheelMenuContent.firstHeld(this.pages);
+            if (first >= 0) this.select(first);
+        }
+
+        void stepPage(int delta, boolean wrap) {
+            if (this.pages.isEmpty()) return;
+            int next = this.page + delta;
+            this.page = wrap ? Math.floorMod(next, this.pages.size()) : Mth.clamp(next, 0, this.pages.size() - 1);
+        }
+
+        void firstPageOf(WheelSource source) {
+            for (int index = 0; index < this.pages.size(); index++) {
+                if (!this.pages.get(index).source().is(source)) continue;
+                this.page = index;
+                return;
+            }
+            this.page = 0;
+        }
+    }
+
+    private record Selection(ResourceLocation source, ResourceLocation kind, ResourceLocation entry) {
     }
 }

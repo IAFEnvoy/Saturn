@@ -3,7 +3,9 @@ package com.iafenvoy.saturn.screen.wheel;
 import com.iafenvoy.saturn.api.wheel.WheelMenuEntry;
 import com.iafenvoy.saturn.api.wheel.WheelMenuProvider;
 import com.iafenvoy.saturn.api.wheel.WheelSource;
+import com.iafenvoy.saturn.api.wheel.WheelDefinition;
 import com.iafenvoy.saturn.runtime.wheel.WheelLayout;
+import com.iafenvoy.saturn.runtime.wheel.WheelDefinitions;
 import com.iafenvoy.saturn.runtime.wheel.WheelSourceTypes;
 import com.iafenvoy.saturn.screen.wheel.content.WheelContent;
 import net.minecraft.resources.ResourceLocation;
@@ -30,8 +32,15 @@ public final class WheelMenuContent {
     // null is a value here - it is how an empty cell is spelled - so the lists are wrapped with
     // Collections.unmodifiableList: List.copyOf would reject them.
     public static List<WheelPage> pages(@Nullable Player player) {
+        return pages(player, WheelDefinitions.DEFAULT);
+    }
+
+    /** Resolves only the pages offered by a wheel definition. */
+    public static List<WheelPage> pages(@Nullable Player player, WheelDefinition definition) {
         List<WheelPage> pages = new ArrayList<>();
-        for (WheelSource source : WheelSourceTypes.pages()) {
+        List<WheelSource> sources = definition == WheelDefinitions.DEFAULT ? WheelSourceTypes.defaultPages()
+                : definition.sources().stream().distinct().map(WheelSourceTypes::byId).flatMap(Optional::stream).toList();
+        for (WheelSource source : sources) {
             List<WheelMenuEntry> entries = PROVIDERS.getOrDefault(source.id(), NOTHING).entries(player, source);
             int count = Math.max(source.configured() ? 1 : 0, (entries.size() + SECTORS - 1) / SECTORS);
             for (int page = 0; page < count; page++) {

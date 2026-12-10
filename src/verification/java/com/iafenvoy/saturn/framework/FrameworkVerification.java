@@ -14,6 +14,7 @@ import com.iafenvoy.saturn.registry.SaturnRegistries;
 import com.iafenvoy.saturn.runtime.resulting.Result;
 import com.iafenvoy.saturn.runtime.resulting.failures.CostFailure;
 import com.iafenvoy.saturn.screen.wheel.WheelConfigurationLayout;
+import com.iafenvoy.saturn.screen.wheel.WheelGeometry;
 import com.iafenvoy.saturn.data.Weighted;
 import com.iafenvoy.saturn.util.formula.FormulaContext;
 import com.iafenvoy.saturn.util.formula.number.Constant;
@@ -48,6 +49,7 @@ public final class FrameworkVerification {
         equipmentConditionCodecs();
         hooks();
         wheelLayout();
+        wheelRingHitTest();
         settlements();
         weightedEntries();
         System.out.println("Framework verification: " + checks + " checks passed");
@@ -96,6 +98,17 @@ public final class FrameworkVerification {
             check(layout.optionAt(layout.left() + 23, layout.top() + 1, 0, 200) == -1, "wheel cell gap not clickable");
             check(layout.optionAt(layout.x(199) + 1, layout.top() + 199 / layout.columns() * 24 - scroll + 1, scroll, 200) == 199,
                     "wheel last row reachable");
+        }
+    }
+
+    private static void wheelRingHitTest() {
+        var ring = WheelGeometry.ring(200, 150, 0.5);
+        check(ring.sectorAt(ring.centreX(), ring.centreY()) < 0, "ring hole has no sector");
+        check(ring.sectorAt(ring.centreX() + ring.outerRadius() + 1, ring.centreY()) < 0, "outside the ring has no sector");
+        for (int sector = 0; sector < WheelGeometry.SECTORS; sector++) {
+            double angle = WheelGeometry.sectorCentre(sector);
+            check(ring.sectorAt(ring.x(angle, ring.iconRadius()), ring.y(angle, ring.iconRadius())) == sector,
+                    "scaled ring hit matches sector " + sector);
         }
     }
 

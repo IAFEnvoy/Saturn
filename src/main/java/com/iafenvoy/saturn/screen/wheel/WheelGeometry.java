@@ -60,6 +60,14 @@ public final class WheelGeometry {
 
     // scale rides along because the constants above are full-size numbers.
     public record Ring(int centreX, int centreY, double innerRadius, double outerRadius, double scale) {
+        public int sectorAt(double x, double y) {
+            double dx = x - this.centreX;
+            double dy = y - this.centreY;
+            double radius = Math.hypot(dx, dy);
+            if (radius < this.innerRadius || radius > this.outerRadius) return WheelMenuContent.NONE;
+            return WheelGeometry.sectorAt(Math.toDegrees(Math.atan2(dy, dx)));
+        }
+
         public double x(double angleDegrees, double radius) {
             return this.centreX + radius * Math.cos(Math.toRadians(angleDegrees));
         }

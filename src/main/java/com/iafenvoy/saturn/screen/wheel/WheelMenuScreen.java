@@ -3,7 +3,6 @@ package com.iafenvoy.saturn.screen.wheel;
 import com.iafenvoy.saturn.api.wheel.WheelMenuEntry;
 import com.iafenvoy.saturn.registry.SaturnKeyMappings;
 import com.iafenvoy.saturn.render.IconRenderer;
-import com.iafenvoy.saturn.runtime.wheel.WheelSelection;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -13,7 +12,7 @@ import org.jetbrains.annotations.NotNull;
 import java.util.ArrayList;
 import java.util.List;
 
-public final class WheelMenuScreen extends Screen {
+public final class WheelMenuScreen extends Screen implements WheelMenuController.SectorHitTest {
     private record Span(int x, int y, int width, int sector) {
     }
 
@@ -50,15 +49,22 @@ public final class WheelMenuScreen extends Screen {
         return WheelMenuController.pointedSector();
     }
 
+    @Override
+    public int sectorAt(double mouseX, double mouseY) {
+        return this.ring.sectorAt(mouseX, mouseY);
+    }
+
     // The wheel floats over the game: neither the blurred menu background nor the translucent gradient belongs here.
     @Override
     public void render(@NotNull GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        int pointed = this.pointedSector();
-        List<WheelMenuEntry> entries = WheelMenuContent.sectors(WheelSelectionState.pages(), WheelSelectionState.page());
-        int shown = WheelSelectionState.pages().isEmpty() ? 0 : WheelSelectionState.pages().get(WheelSelectionState.page()).shown();
+        int pointed = WheelMenuController.pointedSector(mouseX, mouseY);
+        WheelSelectionState.State state = WheelMenuController.state();
+        List<WheelMenuEntry> entries = WheelMenuContent.sectors(state.pages(), state.page());
+        int shown = state.pages().isEmpty() ? 0 : state.pages().get(state.page()).shown();
         for (Span span : this.spans) {
             if (span.sector >= shown) continue;
-            int color = entries.get(span.sector) == null ? 0x90202530 : span.sector == pointed ? 0xE05C5032 : 0xC028303E;
+            boolean highlighted = span.sector == pointed || WheelMenuController.armed(span.sector);
+            int color = entries.get(span.sector) == null ? 0x90202530 : highlighted ? 0xE05C5032 : 0xC028303E;
             graphics.fill(this.ring.centreX() + span.x, this.ring.centreY() + span.y,
                     this.ring.centreX() + span.x + span.width, this.ring.centreY() + span.y + 1, color);
         }
@@ -76,16 +82,16 @@ public final class WheelMenuScreen extends Screen {
                 graphics.fill(x + 3, y + 3 + Mth.floor(16 * (1 - fraction)), x + 19, y + 19, 0x80FFFFFF);
             } else if (!entry.usable(this.minecraft.player)) graphics.fill(x + 2, y + 2, x + 20, y + 20, 0x903A2A20);
         }
-        WheelMenuEntry entry = entries.get(pointed);
+        WheelMenuEntry entry = pointed == WheelMenuContent.NONE ? null : entries.get(pointed);
         if (entry != null) {
             IconRenderer.renderName(graphics, this.font, entry.title(), this.width / 2, this.height / 2 - 7, (int) (this.ring.innerRadius() * 1.8));
             List<Component> lines = entry.tooltip(this.minecraft.player);
             if (!lines.isEmpty()) graphics.renderComponentTooltip(this.font, lines, mouseX, mouseY);
         }
-        Component use = Component.translatable("wheel.saturn.use_hint", SaturnKeyMappings.WHEEL_USE.get().getTranslatedKeyMessage());
+        Component use = WheelMenuController.useHint();
         IconRenderer.renderName(graphics, this.font, use, this.width / 2, this.height / 2 + 9, (int) (this.ring.innerRadius() * 1.8));
-        Component page = Component.translatable("wheel.saturn.page_hint", WheelSelectionState.page() + 1,
-                WheelSelectionState.pages().size(), WheelSelectionState.pageSource().displayName(),
+        Component page = Component.translatable("wheel.saturn.page_hint", state.page() + 1,
+                state.pages().size(), state.pageSource().displayName(),
                 SaturnKeyMappings.WHEEL_PREVIOUS.get().getTranslatedKeyMessage(), SaturnKeyMappings.WHEEL_NEXT.get().getTranslatedKeyMessage());
         IconRenderer.renderName(graphics, this.font, page, this.width / 2,
                 this.height / 2 + (int) this.ring.outerRadius() + 12, this.width - 12);
@@ -94,8 +100,7 @@ public final class WheelMenuScreen extends Screen {
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (button != 0) return false;
-        WheelMenuController.usePointed(WheelSelection.Method.CLICK);
-        return true;
+        return WheelMenuController.click(mouseX, mouseY);
     }
 
     @Override
