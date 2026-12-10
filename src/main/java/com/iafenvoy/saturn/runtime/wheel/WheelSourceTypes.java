@@ -20,6 +20,7 @@ public final class WheelSourceTypes {
     public static final WheelSource EQUIPPED = new BuiltinSource("equipped", null, false);
     public static final List<WheelSource> BUILT_IN = List.of(CONFIGURED, MAIN_HAND, OFF_HAND, EQUIPPED);
     private static final Map<Identifier, WheelSource> REGISTERED = new LinkedHashMap<>();
+    private static final Set<Identifier> DEDICATED = new HashSet<>();
 
     static {
         BUILT_IN.forEach(WheelSourceTypes::register);
@@ -29,7 +30,16 @@ public final class WheelSourceTypes {
     }
 
     public static synchronized void register(WheelSource source) {
-        REGISTERED.putIfAbsent(source.id(), source);
+        register(source, true);
+    }
+
+    /** Registers a source for packet dispatch and optionally includes it in the default wheel. */
+    public static synchronized void register(WheelSource source, boolean showInDefault) {
+        if (REGISTERED.putIfAbsent(source.id(), source) == null && !showInDefault) DEDICATED.add(source.id());
+    }
+
+    public static synchronized List<WheelSource> defaultPages() {
+        return REGISTERED.values().stream().filter(source -> !DEDICATED.contains(source.id())).toList();
     }
 
     public static synchronized Optional<WheelSource> byId(Identifier id) {

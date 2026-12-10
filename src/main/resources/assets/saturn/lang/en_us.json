@@ -156,6 +156,7 @@
   "info.saturn.field.value": "Value",
   "actionbar.saturn.wheel.cast_failed": "Cast failed: %s",
   "actionbar.saturn.wheel.empty": "No available wheel entries; configure them with /wheel",
+  "actionbar.saturn.wheel.empty_registered": "No available entries on this wheel",
   "actionbar.saturn.wheel.page": "Wheel %s/%s: %s",
   "actionbar.saturn.wheel.stale_entry": "That entry is no longer on the wheel",
   "actionbar.saturn.wheel.use_failed": "Use failed: %s",

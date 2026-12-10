@@ -2,7 +2,9 @@ package com.iafenvoy.saturn.screen.wheel;
 
 import com.iafenvoy.saturn.Saturn;
 import com.iafenvoy.saturn.api.wheel.WheelMenuEntry;
+import com.iafenvoy.saturn.api.wheel.WheelDefinition;
 import com.iafenvoy.saturn.render.IconRenderer;
+import com.iafenvoy.saturn.runtime.wheel.WheelDefinitions;
 import com.iafenvoy.saturn.screen.hud.AbstractHudEntry;
 import com.iafenvoy.saturn.screen.hud.HudAnchor;
 import com.iafenvoy.saturn.screen.hud.HudManager;
@@ -20,7 +22,6 @@ import org.jspecify.annotations.Nullable;
 import java.util.List;
 
 public final class WheelSelectionEntry extends AbstractHudEntry {
-    private static final String LAYOUT_KEY = "wheel.selection";
     // The cell is the size a sector of the wheel draws an entry at, so the two read as the same thing.
     private static final int CELL = 22;
     // The icon box inside a cell: what the cooldown sheet covers, the way vanilla covers an item's own 16x16.
@@ -40,23 +41,35 @@ public final class WheelSelectionEntry extends AbstractHudEntry {
     // Vanilla's item cooldown sheet: white at 50% alpha, the same constant GuiGraphicsExtractor passes.
     private static final int COOLDOWN_SHEET = Integer.MAX_VALUE;
 
-    private WheelSelectionEntry() {
-        super(LAYOUT_KEY, 0, 0);
+    private final WheelDefinition definition;
+
+    private WheelSelectionEntry(WheelDefinition definition) {
+        super(definition == WheelDefinitions.DEFAULT
+                        ? "wheel.selection" : "wheel.selection." + definition.id(),
+                0, 0);
+        this.definition = definition;
     }
 
     // Called from client setup so the layout editor can show it from the main menu, not only in a world.
     public static void register() {
-        HudManager.register(new WheelSelectionEntry());
+        register(WheelDefinitions.DEFAULT);
+    }
+
+    public static void register(WheelDefinition definition) {
+        if (definition.showHud()) HudManager.register(new WheelSelectionEntry(definition));
     }
 
     @Override
     public String displayName() {
-        return Component.translatable("hud.saturn.wheel_selection").getString();
+        if (this.definition == WheelDefinitions.DEFAULT)
+            return Component.translatable("hud.saturn.wheel_selection").getString();
+        return Component.translatable(this.definition.openKey().get().getName()).getString();
     }
 
-    private static int rows() {
+    private static int rows(WheelDefinition wheel) {
         boolean configured = !WheelContent.layoutFor(Minecraft.getInstance().player).isEmpty();
-        int cells = WheelSelectionState.pages().stream().mapToInt(page -> page.hudShown(configured)).sum();
+        int cells = WheelSelectionState.of(wheel).pages().stream()
+                .mapToInt(page -> page.hudShown(configured)).sum();
         return Math.max(MIN_ROWS, (cells + COLUMNS - 1) / COLUMNS);
     }
 
@@ -67,23 +80,29 @@ public final class WheelSelectionEntry extends AbstractHudEntry {
 
     @Override
     public int layoutHeight() {
-        return rows() * STEP - GAP;
+        return rows(this.definition) * STEP - GAP;
     }
 
     @Override
     public HudAnchor defaultAnchor() {
-        return HudAnchor.LEFT_CENTER;
+        return this.definition == WheelDefinitions.DEFAULT ? HudAnchor.LEFT_CENTER : HudAnchor.RIGHT_TOP;
     }
 
     @Override
     public int defaultOffsetX() {
-        return EDGE_MARGIN;
+        return this.definition == WheelDefinitions.DEFAULT ? EDGE_MARGIN : -EDGE_MARGIN;
     }
 
     @Override
     public int defaultOffsetY() {
-        // The middle of the left edge, so the block stays centred as it grows downward.
-        return 0;
+        if (this.definition == WheelDefinitions.DEFAULT) return 0;
+        int offset = EDGE_MARGIN;
+        for (WheelDefinition wheel : WheelDefinitions.all()) {
+            if (wheel == this.definition) break;
+            if (wheel == WheelDefinitions.DEFAULT || !wheel.showHud()) continue;
+            offset += rows(wheel) * STEP;
+        }
+        return offset;
     }
 
     @Override
@@ -98,10 +117,12 @@ public final class WheelSelectionEntry extends AbstractHudEntry {
     public void render(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
         Minecraft minecraft = Minecraft.getInstance();
         Player player = minecraft.player;
+        if (player == null) return;
         boolean configured = !WheelContent.layoutFor(player).isEmpty();
         // Both read once: the pages were resolved once this tick, and drawing must not resolve them again.
-        List<WheelPage> pages = WheelSelectionState.pages();
-        int armed = WheelSelectionState.effective();
+        WheelSelectionState.State state = WheelSelectionState.of(this.definition);
+        List<WheelPage> pages = state.pages();
+        int armed = this.definition.useKey() == null ? WheelMenuContent.NONE : state.effective();
         int x = this.x();
         int y = this.y();
         int index = 0;
