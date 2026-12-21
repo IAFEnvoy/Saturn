@@ -1,16 +1,19 @@
 package com.iafenvoy.saturn.gametest;
 
+import com.google.common.collect.LinkedHashMultimap;
 import com.google.gson.JsonElement;
-import com.iafenvoy.saturn.Saturn;
+import com.google.gson.JsonParser;
 import com.iafenvoy.saturn.api.AbilityHooks;
 import com.iafenvoy.saturn.api.ItemUseCycle;
 import com.iafenvoy.saturn.attachment.AbilityAttachment;
 import com.iafenvoy.saturn.attachment.ResourceHolderAttachment;
 import com.iafenvoy.saturn.data.ability.Ability;
-import com.iafenvoy.saturn.data.ability.TargetSelector;
+import com.iafenvoy.saturn.data.ability.EntityAbilityGrant;
 import com.iafenvoy.saturn.data.ability.target.SelfTargetSelector;
+import com.iafenvoy.saturn.data.ability.TargetSelector;
 import com.iafenvoy.saturn.data.ability.type.ActiveAbilityType;
 import com.iafenvoy.saturn.data.ability.type.ChannelledAbilityType;
+import com.iafenvoy.saturn.data.ability.type.EmptyAbilityType;
 import com.iafenvoy.saturn.data.ability.type.TargetedAbilityType;
 import com.iafenvoy.saturn.data.action.BiEntityAction;
 import com.iafenvoy.saturn.data.action.EntityAction;
@@ -20,56 +23,72 @@ import com.iafenvoy.saturn.data.condition.BiEntityCondition;
 import com.iafenvoy.saturn.data.context.action.BiEntityActionContext;
 import com.iafenvoy.saturn.data.context.action.EntityActionContext;
 import com.iafenvoy.saturn.data.context.condition.BiEntityConditionContext;
-import com.iafenvoy.saturn.data.cost.CostPayment;
 import com.iafenvoy.saturn.data.cost.builtin.ItemCost;
 import com.iafenvoy.saturn.data.cost.builtin.ResourceCost;
 import com.iafenvoy.saturn.data.cost.context.CostContext;
+import com.iafenvoy.saturn.data.cost.CostPayment;
+import com.iafenvoy.saturn.data.milestone.Milestone;
+import com.iafenvoy.saturn.data.milestone.MilestoneProgress;
 import com.iafenvoy.saturn.data.resource.Resource;
 import com.iafenvoy.saturn.data.storage.runtime.CastDeadline;
+import com.iafenvoy.saturn.data.timeline.builtin.IdleEntry;
 import com.iafenvoy.saturn.data.timeline.TimelineContext;
 import com.iafenvoy.saturn.data.timeline.TimelineEntry;
 import com.iafenvoy.saturn.data.timeline.TimelineRunner;
-import com.iafenvoy.saturn.data.timeline.builtin.IdleEntry;
-import com.iafenvoy.saturn.data.trigger.TriggerContext;
 import com.iafenvoy.saturn.data.trigger.builtin.BuiltinTrigger;
+import com.iafenvoy.saturn.data.trigger.TriggerContext;
+import com.iafenvoy.saturn.data.trigger.TriggerSignal;
+import com.iafenvoy.saturn.event.CollectAbilityGrantsEvent;
 import com.iafenvoy.saturn.registry.SaturnAttachments;
+import com.iafenvoy.saturn.registry.SaturnResourceKeys;
 import com.iafenvoy.saturn.runtime.ability.*;
 import com.iafenvoy.saturn.runtime.hold.ItemUseCycles;
+import com.iafenvoy.saturn.runtime.milestone.MilestoneService;
 import com.iafenvoy.saturn.runtime.resource.ResourceService;
 import com.iafenvoy.saturn.runtime.resource.ResourceTransactions;
-import com.iafenvoy.saturn.runtime.resulting.Result;
 import com.iafenvoy.saturn.runtime.resulting.failures.AbilityFailure;
 import com.iafenvoy.saturn.runtime.resulting.failures.CostFailure;
+import com.iafenvoy.saturn.runtime.resulting.Result;
+import com.iafenvoy.saturn.runtime.task.TaskExecution;
+import com.iafenvoy.saturn.runtime.task.TaskScheduler;
 import com.iafenvoy.saturn.runtime.trigger.TriggerDispatcher;
 import com.iafenvoy.saturn.runtime.trigger.TriggerLifecycleEvents;
 import com.iafenvoy.saturn.runtime.trigger.TriggerSubscription;
+import com.iafenvoy.saturn.Saturn;
 import com.iafenvoy.saturn.util.formula.FormulaContext;
 import com.iafenvoy.saturn.util.formula.number.Constant;
 import com.iafenvoy.saturn.util.matcher.builtin.ItemEntry;
+import com.mojang.datafixers.util.Either;
 import com.mojang.serialization.JsonOps;
+import com.mojang.serialization.Lifecycle;
 import com.mojang.serialization.MapCodec;
+import java.util.concurrent.atomic.AtomicReference;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
+import net.minecraft.core.MappedRegistry;
+import net.minecraft.core.RegistrationInfo;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.entity.animal.Pig;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.animal.Pig;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.SimpleContainer;
 import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingEquipmentChangeEvent;
+import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.GameTestHooks;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -77,12 +96,13 @@ import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import org.jetbrains.annotations.NotNull;
 
+import java.util.ArrayList;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.UUID;
-import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Stream;
+import java.util.UUID;
 
 @GameTestHolder("saturn")
 @PrefixGameTestTemplate(false)
@@ -516,5 +536,132 @@ public final class RuntimeTests {
 
     private static ResourceLocation id(String path) {
         return ResourceLocation.fromNamespaceAndPath(Saturn.MOD_ID, path);
+    }
+
+    @GameTest(template = "gametest/empty", timeoutTicks = 200)
+    public static void taskScheduler(GameTestHelper helper) {
+        TaskScheduler scheduler = new TaskScheduler();
+        ResourceLocation movement = ResourceLocation.fromNamespaceAndPath("saturn", "movement");
+        ResourceLocation patrol = ResourceLocation.fromNamespaceAndPath("saturn", "patrol");
+        ResourceLocation defend = ResourceLocation.fromNamespaceAndPath("saturn", "defend");
+        List<String> calls = new ArrayList<>();
+        AtomicInteger ready = new AtomicInteger();
+        helper.assertTrue(scheduler.submit(new TaskScheduler.Task(patrol, movement, 10, true, true, 5, 0), new TaskExecution() {
+            @Override
+            public Step tick(long gameTime) {
+                calls.add("patrol");
+                return Step.RUNNING;
+            }
+
+            @Override
+            public void started(boolean resuming) {
+                calls.add(resuming ? "resume" : "start");
+            }
+
+            @Override
+            public void paused() {
+                calls.add("pause");
+            }
+
+            @Override
+            public void stopped(End reason) {
+                calls.add(reason.name());
+            }
+        }, 10), "patrol accepted");
+        TaskScheduler.Task reaction = new TaskScheduler.Task(defend, movement, 1, true, false, 0, 4);
+        helper.assertTrue(scheduler.submit(reaction, new TaskExecution() {
+            @Override
+            public boolean ready() {
+                return ready.get() != 0;
+            }
+
+            @Override
+            public Step tick(long gameTime) {
+                calls.add("defend");
+                return Step.COMPLETE;
+            }
+        }, 10), "reaction accepted");
+
+        scheduler.tick(10);
+        scheduler.tick(movement, 10);
+        ready.incrementAndGet();
+        scheduler.tick(11);
+        scheduler.tick(12);
+        helper.assertTrue(!scheduler.submit(reaction, tick -> TaskExecution.Step.COMPLETE, 12), "cooldown remains after completion");
+        scheduler.tick(15);
+        helper.assertValueEqual(calls.toString(), "[start, patrol, pause, defend, resume, patrol, TIMED_OUT]",
+                "blocked work yields, ready work preempts, and patrol resumes before timing out");
+        helper.assertTrue(!scheduler.hasWork(), "all finished work leaves the queue");
+        helper.succeed();
+    }
+
+    @GameTest(template = "gametest/empty", timeoutTicks = 200)
+    public static void milestones(GameTestHelper helper) {
+        LivingEntity actor = helper.spawn(EntityType.PIG, new BlockPos(0, 1, 0));
+        ResourceLocation id = ResourceLocation.fromNamespaceAndPath("saturn", "test_milestone");
+        LivingEntity target = helper.spawn(EntityType.PIG, new BlockPos(1, 1, 0));
+        actor.setHealth(2.0F);
+        target.setHealth(2.0F);
+        ResourceLocation signalId = ResourceLocation.fromNamespaceAndPath("saturn", "hurt");
+        Milestone definition = Milestone.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("""
+                {
+                  "trigger": {"type": "saturn:hurt"},
+                  "count": 3,
+                  "entity_action": {"type": "saturn:heal", "amount": 2},
+                  "bi_entity_action": {"type": "saturn:heal_target", "amount": 3}
+                }
+                """)).getOrThrow();
+        MappedRegistry<Milestone> registry = new MappedRegistry<>(SaturnResourceKeys.MILESTONE, Lifecycle.stable());
+        Holder.Reference<Milestone> milestone = registry.register(ResourceKey.create(SaturnResourceKeys.MILESTONE, id),
+                definition, RegistrationInfo.BUILT_IN);
+        registry.freeze();
+
+        MilestoneService.bind(actor, List.of(Either.left(milestone)));
+        TriggerSignal signal = new TriggerSignal(signalId, new TriggerContext().actor(actor).target(target).level(helper.getLevel()), null, 1);
+        TriggerDispatcher.publish(signal);
+        MilestoneService.bind(actor, List.of(Either.left(milestone)));
+        TriggerDispatcher.publish(signal);
+        helper.assertValueEqual(MilestoneService.progress(actor).get(id).count(), 2, "binding again preserves progress");
+        TriggerDispatcher.publish(signal);
+        TriggerDispatcher.publish(signal);
+        helper.assertTrue(MilestoneService.progress(actor).get(id).completed(), "entity milestones complete");
+        helper.assertValueEqual(actor.getHealth(), 4.0F, "actor reward executes once");
+        helper.assertValueEqual(target.getHealth(), 5.0F, "target reward executes once");
+
+        TriggerSignal offline = new TriggerSignal(signalId, new TriggerContext(), null, 2);
+        AtomicReference<MilestoneProgress> saved = new AtomicReference<>(MilestoneProgress.EMPTY);
+        MilestoneService.record(saved.get(), saved::set, List.of(milestone, milestone), offline, 2);
+        helper.assertValueEqual(saved.get().get(id).count(), 2, "duplicate definitions are counted once");
+        JsonElement serialized = MilestoneProgress.CODEC.codec().encodeStart(JsonOps.INSTANCE, saved.get()).getOrThrow();
+        MilestoneProgress restored = MilestoneProgress.CODEC.codec().parse(JsonOps.INSTANCE, serialized).getOrThrow();
+        helper.assertValueEqual(MilestoneService.record(restored, saved::set, List.of(milestone), offline, 2).size(), 1,
+                "an offline owner can complete a persisted milestone");
+        helper.assertValueEqual(MilestoneService.record(saved.get(), saved::set, List.of(milestone), offline, 10).size(), 0,
+                "a completed milestone fires once");
+        helper.succeed();
+    }
+
+    @GameTest(template = "gametest/empty", timeoutTicks = 200)
+    public static void entityAbilityGrants(GameTestHelper helper) {
+        LivingEntity pig = helper.spawn(EntityType.PIG, new BlockPos(0, 1, 0));
+        LivingEntity cow = helper.spawn(EntityType.COW, new BlockPos(1, 1, 0));
+        ResourceLocation source = ResourceLocation.fromNamespaceAndPath("saturn", "test_entity_grant");
+        ResourceLocation independent = ResourceLocation.fromNamespaceAndPath("saturn", "test_independent_grant");
+        Holder<Ability> ability = Holder.direct(new Ability(EmptyAbilityType.INSTANCE, List.of(), new Constant(0),
+                Optional.empty(), Optional.empty(), AlwaysCondition.INSTANCE, false));
+        EntityAbilityGrant grant = new EntityAbilityGrant(List.of(Either.left(BuiltInRegistries.ENTITY_TYPE.wrapAsHolder(EntityType.PIG))),
+                AlwaysCondition.INSTANCE, List.of(Either.left(ability)));
+        helper.assertTrue(grant.matches(pig, FormulaContext.of(pig)), "rule matches an ordinary living entity");
+        helper.assertTrue(!grant.matches(cow, FormulaContext.of(cow)), "rule excludes other entity types");
+        CollectAbilityGrantsEvent collected = new CollectAbilityGrantsEvent(pig);
+        collected.want(source, ability);
+        AbilityAttachment abilities = pig.getData(SaturnAttachments.ABILITY_HOLDER);
+        abilities.grant(ability, independent);
+        AbilityGrantService.reconcile(abilities, collected.getDesired());
+        helper.assertTrue(abilities.sources().keysHeldBy(source).contains(ability), "rule source was added");
+        AbilityGrantService.reconcile(abilities, LinkedHashMultimap.create());
+        helper.assertTrue(abilities.sources().keysHeldBy(source).isEmpty(), "a removed rule withdraws its source");
+        helper.assertTrue(abilities.sources().keysHeldBy(independent).contains(ability), "independent source remains");
+        helper.succeed();
     }
 }

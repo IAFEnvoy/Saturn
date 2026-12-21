@@ -3,6 +3,7 @@ package com.iafenvoy.saturn.registry;
 import com.iafenvoy.saturn.Saturn;
 import com.iafenvoy.saturn.data.ability.Ability;
 import com.iafenvoy.saturn.data.ability.AbilityType;
+import com.iafenvoy.saturn.data.ability.EntityAbilityGrant;
 import com.iafenvoy.saturn.data.ability.TargetSelector;
 import com.iafenvoy.saturn.data.action.BiEntityAction;
 import com.iafenvoy.saturn.data.action.BlockAction;
@@ -24,6 +25,7 @@ import com.iafenvoy.saturn.data.storage.DataStorage;
 import com.iafenvoy.saturn.data.timeline.TimelineEntry;
 import com.iafenvoy.saturn.data.trigger.Trigger;
 import com.iafenvoy.saturn.data.trigger.TriggerRule;
+import com.iafenvoy.saturn.data.milestone.Milestone;
 import com.iafenvoy.saturn.profiling.ProfilerSource;
 import com.iafenvoy.saturn.screen.opener.OpenScreenData;
 import com.iafenvoy.saturn.util.formula.FormulaVariable;
@@ -79,6 +81,8 @@ public final class SaturnResourceKeys {
     public static final ResourceKey<Registry<Resource>> RESOURCE = create("resource");
     public static final ResourceKey<Registry<Ability>> ABILITY = create("ability");
     public static final ResourceKey<Registry<TriggerRule>> TRIGGER = create("trigger");
+    public static final ResourceKey<Registry<Milestone>> MILESTONE = create("milestone");
+    public static final ResourceKey<Registry<EntityAbilityGrant>> ENTITY_ABILITY_GRANT = create("entity_ability_grant");
     public static final ResourceKey<Registry<IncompleteMarker>> INCOMPLETE = create("incomplete");
 
     private static <T> ResourceKey<Registry<T>> create(String path) {

@@ -84,6 +84,7 @@ configurations.matching { it.name.endsWith('LegacyClasspath') }.configureEach { 
 }
 
 dependencies {
+    compileOnly "curse.maven:jade-324717:8591319"
     implementation jarJar("net.objecthunter:exp4j:0.4.8")
     compileOnly "com.sighs:ApricityUI-neoforge-1.21.1:$apricityui_version"
     runtimeOnly "com.sighs:ApricityUI-neoforge-1.21.1:$apricityui_version"

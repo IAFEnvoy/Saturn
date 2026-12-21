@@ -1,5 +1,6 @@
 package com.iafenvoy.saturn.screen.resourcebar;
 
+import com.iafenvoy.saturn.compat.jade.EntityResourceBarComponentProvider;
 import com.iafenvoy.saturn.data.resource.ResourceBar.Anchor;
 import com.iafenvoy.saturn.data.resourcebar.ResourceBarContext.Layout;
 import com.iafenvoy.saturn.screen.hud.AbstractHudEntry;
@@ -9,6 +10,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.LivingEntity;
+import net.neoforged.fml.ModList;
 
 import java.util.List;
 
@@ -53,7 +55,8 @@ public final class ResourceBarFixedEntry extends AbstractHudEntry {
 
     @Override
     public boolean visible() {
-        return !this.row().isEmpty();
+        return !(this.layout == Layout.TARGET_OVERLAY && ModList.get().isLoaded("jade")
+                && EntityResourceBarComponentProvider.showingTargetBars()) && !this.row().isEmpty();
     }
 
     @Override

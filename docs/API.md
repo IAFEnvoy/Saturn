@@ -344,3 +344,8 @@ NBT 字节处理独立在包内 `NbtFiles`，不继承 `FileAccess`；NBT 单例
 同一技能在读条完成前再次触发会返回 `already_casting`。延迟结算保留触发公式的显式数值、维度与目标引用，并在执行前复验技能的持有状态和条件。目标离开施法维度或卸载时，依赖该目标的待施法会取消。玩家切换维度、死亡和退出时默认取消正在进行的施放与引导。技能定义可用 `interruption.dimension_change`、`interruption.death` 和 `interruption.logout` 分别关闭对应的中断处理。引导中的技能再次按下即可停止。
 
 `AbilityStorage.status` 供 HUD 与界面读取冷却、剩余读条、引导脉冲与充能。轮盘 tooltip 可查看状态。`/saturn ability status <ability>` 显示自己的状态，有管理权限时可以使用 `/saturn ability cancel <ability>`。
+
+
+## 任务、里程碑与实体技能授予
+
+任务调度器的 Java 接口，以及里程碑与实体技能授予的数据包写法，见[任务与里程碑](TASKS-AND-MILESTONES.md)。
