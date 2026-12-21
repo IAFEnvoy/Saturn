@@ -79,6 +79,7 @@ configurations {
 }
 
 dependencies {
+    compileOnly "curse.maven:jade-324717:8651070"
     implementation jarJar("net.objecthunter:exp4j:0.4.8")
 
     compileOnly "com.sighs:ApricityUI-neoforge-26.1:$apricityui_version"

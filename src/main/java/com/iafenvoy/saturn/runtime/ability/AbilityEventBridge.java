@@ -87,7 +87,7 @@ public final class AbilityEventBridge {
 
     @SubscribeEvent
     public static void onRehydrate(TriggerRehydrateEvent event) {
-        event.rehydrate(MODULE, AbilityEventBridge::rebuildTriggerSubscriptions);
+        event.rehydrate(MODULE, AbilityGrantService::rehydrate);
     }
 
     @SubscribeEvent

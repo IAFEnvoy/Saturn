@@ -1,9 +1,11 @@
 package com.iafenvoy.saturn.registry;
 
 import com.iafenvoy.saturn.data.ability.Ability;
+import com.iafenvoy.saturn.data.ability.EntityAbilityGrant;
 import com.iafenvoy.saturn.data.information.InformationGroup;
 import com.iafenvoy.saturn.data.information.InformationRow;
 import com.iafenvoy.saturn.data.item.IncompleteMarker;
+import com.iafenvoy.saturn.data.milestone.Milestone;
 import com.iafenvoy.saturn.data.resource.Resource;
 import com.iafenvoy.saturn.data.trigger.TriggerRule;
 import com.mojang.serialization.Codec;
@@ -37,6 +39,8 @@ public final class SaturnDatapackRegistries {
         register(event, SaturnResourceKeys.RESOURCE, Resource.DIRECT_CODEC);
         register(event, SaturnResourceKeys.ABILITY, Ability.DIRECT_CODEC);
         register(event, SaturnResourceKeys.TRIGGER, TriggerRule.DIRECT_CODEC);
+        register(event, SaturnResourceKeys.MILESTONE, Milestone.CODEC);
+        register(event, SaturnResourceKeys.ENTITY_ABILITY_GRANT, EntityAbilityGrant.CODEC);
         register(event, SaturnResourceKeys.INCOMPLETE, IncompleteMarker.CODEC);
     }
 
