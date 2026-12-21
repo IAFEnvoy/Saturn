@@ -1,4 +1,5 @@
 {
+  "config.jade.plugin_saturn.entity_resource_bars": "实体资源条",
   "config.saturn.title": "Saturn 配置",
   "config.saturn.wheel": "轮盘",
   "config.saturn.wheel.hold": "按住轮盘键显示，关闭后改为按键切换",
