@@ -1,6 +1,7 @@
 package com.iafenvoy.saturn.registry;
 
 import com.iafenvoy.saturn.Saturn;
+import com.iafenvoy.saturn.data.naming.NamePool;
 import com.iafenvoy.saturn.data.ability.Ability;
 import com.iafenvoy.saturn.data.ability.AbilityType;
 import com.iafenvoy.saturn.data.ability.EntityAbilityGrant;
@@ -77,6 +78,7 @@ public final class SaturnResourceKeys {
 
     // Datapack registries
     public static final ResourceKey<Registry<InformationGroup>> INFORMATION_GROUP = create("information_group");
+    public static final ResourceKey<Registry<NamePool>> NAME_POOL = create("name_pool");
     public static final ResourceKey<Registry<InformationRow>> INFORMATION_ROW = create("information_row");
     public static final ResourceKey<Registry<Resource>> RESOURCE = create("resource");
     public static final ResourceKey<Registry<Ability>> ABILITY = create("ability");

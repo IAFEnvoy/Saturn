@@ -1,5 +1,6 @@
 package com.iafenvoy.saturn.registry;
 
+import com.iafenvoy.saturn.data.naming.NamePool;
 import com.iafenvoy.saturn.data.ability.Ability;
 import com.iafenvoy.saturn.data.ability.EntityAbilityGrant;
 import com.iafenvoy.saturn.data.information.InformationGroup;
@@ -34,6 +35,7 @@ public final class SaturnDatapackRegistries {
 
     @SubscribeEvent
     public static void newDatapackRegistries(NewRegistry event) {
+        register(event, SaturnResourceKeys.NAME_POOL, NamePool.CODEC);
         register(event, SaturnResourceKeys.INFORMATION_ROW, InformationRow.DIRECT_CODEC);
         register(event, SaturnResourceKeys.INFORMATION_GROUP, InformationGroup.DIRECT_CODEC);
         register(event, SaturnResourceKeys.RESOURCE, Resource.DIRECT_CODEC);

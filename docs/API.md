@@ -61,7 +61,7 @@ public static final DeferredRegister<MapCodec<? extends EntityAction>> ACTIONS =
 
 ### 2.2 数据包注册表（`SaturnDatapackRegistries`）
 
-`saturn:resource`、`saturn:ability`、`saturn:trigger`、`saturn:incomplete`、`saturn:information_group`、`saturn:information_row` 由 Saturn 注册，你只写 JSON。信息行/Group 的目录、参数与表达式示例见 [数据驱动信息行](INFORMATION-DATA.md)。
+`saturn:name_pool`、`saturn:resource`、`saturn:ability`、`saturn:trigger`、`saturn:incomplete`、`saturn:information_group`、`saturn:information_row` 由 Saturn 注册，你只写 JSON。信息行/Group 的目录、参数与表达式示例见 [数据驱动信息行](INFORMATION-DATA.md)。
 
 - `saturn:incomplete`（`data/item/IncompleteMarker`）：把还没做完的物品标出来。文件里只有一个 `items`，装的是 `ItemMatcher` 的条目（物品、标签、通配、正则、`ingredient`，还能用 `type` 走自己的 `item_matcher_entry_type`）；任何一条命中就算命中，因此重叠不用排序——所有命中的声明画的是同一个角标。空 `items` 在加载期报错：那只能是写到一半的文件。
 - 角标由 `render/item/IncompleteMarkerRenderer` 画，贴图 `assets/saturn/textures/gui/incomplete.png`；它在客户端为每个物品注册一个 `IItemDecorator`，所以标记作用于“堆叠”而不是“物品类”，标签与需要读堆叠数据的匹配也能生效。
@@ -349,3 +349,7 @@ NBT 字节处理独立在包内 `NbtFiles`，不继承 `FileAccess`；NBT 单例
 ## 任务、里程碑与实体技能授予
 
 任务调度器的 Java 接口，以及里程碑与实体技能授予的数据包写法，见[任务与里程碑](TASKS-AND-MILESTONES.md)。
+
+## 通用命名（1.6.1）
+
+`SaturnResourceKeys.NAME_POOL` 注册 `saturn:name_pool`。`NamePool` 表示词池贡献，`NamingSnapshot` 提供编译好的完整词池与翻译，`NameAllocator` 由调用方按作用域持有。参见 [通用命名 API 与验证数据](NAMING.md) 和 [Causality 接入示例](CAUSALITY-NAMING.md)。
