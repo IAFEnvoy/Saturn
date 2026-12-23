@@ -1,4 +1,5 @@
 {
+  "config.jade.plugin_saturn.entity_resource_bars": "Entity Resource Bars",
   "config.saturn.title": "Saturn Configuration",
   "config.saturn.wheel": "Wheel",
   "config.saturn.wheel.hold": "Hold the wheel key; disable to toggle",
