@@ -119,6 +119,7 @@ neoForge.ideSyncTask generateModMetadata
 publishing {
     publications {
         register('mavenJava', MavenPublication) {
+            artifactId = mod_id
             from components.java
         }
     }
@@ -178,4 +179,16 @@ idea {
         downloadSources = true
         downloadJavadoc = true
     }
+}
+
+tasks.register('verifyNaming', JavaExec) {
+    group = 'verification'
+    dependsOn playerViewVerificationClasses
+    classpath = sourceSets.playerViewVerification.runtimeClasspath
+    mainClass = 'com.iafenvoy.saturn.data.naming.NamingVerification'
+    maxHeapSize = '1g'
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) }
+    def directory = layout.buildDirectory.dir('naming-verification')
+    workingDir = directory
+    doFirst { directory.get().asFile.mkdirs() }
 }
