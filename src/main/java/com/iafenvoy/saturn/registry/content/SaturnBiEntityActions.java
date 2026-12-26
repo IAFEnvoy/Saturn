@@ -52,6 +52,7 @@ public final class SaturnBiEntityActions {
         REGISTRY.register("transfer_resource", () -> TransferResourceBiEntityAction.CODEC);
         REGISTRY.register("add_velocity", () -> AddVelocityAction.CODEC);
         REGISTRY.register("teleport", () -> TeleportAction.CODEC);
+        REGISTRY.register("safe_pull", () -> SafePullAction.CODEC);
     }
 
     private SaturnBiEntityActions() {

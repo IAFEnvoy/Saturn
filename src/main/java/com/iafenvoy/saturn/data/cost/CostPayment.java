@@ -204,8 +204,7 @@ public final class CostPayment {
                 for (CostTarget.Account target : balances) {
                     ResourceHolderAttachment draft = drafts.get(target.account());
                     ResourceHolderAttachment.Audit audit = draft.audit(target.resource());
-                    target.account().set(target.resource(), draft.get(target.resource()), audit.minSnapshot(),
-                            audit.maxSnapshot(), audit.lastChangedTick(), audit.source());
+                    target.account().set(target.resource(), draft.get(target.resource()), audit.minSnapshot(), audit.maxSnapshot(), audit.lastChangedTick(), audit.source());
                 }
                 this.closed = true;
                 this.settledExactly = true;
@@ -286,6 +285,16 @@ public final class CostPayment {
      * Whether this bill charges anything a resource table cannot spell out: the items an entry counts for itself, a
      * script, or a target a dependent mod added for its own store.
      */
+    /**
+     * Presents each priced fee without exposing its backing account or container.
+     */
+    public List<CostDisplay> quote() {
+        if (this.failure != null) return List.of();
+        List<Entry> plan = this.plan();
+        if (plan == null) return List.of();
+        return plan.stream().map(Entry::transaction).map(transaction -> transaction.target().display(transaction.amount())).toList();
+    }
+
     public boolean beyondResources() {
         for (Entry entry : this.entries)
             if (entry.transaction().target() instanceof CostTarget.Items || entry.transaction().target() instanceof CostTarget.Script)
