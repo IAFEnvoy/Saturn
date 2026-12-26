@@ -33,8 +33,21 @@ base {
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(25)
 
+sourceSets {
+    gameTest {
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
+    }
+}
+
+configurations {
+    gameTestImplementation.extendsFrom implementation
+    gameTestCompileOnly.extendsFrom compileOnly
+}
+
 neoForge {
     version = project.neo_version
+    addModdingDependenciesTo(sourceSets.gameTest)
 
     runs {
         client {
@@ -50,6 +63,7 @@ neoForge {
 
         gameTestServer {
             type = "gameTestServer"
+            sourceSet = sourceSets.gameTest
             gameDirectory = file('run-game-tests')
             programArguments.addAll '--tests', "${project.mod_id}:*"
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
@@ -70,6 +84,9 @@ neoForge {
     mods {
         "${mod_id}" {
             sourceSet(sourceSets.main)
+        }
+        saturn_gametest {
+            sourceSet(sourceSets.gameTest)
         }
     }
 }

@@ -5,14 +5,15 @@ import com.mojang.logging.LogUtils;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.RegistryAccess;
+import net.minecraft.server.MinecraftServer;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.event.TagsUpdatedEvent;
+import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
-import net.neoforged.neoforge.server.ServerLifecycleHooks;
 import org.slf4j.Logger;
 
 import java.util.LinkedList;
@@ -26,6 +27,8 @@ import java.util.function.Supplier;
 public abstract class RegistryCache<T> implements Supplier<T> {
     public static final Logger LOGGER = LogUtils.getLogger();
     private static final List<RegistryCache<?>> CACHES = new LinkedList<>();
+    private static MinecraftServer serverOwner;
+    private static boolean remoteOwner;
     private final List<BiConsumer<RegistryAccess, T>> callbacks = new LinkedList<>();
 
     public RegistryCache() {
@@ -64,14 +67,30 @@ public abstract class RegistryCache<T> implements Supplier<T> {
     }
 
     @SubscribeEvent
-    public static void onTagsUpdated(TagsUpdatedEvent event) {
+    public static synchronized void onTagsUpdated(TagsUpdatedEvent event) {
         if (!event.shouldUpdateStaticData()) return;
-        RegistryAccess access = event.getRegistries();
-        CACHES.forEach(x -> x.rebuild(access));
+        if (event instanceof TagsUpdatedEvent.ServerDataLoad) {
+            // WorldLoader posts before the prospective server takes ownership.
+            if (serverOwner == null || !serverOwner.isSameThread()) return;
+        } else {
+            if (serverOwner != null) return;
+            remoteOwner = true;
+        }
+        CACHES.forEach(cache -> cache.rebuild(event.getRegistries()));
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static synchronized void onServerAboutToStart(ServerAboutToStartEvent event) {
+        if (remoteOwner || serverOwner != null) CACHES.forEach(RegistryCache::clear);
+        remoteOwner = false;
+        serverOwner = event.getServer();
+        CACHES.forEach(cache -> cache.rebuild(serverOwner.registryAccess()));
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
-    public static void onServerStopped(ServerStoppedEvent event) {
+    public static synchronized void onServerStopped(ServerStoppedEvent event) {
+        if (serverOwner != event.getServer()) return;
+        serverOwner = null;
         CACHES.forEach(RegistryCache::clear);
     }
 
@@ -79,7 +98,11 @@ public abstract class RegistryCache<T> implements Supplier<T> {
     public static final class ClientDatapackCacheEvents {
         @SubscribeEvent
         public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
-            if (ServerLifecycleHooks.getCurrentServer() == null) CACHES.forEach(RegistryCache::clear);
+            synchronized (RegistryCache.class) {
+                if (!remoteOwner) return;
+                remoteOwner = false;
+                CACHES.forEach(RegistryCache::clear);
+            }
         }
     }
 }

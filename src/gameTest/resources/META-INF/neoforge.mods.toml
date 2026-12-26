@@ -1,0 +1,12 @@
+license="AGPL-3.0"
+
+[[mods]]
+modId="saturn_gametest"
+version="1"
+displayName="Saturn Game Tests"
+
+[[dependencies.saturn_gametest]]
+modId="saturn"
+type="required"
+ordering="AFTER"
+side="BOTH"

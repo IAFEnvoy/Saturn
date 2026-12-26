@@ -1,8 +1,6 @@
 package com.iafenvoy.saturn;
 
 import com.iafenvoy.saturn.config.SaturnConfig;
-import com.iafenvoy.saturn.gametest.InformationTests;
-import com.iafenvoy.saturn.gametest.RuntimeTests;
 import com.iafenvoy.saturn.registry.*;
 import com.iafenvoy.saturn.registry.cache.RegistryCaches;
 import com.iafenvoy.saturn.runtime.wheel.WheelEntryKinds;
@@ -38,9 +36,6 @@ public final class Saturn {
         SaturnOpenScreenData.REGISTRY.register(bus);
         // Claims the profiler buckets now, so the register event can put them into the synced registry.
         SaturnProfilerSources.init();
-
-        InformationTests.register(bus);
-        RuntimeTests.register(bus);
     }
 
     @SubscribeEvent

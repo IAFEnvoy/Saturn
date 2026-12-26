@@ -41,6 +41,7 @@ import com.iafenvoy.saturn.data.trigger.TriggerSignal;
 import com.iafenvoy.saturn.event.CollectAbilityGrantsEvent;
 import com.iafenvoy.saturn.registry.SaturnAttachments;
 import com.iafenvoy.saturn.registry.SaturnResourceKeys;
+import com.iafenvoy.saturn.registry.cache.RegistryCaches;
 import com.iafenvoy.saturn.runtime.ability.*;
 import com.iafenvoy.saturn.runtime.hold.ItemUseCycles;
 import com.iafenvoy.saturn.runtime.milestone.MilestoneService;
@@ -133,6 +134,7 @@ public final class RuntimeTests {
         ITEMS.register(bus);
         Map<String, Consumer<GameTestHelper>> tests = Map.ofEntries(
                 Map.entry("resource_bounds", RuntimeTests::resourceBounds),
+                Map.entry("registry_cache_startup", RuntimeTests::registryCacheStartup),
                 Map.entry("resource_fractional_floor", RuntimeTests::resourceFractionalFloor),
                 Map.entry("exact_payment", RuntimeTests::exactPayment),
                 Map.entry("exact_multiple_accounts", RuntimeTests::exactMultipleAccounts),
@@ -159,6 +161,21 @@ public final class RuntimeTests {
             event.registerTest(id, new FunctionGameTestInstance(ResourceKey.create(Registries.TEST_FUNCTION, id),
                     new TestData<>(environment, id("gametest/empty"), 200, 0, true)));
         }));
+    }
+
+    private static void registryCacheStartup(GameTestHelper helper) {
+        helper.assertTrue(!SaturnGameTests.publishedBeforeServer,
+                "world loading did not publish a cache before the server took ownership");
+        var names = RegistryCaches.RESOURCE_NAMES;
+        var registry = helper.getLevel().registryAccess().lookupOrThrow(SaturnResourceKeys.RESOURCE);
+        helper.assertTrue(registry.listElements().allMatch(holder ->
+                        names.get(names.exactName(holder.key().identifier())) == holder),
+                "the index contains the active registry's holders");
+        var attributes = helper.getLevel().registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ATTRIBUTE);
+        var health = attributes.getOrThrow(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH.unwrapKey().orElseThrow());
+        helper.assertTrue(RegistryCaches.ATTRIBUTE_NAMES.get("minecraft_max_health") == health,
+                "a nonempty index uses the active registry");
+        helper.succeed();
     }
 
     private static void resourceBounds(GameTestHelper helper) {

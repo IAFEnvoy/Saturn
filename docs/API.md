@@ -164,7 +164,7 @@ Saturn 提供轮盘和 `com.iafenvoy.saturn.runtime.keybind.KeyMappingHolder`。
 
 ### 3.9 缓存
 
-`RegistryCache` 子类构造即自注册；`TagsUpdatedEvent`（`shouldUpdateStaticData`）重建，客户端登出清空。唯一的坑：类必须被初始化过——在**你的** mod 构造里持有一次你的缓存类的静态字段。Saturn 只 `init()` 自己的 `RegistryCaches`。
+`RegistryCache` 子类构造即自注册。在模组构造期间初始化自己的缓存字段。服务端接管世界时首次构建，应用数据包重载时更新，停服时清理。远程客户端收到标签后构建，断开时释放该快照。单人世界预加载不会发布缓存。
 
 ### 3.10 KubeJS（可选）
 
