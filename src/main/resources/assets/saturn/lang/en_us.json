@@ -193,6 +193,7 @@
   "wheel.saturn.tooltip.cast_time": "Cast time: %s",
   "wheel.saturn.tooltip.cooldown": "Cooldown: %s",
   "wheel.saturn.tooltip.cost": "Costs: %s",
+  "cost.saturn.unnamed_resource": "Unnamed resource",
   "wheel.saturn.tooltip.cost_other": "plus something else",
   "wheel.saturn.tooltip.cost_part": "%s x %s",
   "wheel.saturn.tooltip.seconds": "%ss",

@@ -94,6 +94,10 @@ public record MyAuraCost(NumberProvider amount) implements Cost {
 - `CostTarget` 是**开放接口**，你的 `Transaction` 可以带自己的目标类型。
 - Saturn 1.3.1 起，`CostTarget.display(double amount)` 返回 `CostDisplay`：`items` 是物品模板与展示数量组成的预览列表，`descriptions` 是文字组件列表。数量使用已经定价的 `transaction.amount()`，展示不重新求值、不检查余额、不执行扣款。物品目标负责向上取整及物品 / tag / 自定义匹配条件说明，资源目标负责名称与金额；未重写时使用 `label() × amount`。附属模组的目标可重写此方法，返回 `CostDisplay.item(template, amount)`、`CostDisplay.text(component)` 或组合两种列表，调用方不需要判断目标类型。这些展示值不持有容器或账户，也不规定调用方的 UI 或网络格式。
 - `CostPayment.simulateExact()` 与 `settleExact()` 适用于要求足额付款的调用方。先用 `price` 定价，随后用共享账户草稿检验全部内置 `ResourceCost`，包括重复收费与资源下限。付款成功后，同一账单重复提交只返回原结果。物品、脚本与扩展收费渠道返回 `exact_cost_unsupported`。KubeJS 可调用 `SaturnResources.consumeExact(entity, costs, simulate)`。
+- 1.7.0 的 `CostPayment.quote()` 按计价顺序返回 `List<CostDisplay>`。调用前先检查 `price` 的结果。报价不试扣、不预留余额，也不能用空报价判断可以免费结算。无注册键的资源显示为“未命名资源”。
+- `CostPayment.beyondResources()` 对物品、脚本以及调用方自定义的非资源账户渠道均返回 true。
+- `com.iafenvoy.saturn.api.HeldItems` 支持主手和副手。用 `unmodified(item)` 匹配无组件修改的物品，或用 `sameComponents(sample)` 匹配同物品及有效组件，再用 `exactly(count, predicate)` 限定数量。谓词不得修改物品。空手可用 `matches(holder, hand, ItemStack::isEmpty)`。
+- `HeldItems.cost(holder, hand, amount, predicate)` 绑定指定手。服务端用同一笔交易先 `execute(true)` 试扣再 `execute(false)` 提交。提交时重新读取这一只手，检查当前物品和数量。重复提交同一交易对象只扣一次，跨进程幂等需要调用方另行保存回执。
 - `CostPayment.pay(List<Cost>, CostContext)`：先全部 `prepare`，再全部 `execute(true)` 试算，最后按序 `execute(false)` 实扣；实扣失败记日志并继续。返回 `Result<List<Debit>>`，`CostPayment.resources(debits)` 把凭据折成 id 键的数量表。
 
 ### 3.2 失败
@@ -353,3 +357,9 @@ NBT 字节处理独立在包内 `NbtFiles`，不继承 `FileAccess`；NBT 单例
 ## 通用命名（1.6.1）
 
 `SaturnResourceKeys.NAME_POOL` 注册 `saturn:name_pool`。`NamePool` 表示词池贡献，`NamingSnapshot` 提供编译好的完整词池与翻译，`NameAllocator` 由调用方按作用域持有。参见 [通用命名 API 与验证数据](NAMING.md) 和 [Causality 接入示例](CAUSALITY-NAMING.md)。
+
+## 1.7.0 安全移动
+
+实体动作 `saturn:safe_dash` 沿视线移动，双实体动作 `saturn:safe_pull` 将目标拉向动作原点。两者均接受数值提供器 `distance`。可选参数 `stop_at_obstacle` 默认开启，遇阻停在最后一个可用位置，关闭时遇阻取消整次移动。`require_ground` 默认关闭，开启时要求终点有支撑。
+
+Java 调用 `com.iafenvoy.saturn.runtime.movement.SafeMovement.move(entity, delta, stopAtObstacle, requireGround, mayOccupy)`。仅限同一服务端世界内存活且无骑乘关系的实体。单次位移长度须大于 0 且不超过 64 格。传入的方块许可谓词用于检查移动途中扫过的空间。内置动作不额外实现领地权限。返回 false 时调用方应处理本次移动失败。

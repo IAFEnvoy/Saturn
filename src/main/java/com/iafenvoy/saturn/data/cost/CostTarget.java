@@ -40,8 +40,10 @@ public interface CostTarget {
 
         @Override
         public CostDisplay display(double amount) {
-            return CostDisplay.text(Component.translatableWithFallback(DefinitionText.key(this.resource), this.label())
-                    .append(" × " + CostDisplay.number(amount)));
+            var name = this.resource.unwrapKey().isPresent()
+                    ? Component.translatableWithFallback(DefinitionText.key(this.resource), this.label())
+                    : Component.translatableWithFallback("cost.saturn.unnamed_resource", "Unnamed resource");
+            return CostDisplay.text(name.append(" × " + CostDisplay.number(amount)));
         }
     }
 

@@ -282,10 +282,6 @@ public final class CostPayment {
     }
 
     /**
-     * Whether this bill charges anything a resource table cannot spell out: the items an entry counts for itself, a
-     * script, or a target a dependent mod added for its own store.
-     */
-    /**
      * Presents each priced fee without exposing its backing account or container.
      */
     public List<CostDisplay> quote() {
@@ -295,9 +291,13 @@ public final class CostPayment {
         return plan.stream().map(Entry::transaction).map(transaction -> transaction.target().display(transaction.amount())).toList();
     }
 
+    /**
+     * Whether this bill charges anything a resource table cannot spell out: the items an entry counts for itself, a
+     * script, or a target a dependent mod added for its own store.
+     */
     public boolean beyondResources() {
         for (Entry entry : this.entries)
-            if (entry.transaction().target() instanceof CostTarget.Items || entry.transaction().target() instanceof CostTarget.Script)
+            if (!(entry.transaction().target() instanceof CostTarget.Account))
                 return true;
         return false;
     }
