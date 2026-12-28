@@ -1,5 +1,10 @@
 package com.iafenvoy.saturn.gametest;
 
+import net.minecraft.world.phys.Vec3;
+import com.iafenvoy.saturn.runtime.movement.SafeMovement;
+import net.minecraft.network.chat.Component;
+import net.minecraft.core.component.DataComponents;
+import com.iafenvoy.saturn.api.HeldItems;
 import com.google.common.collect.LinkedHashMultimap;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
@@ -154,6 +159,62 @@ public final class RuntimeTests {
     }
 
     @GameTest(template = "gametest/empty", timeoutTicks = 200)
+    public static void safeMovement(GameTestHelper helper) {
+        var mob = helper.spawn(EntityType.PIG, new BlockPos(0, 1, 0));
+        var start = mob.position();
+        var step = new Vec3(0.125D, 0, 0);
+        helper.assertTrue(!SafeMovement.move(mob, new Vec3(65, 0, 0), false, false, pos -> true),
+                "reject excessive distance");
+        helper.assertTrue(!SafeMovement.move(mob, step, false, false, pos -> false),
+                "respect the destination permission");
+        helper.assertTrue(mob.position().equals(start), "rejected movement keeps the initial position");
+        helper.assertTrue(SafeMovement.move(mob, step, false, false, pos -> true), "move through clear space");
+        helper.assertTrue(mob.position().distanceToSqr(start.add(step)) < 1.0E-8D, "arrive at the requested position");
+        helper.succeed();
+    }
+
+    @GameTest(template = "gametest/empty", timeoutTicks = 200)
+    public static void heldItemCost(GameTestHelper helper) {
+        var holder = helper.spawn(EntityType.PIG, new BlockPos(0, 1, 0));
+        var main = InteractionHand.MAIN_HAND;
+        var off = InteractionHand.OFF_HAND;
+        var plain = HeldItems.unmodified(Items.STICK);
+        var exact = HeldItems.exactly(2, plain);
+        helper.assertTrue(HeldItems.matches(holder, main, ItemStack::isEmpty), "empty-hand requirement");
+        holder.setItemInHand(off, new ItemStack(Items.STICK, 2));
+        helper.assertValueEqual(HeldItems.cost(holder, main, 2, exact).execute(false).getFailure().orElseThrow(),
+                CostFailure.MISSING_ITEM, "main hand fee cannot use off hand");
+        holder.setItemInHand(main, new ItemStack(Items.STICK, 3));
+        helper.assertTrue(!HeldItems.matches(holder, main, exact), "exact count rejects a surplus");
+        helper.assertValueEqual(HeldItems.cost(holder, main, 4, plain).execute(false).getFailure().orElseThrow(),
+                CostFailure.MISSING_ITEM, "insufficient count refuses without a partial charge");
+        helper.assertValueEqual(holder.getMainHandItem().getCount(), 3, "insufficient count preserves the stack");
+
+        var checked = HeldItems.cost(holder, off, 2, exact);
+        helper.assertTrue(checked.execute(true).orThrow().isEmpty(), "preview produces no debit");
+        helper.assertValueEqual(holder.getOffhandItem().getCount(), 2, "preview leaves the stack intact");
+        ItemStack named = new ItemStack(Items.STICK, 2);
+        named.set(DataComponents.CUSTOM_NAME, Component.literal("Sample"));
+        holder.setItemInHand(off, named);
+        helper.assertValueEqual(checked.execute(false).getFailure().orElseThrow(), CostFailure.MISSING_ITEM,
+                "commit checks the replacement stack's components");
+        helper.assertValueEqual(named.getCount(), 2, "component mismatch preserves the replacement");
+
+        var same = HeldItems.sameComponents(named);
+        helper.assertTrue(!HeldItems.matches(holder, main, same), "sample matcher checks effective components");
+        var fee = HeldItems.cost(holder, off, 1, same);
+        var debits = fee.execute(false).orThrow();
+        helper.assertValueEqual(debits.getFirst().items().getFirst().getCount(), 1, "debit records the fee count");
+        helper.assertTrue(same.test(debits.getFirst().items().getFirst()), "debit records the consumed components");
+        fee.execute(false).orThrow();
+        helper.assertValueEqual(named.getCount(), 1, "retrying the same transaction does not charge twice");
+        helper.assertValueEqual(holder.getMainHandItem().getCount(), 3, "off hand fee leaves main hand intact");
+        HeldItems.cost(holder, off, 1, same).execute(false).orThrow();
+        helper.assertTrue(HeldItems.matches(holder, off, ItemStack::isEmpty), "full charge empties the specified hand");
+        helper.succeed();
+    }
+
+    @GameTest(template = "gametest/empty", timeoutTicks = 200)
     public static void exactPayment(GameTestHelper helper) {
         FormulaContext formula = FormulaContext.of(helper.getLevel());
         Holder<Resource> resource = resource();
@@ -168,6 +229,8 @@ public final class RuntimeTests {
 
         CostPayment paid = CostPayment.of(context);
         paid.price(List.of(fee, new ResourceCost(resource, new Constant(1.0D))));
+        helper.assertValueEqual(paid.quote().size(), 2, "quote lists both fees in order");
+        helper.assertValueEqual(account.get(resource), 8.0D, "quote does not charge the account");
         helper.assertValueEqual(paid.simulateExact().orThrow().debits().size(), 2, "preview returns the complete bill");
         helper.assertValueEqual(account.get(resource), 8.0D, "preview writes nothing");
         paid.settleExact().orThrow();

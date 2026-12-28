@@ -53,6 +53,7 @@ public final class SaturnEntityActions {
         REGISTRY.register("remove_ability", () -> RemoveAbilityAction.CODEC);
         REGISTRY.register("apply_effect", () -> ApplyEffectAction.CODEC);
         REGISTRY.register("teleport", () -> TeleportAction.CODEC);
+        REGISTRY.register("safe_dash", () -> SafeDashAction.CODEC);
         REGISTRY.register("knockback", () -> KnockbackAction.CODEC);
         REGISTRY.register("modify_ability_storage", () -> ModifyAbilityStorageAction.CODEC);
         REGISTRY.register("spawn_entity", () -> SpawnEntityAction.CODEC);

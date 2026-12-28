@@ -193,6 +193,7 @@
   "wheel.saturn.tooltip.cast_time": "施法：%s",
   "wheel.saturn.tooltip.cooldown": "冷却：%s",
   "wheel.saturn.tooltip.cost": "消耗：%s",
+  "cost.saturn.unnamed_resource": "未命名资源",
   "wheel.saturn.tooltip.cost_other": "另有其它消耗",
   "wheel.saturn.tooltip.cost_part": "%s × %s",
   "wheel.saturn.tooltip.seconds": "%ss",

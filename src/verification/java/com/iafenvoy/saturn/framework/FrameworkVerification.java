@@ -117,6 +117,10 @@ public final class FrameworkVerification {
         CostPayment payment = CostPayment.of(CostContext.of(null, "verification"));
         check(payment.price(List.of(new VerificationCost("refused", calls, true),
                 new VerificationCost("paid", calls, false))).isEmpty(), "bill prices both fees");
+        CostPayment custom = CostPayment.of(CostContext.of(null, "verification"));
+        check(custom.price(List.of(new VerificationCost("external", calls, false))).isEmpty(), "external fee prices");
+        check(custom.beyondResources(), "external targets appear alongside resource costs");
+        check(custom.quote().size() == 1 && calls.isEmpty(), "display never executes a transaction");
         CostPayment.Settlement settlement = payment.settle().orThrow();
         check(calls.equals(List.of("check:refused", "check:paid", "pay:refused", "pay:paid")), "both passes keep order");
         check(settlement.issues().equals(List.of(new CostPayment.DeductionIssue("script refused", CostFailure.SCRIPT_REJECTED))),
@@ -128,7 +132,8 @@ public final class FrameworkVerification {
     private record VerificationCost(String id, List<String> calls, boolean refuse) implements Cost {
         @Override
         public Result<Transaction> prepare(CostContext context) {
-            return Result.success(new CostTransaction(new CostTarget.Script(this.id, 0, null), 1.0D) {
+            return Result.success(new CostTransaction(this.id.equals("external") ? (CostTarget) () -> "external"
+                    : new CostTarget.Script(this.id, 0, null), 1.0D) {
                 @Override
                 protected Result<List<Debit>> perform(boolean simulate) {
                     VerificationCost.this.calls.add((simulate ? "check:" : "pay:") + VerificationCost.this.id);
